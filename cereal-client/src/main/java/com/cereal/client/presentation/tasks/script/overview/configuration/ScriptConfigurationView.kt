@@ -122,6 +122,9 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
             )
         }
 
+        // PROTOTYPE (wayfinder: per-script model field)
+        ScriptModelFieldPrototype(ModelFieldSlot.TOP)
+
         // Copy from existing script instance dropdown
         val existingInstances = viewModel.existingInstances.value
         if (existingInstances.isNotEmpty()) {
@@ -193,6 +196,9 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
                 }
             }
         }
+        // PROTOTYPE (wayfinder: per-script model field)
+        ScriptModelFieldPrototype(ModelFieldSlot.BOTTOM)
+
         // Notification Overrides Section
         NotificationOverridesSection(viewModel.notificationOverridesForm)
 
