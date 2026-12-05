@@ -9,9 +9,12 @@ import com.cereal.client.application.interactor.files.ReadListFileInteractor
 import com.cereal.client.application.interactor.files.ReadProxyFileInteractor
 import com.cereal.client.application.interactor.script.GetScriptConfigDefinitionInteractor
 import com.cereal.client.application.interactor.script.GetScriptPackageInstancesByPackageNameInteractor
+import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
+import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
 import com.cereal.client.domain.model.datasets.CustomDatasetGroup
 import com.cereal.client.domain.model.datasets.DatasetType
 import com.cereal.client.domain.model.proxy.ProxyGroup
+import com.cereal.client.domain.model.script.ScriptFeature
 import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.script.configuration.ConfigItemType
@@ -20,8 +23,10 @@ import com.cereal.client.domain.model.script.configuration.ConfigurationItem
 import com.cereal.client.domain.model.script.configuration.ListRows
 import com.cereal.client.domain.model.script.configuration.ScriptConfigurationItemDefinition
 import com.cereal.client.domain.model.script.entryInstructions
+import com.cereal.client.domain.model.script.entryRecommendedModels
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
+import com.cereal.client.presentation.settings.ai.ModelFieldState
 import com.cereal.client.presentation.tasks.script.overview.configuration.model.ConfigurationItemsForm
 import com.cereal.client.presentation.tasks.script.overview.configuration.model.ConfigurationItemsFormSection
 import com.cereal.client.presentation.tasks.script.overview.configuration.model.FileImportConfig
@@ -42,6 +47,8 @@ class ScriptConfigurationViewModel(
     val initialScriptPackageInstance: ScriptPackageInstance?,
     /** The entry being configured; null is the package's default entry. */
     private val variantId: String? = null,
+    /** Saves [initialScriptPackageInstance] in place; only words the model field's no-provider warning. */
+    editing: Boolean = false,
     private val scope: CoroutineScope,
     private val errorResolver: ErrorResolver,
     private val dispatcherProvider: CoroutinesDispatcherProvider,
@@ -50,6 +57,8 @@ class ScriptConfigurationViewModel(
     private val readCustomDatasetFileInteractor: ReadCustomDatasetFileInteractor,
     private val readProxyFileInteractor: ReadProxyFileInteractor,
     private val readListFileInteractor: ReadListFileInteractor,
+    getLlmProviderConfigInteractor: GetLlmProviderConfigInteractor,
+    listLlmModelsInteractor: ListLlmModelsInteractor,
 ) {
     val scriptConfigurationForm: MutableState<ConfigurationItemsForm?> = mutableStateOf(null)
     val notificationOverridesForm = NotificationOverridesForm()
@@ -59,6 +68,22 @@ class ScriptConfigurationViewModel(
     val listReplaceConfirmation = mutableStateOf<ListReplaceConfirmation?>(null)
     val scriptInstructions: String? = scriptPackage.entryInstructions(variantId)
     val existingInstances: MutableState<List<ScriptPackageInstance>> = mutableStateOf(emptyList())
+
+    /** The AI model field; null for a script that doesn't declare `llm`. */
+    val modelField: ModelFieldState? =
+        if (scriptPackage.manifest.declares(ScriptFeature.LLM)) {
+            ModelFieldState(
+                scope = scope,
+                dispatcherProvider = dispatcherProvider,
+                getLlmProviderConfigInteractor = getLlmProviderConfigInteractor,
+                listLlmModelsInteractor = listLlmModelsInteractor,
+                recommendedIds = scriptPackage.entryRecommendedModels(variantId),
+                savedModel = initialScriptPackageInstance?.model,
+                editing = editing,
+            )
+        } else {
+            null
+        }
 
     // Not persisted: the view model is recreated per form open, so collapsed sections start closed every time.
     private val openedSections = mutableStateMapOf<String, Boolean>()
@@ -159,7 +184,11 @@ class ScriptConfigurationViewModel(
         listReplaceConfirmation.value = null
     }
 
-    fun validate(): Boolean = validateConfigurationForm() && validateNotificationOverrides()
+    // Every check runs, so each failing field is marked at once.
+    fun validate(): Boolean = listOf(modelField?.validate() ?: true, validateConfigurationForm(), validateNotificationOverrides()).all { it }
+
+    /** The AI model the task setup saves; null for a script without `llm` or when none is picked. */
+    fun model(): String? = modelField?.model()
 
     /** Unsectioned fields first, then each declared section in order; fields keep their definition order. */
     fun fieldSections(): List<FieldSection> =

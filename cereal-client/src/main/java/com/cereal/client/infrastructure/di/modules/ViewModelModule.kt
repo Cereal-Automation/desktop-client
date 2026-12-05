@@ -268,17 +268,20 @@ object ViewModelModule {
             factory { (scope: CoroutineScope) -> AiSettingsViewModel(scope, get(), get(), get(), get(), get(), get()) }
             factory { params ->
                 ScriptConfigurationViewModel(
-                    params.get<ScriptPackage>(1),
-                    params.get<ScriptPackageInstance?>(2),
-                    params.get<String?>(3),
-                    params.get<CoroutineScope>(0),
-                    get(),
-                    get(),
-                    get(),
-                    get(),
-                    get(),
-                    get(),
-                    get(),
+                    scriptPackage = params.get<ScriptPackage>(1),
+                    initialScriptPackageInstance = params.get<ScriptPackageInstance?>(2),
+                    variantId = params.get<String?>(3),
+                    editing = params.get<Boolean>(4),
+                    scope = params.get<CoroutineScope>(0),
+                    errorResolver = get(),
+                    dispatcherProvider = get(),
+                    getScriptConfigDefinitionInteractor = get(),
+                    getScriptPackageInstancesByPackageNameInteractor = get(),
+                    readCustomDatasetFileInteractor = get(),
+                    readProxyFileInteractor = get(),
+                    readListFileInteractor = get(),
+                    getLlmProviderConfigInteractor = get(),
+                    listLlmModelsInteractor = get(),
                 )
             }
             factory { (scope: CoroutineScope, datasetType: DatasetType) ->

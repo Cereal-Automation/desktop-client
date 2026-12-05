@@ -222,7 +222,7 @@ class ScriptSelectionViewModel(
                     }
                 KoinJavaComponent.get(
                     ScriptConfigurationViewModel::class.java,
-                    parameters = { parametersOf(scope, selectedScript, initialInstance, option.variantId) },
+                    parameters = { parametersOf(scope, selectedScript, initialInstance, option.variantId, editing) },
                 )
             }
         scriptConfigurationViewModel = configViewModel
@@ -319,6 +319,7 @@ class ScriptSelectionViewModel(
         scriptLaunchLoadState.value = LoadState.Loading()
         val (mainConfiguration, childConfigurations) = configuredValues() ?: throw RuntimeException("No scriptConfigurationViewModel")
         val notificationOverrides = scriptConfigurationViewModel?.notificationOverridesForm?.toOverrides()
+        val model = scriptConfigurationViewModel?.model()
         val onResult: suspend (SuspendableResult<ScriptPackageInstance, Exception>) -> Unit = { result ->
             withContext(dispatcherProvider.main) {
                 when (result) {
@@ -349,6 +350,7 @@ class ScriptSelectionViewModel(
                             mainConfiguration = mainConfiguration,
                             childConfigurations = childConfigurations,
                             notificationOverrides = notificationOverrides,
+                            model = model,
                         ),
                         ignoreConcurrencyConflicts,
                     ),
@@ -367,6 +369,7 @@ class ScriptSelectionViewModel(
                             scriptConfigurationViewModel?.initialScriptPackageInstance?.numberOfConcurrentTasks ?: 1,
                         ignoreConcurrencyConflicts = ignoreConcurrencyConflicts,
                         notificationOverrides = notificationOverrides,
+                        model = model,
                     ),
                     onResult,
                 )

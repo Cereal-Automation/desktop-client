@@ -80,6 +80,8 @@ class ScriptConfigurationViewModelSectionTest {
             readCustomDatasetFileInteractor = mockk(relaxed = true),
             readProxyFileInteractor = mockk(relaxed = true),
             readListFileInteractor = mockk(relaxed = true),
+            getLlmProviderConfigInteractor = mockk(relaxed = true),
+            listLlmModelsInteractor = mockk(relaxed = true),
         ).also { dispatcher.scheduler.advanceUntilIdle() }
     }
 

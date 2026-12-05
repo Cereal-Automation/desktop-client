@@ -162,6 +162,8 @@ class ScriptConfigurationViewListTest {
             readCustomDatasetFileInteractor = mockk<ReadCustomDatasetFileInteractor>(relaxed = true),
             readProxyFileInteractor = mockk<ReadProxyFileInteractor>(relaxed = true),
             readListFileInteractor = mockk<ReadListFileInteractor>(relaxed = true),
+            getLlmProviderConfigInteractor = mockk(relaxed = true),
+            listLlmModelsInteractor = mockk(relaxed = true),
         ).also { viewModel ->
             // Enough rows, by default, that the list runs past the bottom of the screen.
             repeat(extraRows) { viewModel.listState().addRow() }
