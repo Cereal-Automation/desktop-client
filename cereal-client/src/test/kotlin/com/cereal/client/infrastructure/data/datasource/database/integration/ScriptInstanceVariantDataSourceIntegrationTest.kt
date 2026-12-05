@@ -6,6 +6,7 @@ import com.cereal.client.domain.model.script.MainScriptInstance
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.task.ScriptPackageGroup
 import com.cereal.client.infrastructure.data.datasource.database.DatasetDataSource
+import com.cereal.client.infrastructure.data.datasource.database.ScriptPackageVariantModel
 import com.cereal.client.infrastructure.data.datasource.database.room.RoomProxyDataSource
 import com.cereal.client.infrastructure.data.datasource.database.room.RoomScriptInstanceDataSource
 import com.cereal.client.infrastructure.data.datasource.database.room.RoomScriptPackageGroupDataSource
@@ -132,6 +133,24 @@ class ScriptInstanceVariantDataSourceIntegrationTest : RoomUserDatabaseTestBase(
             assertEquals("claude-opus-5-5", scriptInstanceDataSource.getScriptPackageModel(testUser, withModel.id)!!.model)
             assertNull(scriptInstanceDataSource.getScriptPackageModel(testUser, withoutModel.id)!!.model)
             assertNull(scriptInstanceDataSource.getScriptPackageModel(testUser, UUID.randomUUID().toString()))
+        }
+
+    @Test
+    fun `test latest models are each entry's most recently updated setup's, an edit counting as an update`() =
+        runTest {
+            val now = Clock.System.now()
+            val (_, edited) = addVariantInstance(variantId = null, model = "older", createdAt = now - 3.hours)
+            addVariantInstance(variantId = null, model = "newer", createdAt = now - 2.hours)
+            addVariantInstance(variantId = "checkout", model = "checkout-older", createdAt = now - 2.hours)
+            addVariantInstance(variantId = "checkout", createdAt = now - 1.hours)
+
+            scriptInstanceDataSource.updateScriptPackageInstance(testUser, edited.copy(model = "edited"))
+
+            assertEquals(
+                setOf(ScriptPackageVariantModel(null, "edited"), ScriptPackageVariantModel("checkout", null)),
+                scriptInstanceDataSource.getLatestScriptPackageModels(testUser, PACKAGE).toSet(),
+            )
+            assertTrue(scriptInstanceDataSource.getLatestScriptPackageModels(testUser, "com.test.other").isEmpty())
         }
 
     /** Stores an instance of [variantId], or of the default entry of a package without variants when null. */

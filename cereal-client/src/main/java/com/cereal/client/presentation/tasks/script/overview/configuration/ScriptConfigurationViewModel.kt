@@ -9,7 +9,6 @@ import com.cereal.client.application.interactor.files.ReadListFileInteractor
 import com.cereal.client.application.interactor.files.ReadProxyFileInteractor
 import com.cereal.client.application.interactor.script.GetScriptConfigDefinitionInteractor
 import com.cereal.client.application.interactor.script.GetScriptPackageInstancesByPackageNameInteractor
-import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
 import com.cereal.client.domain.model.datasets.CustomDatasetGroup
 import com.cereal.client.domain.model.datasets.DatasetType
 import com.cereal.client.domain.model.proxy.ProxyGroup
@@ -24,6 +23,7 @@ import com.cereal.client.domain.model.script.entryInstructions
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
 import com.cereal.client.presentation.settings.ai.ModelFieldState
+import com.cereal.client.presentation.settings.ai.ModelListLoader
 import com.cereal.client.presentation.tasks.script.overview.configuration.model.ConfigurationItemsForm
 import com.cereal.client.presentation.tasks.script.overview.configuration.model.ConfigurationItemsFormSection
 import com.cereal.client.presentation.tasks.script.overview.configuration.model.FileImportConfig
@@ -54,7 +54,8 @@ class ScriptConfigurationViewModel(
     private val readCustomDatasetFileInteractor: ReadCustomDatasetFileInteractor,
     private val readProxyFileInteractor: ReadProxyFileInteractor,
     private val readListFileInteractor: ReadListFileInteractor,
-    listSavedConnectionModelsInteractor: ListSavedConnectionModelsInteractor,
+    /** The model list, shared with the screen's other entries' forms. */
+    modelList: ModelListLoader,
 ) {
     val scriptConfigurationForm: MutableState<ConfigurationItemsForm?> = mutableStateOf(null)
     val notificationOverridesForm = NotificationOverridesForm()
@@ -71,9 +72,7 @@ class ScriptConfigurationViewModel(
             scriptPackage,
             variantId,
             savedModel = initialScriptPackageInstance?.model,
-            scope = scope,
-            dispatcherProvider = dispatcherProvider,
-            listSavedConnectionModelsInteractor = listSavedConnectionModelsInteractor,
+            modelList = modelList,
             editing = editing,
         )
 

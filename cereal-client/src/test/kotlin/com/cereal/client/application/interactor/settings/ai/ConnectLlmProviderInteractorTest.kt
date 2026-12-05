@@ -15,7 +15,7 @@ import org.junit.jupiter.api.assertThrows
 class ConnectLlmProviderInteractorTest {
     private val repository = InMemoryLlmProviderConfigRepository()
     private val llmProvider = InMemoryLlmProvider()
-    private val interactor = ConnectLlmProviderInteractor(llmProvider, SaveLlmProviderConfigInteractor(repository))
+    private val interactor = ConnectLlmProviderInteractor(llmProvider, repository)
 
     private val gemini =
         ConnectLlmProviderInteractor.Params(

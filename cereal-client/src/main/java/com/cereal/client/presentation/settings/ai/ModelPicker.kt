@@ -95,12 +95,11 @@ fun ModelPicker(field: ModelFieldState) {
                 }
 
                 is ModelListState.Loaded -> {
-                    val preset = field.preset.value
-                    val models = remember(list, preset) { list.models.map { it.toUiModel(preset) } }
+                    val models = remember(list) { list.models.map { it.toUiModel(list.preset) } }
                     FormField(textError = error) {
                         ModelCombobox(
                             models,
-                            pulled = preset == LlmPreset.LOCAL,
+                            pulled = list.preset == LlmPreset.LOCAL,
                             selectedId = field.selection.text,
                             onPick = field.selection::onValueChange,
                             recommendedIds = field.recommendedIds,
@@ -146,11 +145,14 @@ private fun ModelFieldWarning.text(field: ModelFieldState): String =
 
 /** The provider as copy names it: a named preset's name, else the host (Local, Other). */
 @Composable
-private fun providerName(field: ModelFieldState): String =
-    when (val preset = field.preset.value) {
-        null, LlmPreset.LOCAL, LlmPreset.OTHER -> field.host.value.orEmpty()
-        else -> stringResource(preset.label())
+private fun providerName(field: ModelFieldState): String {
+    // Only a loaded list warns about what the provider offers.
+    val list = field.list.value as ModelListState.Loaded
+    return when (list.preset) {
+        LlmPreset.LOCAL, LlmPreset.OTHER -> list.host
+        else -> stringResource(list.preset.label())
     }
+}
 
 /** Free text after a failed load: the reason, the script's recommendations when it has any, and Retry. */
 @Composable

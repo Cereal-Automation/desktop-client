@@ -50,5 +50,11 @@ interface ScriptInstanceRepository {
      */
     suspend fun getModel(id: String): LlmModelId?
 
+    /**
+     * Per entry of [packageName] (variant id, null for the default entry), the AI model of its most recently updated
+     * setup; an entry whose latest setup has no model is left out. Loads no setups.
+     */
+    suspend fun getLatestModels(packageName: String): Map<String?, LlmModelId>
+
     suspend fun getScriptInstances(scriptPackageInstance: ScriptPackageInstance): List<ScriptInstance>
 }

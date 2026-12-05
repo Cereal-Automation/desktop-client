@@ -1,9 +1,5 @@
 package com.cereal.client.presentation.tasks.script.overview.configuration
 
-import com.cereal.client.application.CoroutinesDispatcherProvider
-import com.cereal.client.application.interactor.script.GetScriptConfigDefinitionInteractor
-import com.cereal.client.application.interactor.script.GetScriptPackageInstancesByPackageNameInteractor
-import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
 import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmModel
 import com.cereal.client.domain.model.llm.LlmProviderType
@@ -11,16 +7,11 @@ import com.cereal.client.domain.model.script.ScriptFeature
 import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
-import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryLlmProvider
-import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.settings.ai.ModelFieldWarning
 import com.cereal.client.presentation.settings.ai.ModelListState
-import com.github.kittinunf.result.coroutines.SuspendableResult
-import fixtures.aScriptPackage
-import io.mockk.coEvery
-import io.mockk.mockk
-import kotlinx.coroutines.CoroutineScope
+import fixtures.aConfigurationViewModel
+import fixtures.anLlmScript
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -41,7 +32,6 @@ import java.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScriptConfigurationViewModelAiModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private val dispatcherProvider = CoroutinesDispatcherProvider(dispatcher, dispatcher, dispatcher)
     private val llmProvider =
         InMemoryLlmProvider(
             models = listOf(LlmModel("openai/gpt-6-mini"), LlmModel("anthropic/claude-haiku-5.5"), LlmModel("qwen/qwen-4-32b:free")),
@@ -57,7 +47,7 @@ class ScriptConfigurationViewModelAiModelTest {
     private fun llmScript(
         recommended: List<String> = listOf("claude-haiku-5-5", "anthropic/claude-haiku-5.5", "openai/gpt-6-mini"),
         features: Set<ScriptFeature> = setOf(ScriptFeature.LLM),
-    ): ScriptPackage = aScriptPackage("com.example").let { it.copy(manifest = it.manifest.copy(features = features, recommendedModels = recommended)) }
+    ): ScriptPackage = anLlmScript(recommended, features)
 
     private fun viewModel(
         scriptPackage: ScriptPackage = llmScript(),
@@ -65,29 +55,9 @@ class ScriptConfigurationViewModelAiModelTest {
         editing: Boolean = false,
         configRepository: InMemoryLlmProviderConfigRepository = InMemoryLlmProviderConfigRepository(config),
         settle: Boolean = true,
-    ): ScriptConfigurationViewModel {
-        // Stubbed: the real one reflects over an SDK configuration class.
-        val getDefinition = mockk<GetScriptConfigDefinitionInteractor>()
-        coEvery { getDefinition(any(), any()) } coAnswers {
-            secondArg<suspend (SuspendableResult<GetScriptConfigDefinitionInteractor.Result, Exception>) -> Unit>()(
-                SuspendableResult.Success(GetScriptConfigDefinitionInteractor.Result(emptyList(), emptyMap())),
-            )
-        }
-        return ScriptConfigurationViewModel(
-            scriptPackage = scriptPackage,
-            initialScriptPackageInstance = initialInstance,
-            editing = editing,
-            scope = CoroutineScope(dispatcher),
-            errorResolver = ErrorResolver(),
-            dispatcherProvider = dispatcherProvider,
-            getScriptConfigDefinitionInteractor = getDefinition,
-            getScriptPackageInstancesByPackageNameInteractor = GetScriptPackageInstancesByPackageNameInteractor(InMemoryScriptInstanceRepository()),
-            readCustomDatasetFileInteractor = mockk(relaxed = true),
-            readProxyFileInteractor = mockk(relaxed = true),
-            readListFileInteractor = mockk(relaxed = true),
-            listSavedConnectionModelsInteractor = ListSavedConnectionModelsInteractor(configRepository, llmProvider),
-        ).also { if (settle) dispatcher.scheduler.advanceUntilIdle() }
-    }
+    ): ScriptConfigurationViewModel =
+        aConfigurationViewModel(scriptPackage, configRepository, llmProvider, dispatcher, initialInstance, editing)
+            .also { if (settle) dispatcher.scheduler.advanceUntilIdle() }
 
     private fun savedSetup(model: String?) = fixtures.aScriptPackageInstance(id = "1", packageName = "com.example").copy(model = model)
 

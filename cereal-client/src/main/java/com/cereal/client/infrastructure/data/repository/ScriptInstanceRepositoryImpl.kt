@@ -5,8 +5,10 @@ import com.cereal.client.domain.model.llm.LlmModelId
 import com.cereal.client.domain.model.script.ChildScriptInstance
 import com.cereal.client.domain.model.script.MainScriptInstance
 import com.cereal.client.domain.model.script.ScriptInstance
+import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.task.ScriptPackageGroup
+import com.cereal.client.domain.model.user.User
 import com.cereal.client.domain.repository.ScriptInstanceRepository
 import com.cereal.client.infrastructure.data.datasource.auth.UserSession
 import com.cereal.client.infrastructure.data.datasource.database.ScriptInstanceDataSource
@@ -129,11 +131,7 @@ class ScriptInstanceRepositoryImpl(
     // Only this package's definition: the data source then maps only its setups.
     override suspend fun getScriptPackageInstances(packageName: String): List<ScriptPackageInstance> {
         val user = userSession.requireUser()
-        val definition =
-            fileSystemScriptsDataSource
-                .getScriptPackageDefinition(packageName, user)
-                ?.let { subscriptionDataSource.enrich(it) }
-                ?: return emptyList()
+        val definition = definitionFor(packageName, user) ?: return emptyList()
         return scriptInstanceDataSource.getScriptPackageInstances(user, mapOf(packageName to definition))
     }
 
@@ -145,12 +143,7 @@ class ScriptInstanceRepositoryImpl(
             scriptInstanceDataSource.getScriptPackageNameById(user, id)
                 ?: throw ScriptInstanceNotFoundException()
 
-        // Get the script package definition, enriched with its support URL.
-        val scriptPackageDefinition =
-            fileSystemScriptsDataSource
-                .getScriptPackageDefinition(packageName, user)
-                ?.let { subscriptionDataSource.enrich(it) }
-                ?: throw ScriptInstanceNotFoundException()
+        val scriptPackageDefinition = definitionFor(packageName, user) ?: throw ScriptInstanceNotFoundException()
 
         return scriptInstanceDataSource
             .getScriptPackageInstance(
@@ -161,6 +154,21 @@ class ScriptInstanceRepositoryImpl(
     }
 
     override suspend fun getModel(id: String): LlmModelId? = (scriptInstanceDataSource.getScriptPackageModel(userSession.requireUser(), id) ?: throw ScriptInstanceNotFoundException()).model
+
+    override suspend fun getLatestModels(packageName: String): Map<String?, LlmModelId> =
+        scriptInstanceDataSource
+            .getLatestScriptPackageModels(userSession.requireUser(), packageName)
+            .mapNotNull { latest -> latest.model?.let { latest.variantId to it } }
+            .toMap()
+
+    /** [packageName]'s installed definition, enriched with its support URL; null when it isn't installed. */
+    private suspend fun definitionFor(
+        packageName: String,
+        user: User,
+    ): ScriptPackage? =
+        fileSystemScriptsDataSource
+            .getScriptPackageDefinition(packageName, user)
+            ?.let { subscriptionDataSource.enrich(it) }
 
     override suspend fun getScriptInstances(scriptPackageInstance: ScriptPackageInstance): List<ScriptInstance> =
         scriptInstanceDataSource.getScriptInstances(

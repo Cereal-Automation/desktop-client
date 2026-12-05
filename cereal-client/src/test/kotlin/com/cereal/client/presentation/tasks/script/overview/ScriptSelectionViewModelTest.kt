@@ -126,6 +126,7 @@ class ScriptSelectionViewModelTest {
         hasNotificationChannelsConfiguredInteractor = hasNotificationChannelsConfiguredInteractor,
         hasLlmProviderConfigInteractor = HasLlmProviderConfigInteractor(llmProviderConfigRepository),
         errorResolver = errorResolver,
+        listSavedConnectionModelsInteractor = mockk(relaxed = true),
     )
 
     private fun stubSdkVersion(version: SemVer) {

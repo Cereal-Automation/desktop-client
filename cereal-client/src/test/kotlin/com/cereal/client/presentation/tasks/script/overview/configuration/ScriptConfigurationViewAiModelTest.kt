@@ -17,30 +17,20 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import com.cereal.client.application.CoroutinesDispatcherProvider
-import com.cereal.client.application.interactor.script.GetScriptConfigDefinitionInteractor
-import com.cereal.client.application.interactor.script.GetScriptPackageInstancesByPackageNameInteractor
-import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
 import com.cereal.client.domain.model.exception.LlmCallException
 import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmModel
 import com.cereal.client.domain.model.llm.LlmProviderType
-import com.cereal.client.domain.model.script.ScriptFeature
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
-import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryLlmProvider
-import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.settings.ai.AI_MODEL_LIST_TAG
 import com.cereal.client.presentation.settings.ai.AI_MODEL_OPEN_TAG
 import com.cereal.client.presentation.settings.ai.AI_MODEL_SEARCH_TAG
 import com.cereal.client.presentation.settings.ai.AI_MODEL_TAG
-import com.github.kittinunf.result.coroutines.SuspendableResult
-import fixtures.aScriptPackage
+import fixtures.aConfigurationViewModel
 import fixtures.aScriptPackageInstance
-import io.mockk.coEvery
-import io.mockk.mockk
-import kotlinx.coroutines.CoroutineScope
+import fixtures.anLlmScript
 import kotlinx.coroutines.Dispatchers
 import testutil.runScreenTest
 import testutil.setScreenContent
@@ -69,30 +59,7 @@ class ScriptConfigurationViewAiModelTest {
         recommended: List<String> = listOf("claude-haiku-5-5", "qwen/qwen-4-32b:free", "openai/gpt-6-mini"),
         saved: ScriptPackageInstance? = null,
         editing: Boolean = false,
-    ): ScriptConfigurationViewModel {
-        val script = aScriptPackage("com.example").let { it.copy(manifest = it.manifest.copy(features = setOf(ScriptFeature.LLM), recommendedModels = recommended)) }
-        // Stubbed: the real one reflects over an SDK configuration class.
-        val getDefinition = mockk<GetScriptConfigDefinitionInteractor>()
-        coEvery { getDefinition(any(), any()) } coAnswers {
-            secondArg<suspend (SuspendableResult<GetScriptConfigDefinitionInteractor.Result, Exception>) -> Unit>()(
-                SuspendableResult.Success(GetScriptConfigDefinitionInteractor.Result(emptyList(), emptyMap())),
-            )
-        }
-        return ScriptConfigurationViewModel(
-            scriptPackage = script,
-            initialScriptPackageInstance = saved,
-            editing = editing,
-            scope = CoroutineScope(Dispatchers.Unconfined),
-            errorResolver = ErrorResolver(),
-            dispatcherProvider = CoroutinesDispatcherProvider(Dispatchers.Unconfined, Dispatchers.Unconfined, Dispatchers.Unconfined),
-            getScriptConfigDefinitionInteractor = getDefinition,
-            getScriptPackageInstancesByPackageNameInteractor = GetScriptPackageInstancesByPackageNameInteractor(InMemoryScriptInstanceRepository()),
-            readCustomDatasetFileInteractor = mockk(relaxed = true),
-            readProxyFileInteractor = mockk(relaxed = true),
-            readListFileInteractor = mockk(relaxed = true),
-            listSavedConnectionModelsInteractor = ListSavedConnectionModelsInteractor(InMemoryLlmProviderConfigRepository(config), llmProvider),
-        )
-    }
+    ): ScriptConfigurationViewModel = aConfigurationViewModel(anLlmScript(recommended), InMemoryLlmProviderConfigRepository(config), llmProvider, Dispatchers.Unconfined, saved, editing)
 
     private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
 

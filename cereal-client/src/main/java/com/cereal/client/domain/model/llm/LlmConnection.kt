@@ -18,8 +18,10 @@ data class LlmConnection(
     val baseUrl: WebUrl,
     val apiKey: Secret?,
 ) {
+    /** [baseUrl]'s host, never blank. */
+    val host: String = baseUrl.host?.takeIf { it.isNotBlank() } ?: throw InvalidLlmProviderConfigException(Field.BASE_URL, INVALID_BASE_URL)
+
     init {
-        if (baseUrl.host.isNullOrBlank()) throw InvalidLlmProviderConfigException(Field.BASE_URL, INVALID_BASE_URL)
         if (provider.requiresApiKey && apiKey?.reveal().isNullOrBlank()) {
             throw InvalidLlmProviderConfigException(Field.API_KEY, MISSING_API_KEY)
         }

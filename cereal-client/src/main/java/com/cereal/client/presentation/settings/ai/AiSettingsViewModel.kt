@@ -105,8 +105,8 @@ class AiSettingsViewModel(
 
     /** Runs the same connection check as [testConnection] and saves only when it passes. */
     fun save() {
-        val input = form.saveParams() ?: return
-        check(connectLlmProviderInteractor, ConnectLlmProviderInteractor.Params(input.provider, input.baseUrl, input.apiKey)) {
+        val params = form.saveParams() ?: return
+        check(connectLlmProviderInteractor, params) {
             showSaved()
             ConnectionStatus.Idle
         }

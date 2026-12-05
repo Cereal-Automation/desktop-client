@@ -9,6 +9,7 @@ import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.user.User
 import com.cereal.client.infrastructure.data.datasource.database.ScriptPackageInstanceDataSource
 import com.cereal.client.infrastructure.data.datasource.database.ScriptPackageModel
+import com.cereal.client.infrastructure.data.datasource.database.ScriptPackageVariantModel
 import com.cereal.client.infrastructure.data.datasource.database.room.dao.ScriptInstanceDao
 import com.cereal.client.infrastructure.data.datasource.database.room.entity.ScriptEntity
 import com.cereal.client.infrastructure.data.datasource.database.room.entity.ScriptPackageEntity
@@ -264,6 +265,15 @@ class RoomScriptPackageInstanceDataSource(
             .getUserDatabase(user)
             .scriptInstanceDao()
             .getScriptPackageModel(UUID.fromString(id))
+
+    override suspend fun getLatestScriptPackageModels(
+        user: User,
+        packageName: String,
+    ): List<ScriptPackageVariantModel> =
+        roomDatabases
+            .getUserDatabase(user)
+            .scriptInstanceDao()
+            .getLatestScriptPackageModels(packageName)
 
     override suspend fun getScriptPackageNameById(
         user: User,

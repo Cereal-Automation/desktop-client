@@ -2,11 +2,9 @@ package com.cereal.client.presentation.settings.ai
 
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import com.cereal.client.application.interactor.settings.ai.ConnectLlmProviderInteractor
 import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
-import com.cereal.client.application.interactor.settings.ai.SaveLlmProviderConfigInteractor
 import com.cereal.client.domain.model.llm.LlmConnection
-import com.cereal.client.domain.model.llm.LlmModel
-import com.cereal.client.presentation.view.UiText
 import com.cereal.client.presentation.view.fields.state.StringTextFieldState
 
 /**
@@ -61,7 +59,7 @@ class LlmPresetFormState(
 
     fun connectionParams(): ListLlmModelsInteractor.Params? = _preset.value?.let { ListLlmModelsInteractor.Params(it.provider, baseUrlState.text, apiKeyState.text) }
 
-    fun saveParams(): SaveLlmProviderConfigInteractor.Params? = _preset.value?.let { SaveLlmProviderConfigInteractor.Params(it.provider, baseUrlState.text, apiKeyState.text) }
+    fun saveParams(): ConnectLlmProviderInteractor.Params? = _preset.value?.let { ConnectLlmProviderInteractor.Params(it.provider, baseUrlState.text, apiKeyState.text) }
 
     fun showError(
         field: LlmConnection.Field,
@@ -77,25 +75,4 @@ class LlmPresetFormState(
             LlmConnection.Field.BASE_URL -> baseUrlState
             LlmConnection.Field.API_KEY -> apiKeyState
         }
-}
-
-/** Where the form's model list stands. */
-sealed interface ModelListState {
-    /** No valid connection yet: no preset, no key on a keyed preset, or an invalid base URL. */
-    data object Idle : ModelListState
-
-    /** A load is waiting out the debounce or running. */
-    data object Loading : ModelListState
-
-    /** [models] newest first; undated ones last, in the provider's order. */
-    data class Loaded(
-        val models: List<LlmModel>,
-    ) : ModelListState
-
-    /** The load failed with [error]; [message] is the reason, as Test connection words it. */
-    data class Failed(
-        val error: Exception,
-    ) : ModelListState {
-        val message: UiText get() = connectionFailureMessage(error)
-    }
 }

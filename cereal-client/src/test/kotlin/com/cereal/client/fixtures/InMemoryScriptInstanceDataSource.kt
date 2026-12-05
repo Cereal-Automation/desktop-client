@@ -12,6 +12,7 @@ import com.cereal.client.domain.model.task.TaskStatus
 import com.cereal.client.domain.model.user.User
 import com.cereal.client.infrastructure.data.datasource.database.ScriptInstanceDataSource
 import com.cereal.client.infrastructure.data.datasource.database.ScriptPackageModel
+import com.cereal.client.infrastructure.data.datasource.database.ScriptPackageVariantModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -208,6 +209,18 @@ class InMemoryScriptInstanceDataSource : ScriptInstanceDataSource {
             ?.get(id)
             ?.instance
             ?.let { ScriptPackageModel(it.model) }
+
+    override suspend fun getLatestScriptPackageModels(
+        user: User,
+        packageName: String,
+    ): List<ScriptPackageVariantModel> =
+        packageInstances.value[user.id]
+            .orEmpty()
+            .values
+            .map { it.instance }
+            .filter { it.definition.manifest.packageName == packageName }
+            .groupBy { it.variantId }
+            .map { (variantId, setups) -> ScriptPackageVariantModel(variantId, setups.maxBy { it.updatedAt }.model) }
 
     override suspend fun getScriptPackageNameById(
         user: User,

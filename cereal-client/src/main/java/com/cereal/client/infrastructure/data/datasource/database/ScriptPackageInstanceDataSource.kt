@@ -68,6 +68,12 @@ interface ScriptPackageInstanceDataSource {
         id: String,
     ): ScriptPackageModel?
 
+    /** Per entry of [packageName], the AI model of its most recently updated setup. */
+    suspend fun getLatestScriptPackageModels(
+        user: User,
+        packageName: String,
+    ): List<ScriptPackageVariantModel>
+
     suspend fun getScriptPackageNameById(
         user: User,
         id: String,
@@ -86,5 +92,11 @@ interface ScriptPackageInstanceDataSource {
 
 /** A stored setup's AI model column; [model] is null when none was picked. */
 data class ScriptPackageModel(
+    val model: LlmModelId?,
+)
+
+/** A stored setup's entry ([variantId], null for the default entry) and AI model, null when none was picked. */
+data class ScriptPackageVariantModel(
+    val variantId: String?,
     val model: LlmModelId?,
 )

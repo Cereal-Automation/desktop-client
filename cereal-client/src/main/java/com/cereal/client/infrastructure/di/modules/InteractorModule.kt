@@ -85,7 +85,6 @@ import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfig
 import com.cereal.client.application.interactor.settings.ai.HasLlmProviderConfigInteractor
 import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
 import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
-import com.cereal.client.application.interactor.settings.ai.SaveLlmProviderConfigInteractor
 import com.cereal.client.application.interactor.settings.developers.ObserveShowDebugLogsInteractor
 import com.cereal.client.application.interactor.settings.developers.SetDevelopmentScriptsInteractor
 import com.cereal.client.application.interactor.settings.developers.SetShowDebugLogsInteractor
@@ -202,7 +201,6 @@ object InteractorModule {
             factory { SaveAllNotificationSettingsInteractor(get()) }
             factory { GetLlmProviderConfigInteractor(get()) }
             factory { HasLlmProviderConfigInteractor(get()) }
-            factory { SaveLlmProviderConfigInteractor(get()) }
             factory { ClearLlmProviderConfigInteractor(get()) }
             factory { ListLlmModelsInteractor(get()) }
             factory { ListSavedConnectionModelsInteractor(get(), get()) }

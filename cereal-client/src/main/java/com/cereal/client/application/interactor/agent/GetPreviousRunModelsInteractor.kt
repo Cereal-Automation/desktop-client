@@ -13,13 +13,7 @@ import com.cereal.client.domain.repository.ScriptInstanceRepository
 class GetPreviousRunModelsInteractor(
     private val scriptInstanceRepository: ScriptInstanceRepository,
 ) : Interactor<Map<String?, LlmModelId>, GetPreviousRunModelsInteractor.Params>() {
-    override suspend fun run(params: Params): Map<String?, LlmModelId> =
-        buildMap {
-            scriptInstanceRepository
-                .getScriptPackageInstances(params.agent.manifest.packageName)
-                .groupBy { it.variantId }
-                .forEach { (variantId, setups) -> setups.maxBy { it.updatedAt }.model?.let { put(variantId, it) } }
-        }
+    override suspend fun run(params: Params): Map<String?, LlmModelId> = scriptInstanceRepository.getLatestModels(params.agent.manifest.packageName)
 
     data class Params(
         val agent: ScriptPackage,

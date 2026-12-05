@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.cereal.client.infrastructure.data.datasource.database.ScriptPackageModel
+import com.cereal.client.infrastructure.data.datasource.database.ScriptPackageVariantModel
 import com.cereal.client.infrastructure.data.datasource.database.room.entity.ScriptConfigurationEntity
 import com.cereal.client.infrastructure.data.datasource.database.room.entity.ScriptConfigurationItemEntity
 import com.cereal.client.infrastructure.data.datasource.database.room.entity.ScriptEntity
@@ -61,6 +62,19 @@ interface ScriptInstanceDao {
 
     @Query("SELECT model FROM script_package WHERE id = :id")
     suspend fun getScriptPackageModel(id: UUID): ScriptPackageModel?
+
+    /** Per variant of [packageName], the model of its most recently updated setup. */
+    @Query(
+        """
+        SELECT variant_id AS variantId, model FROM script_package AS sp
+        WHERE package_name = :packageName
+        AND updated_at = (
+            SELECT MAX(updated_at) FROM script_package
+            WHERE package_name = sp.package_name AND variant_id IS sp.variant_id
+        )
+    """,
+    )
+    suspend fun getLatestScriptPackageModels(packageName: String): List<ScriptPackageVariantModel>
 
     @Query("SELECT * FROM script_package WHERE group_id = :groupId")
     suspend fun getScriptPackagesByGroupId(groupId: UUID): List<ScriptPackageEntity>

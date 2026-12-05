@@ -38,6 +38,7 @@ import com.cereal.client.infrastructure.provider.inmemory.InMemoryAuthProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryLlmProvider
 import com.cereal.client.presentation.error.ErrorAction
 import com.cereal.client.presentation.error.ErrorResolver
+import com.cereal.client.presentation.settings.ai.ModelListLoader
 import com.cereal.client.presentation.tasks.script.overview.configuration.ScriptConfigurationViewModel
 import com.cereal.client.presentation.view.fields.state.StringTextFieldState
 import com.cereal.client.presentation.view.group.GroupedListViewModel
@@ -120,7 +121,7 @@ class ScriptSelectionViewModelVariantTest {
                             readCustomDatasetFileInteractor = mockk(relaxed = true),
                             readProxyFileInteractor = mockk(relaxed = true),
                             readListFileInteractor = mockk(relaxed = true),
-                            listSavedConnectionModelsInteractor = ListSavedConnectionModelsInteractor(llmConfigRepository, llmProvider),
+                            modelList = params.get<ModelListLoader>(5),
                         )
                     }
                 },
@@ -159,6 +160,7 @@ class ScriptSelectionViewModelVariantTest {
         hasNotificationChannelsConfiguredInteractor = HasNotificationChannelsConfiguredInteractor(InMemoryNotificationSettingsRepository()),
         hasLlmProviderConfigInteractor = HasLlmProviderConfigInteractor(llmConfigRepository),
         errorResolver = ErrorResolver(),
+        listSavedConnectionModelsInteractor = ListSavedConnectionModelsInteractor(llmConfigRepository, llmProvider),
     ).also { dispatcher.scheduler.advanceUntilIdle() }
 
     @Suppress("UNCHECKED_CAST")

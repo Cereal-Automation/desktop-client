@@ -5,7 +5,6 @@ import com.cereal.client.application.interactor.settings.ai.ClearLlmProviderConf
 import com.cereal.client.application.interactor.settings.ai.ConnectLlmProviderInteractor
 import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
 import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
-import com.cereal.client.application.interactor.settings.ai.SaveLlmProviderConfigInteractor
 import com.cereal.client.domain.model.exception.LlmCallException
 import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmProviderType
@@ -58,7 +57,7 @@ class AiSettingsViewModelTest {
             scope = scope,
             dispatcherProvider = CoroutinesDispatcherProvider(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO),
             getLlmProviderConfigInteractor = GetLlmProviderConfigInteractor(repository),
-            connectLlmProviderInteractor = ConnectLlmProviderInteractor(llmProvider, SaveLlmProviderConfigInteractor(repository)),
+            connectLlmProviderInteractor = ConnectLlmProviderInteractor(llmProvider, repository),
             clearLlmProviderConfigInteractor = ClearLlmProviderConfigInteractor(repository),
             listLlmModelsInteractor = ListLlmModelsInteractor(llmProvider),
             errorResolver = mockk(relaxed = true),

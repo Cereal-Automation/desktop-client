@@ -17,8 +17,7 @@ class ListSavedConnectionModelsInteractor(
 ) : Interactor<SavedConnectionModels, Interactor.None>() {
     override suspend fun run(params: None): SavedConnectionModels {
         val connection = llmProviderConfigRepository.get() ?: return SavedConnectionModels.None
-        // LlmConnection guarantees a host.
-        return SavedConnectionModels.Listed(connection.provider, connection.baseUrl.host.orEmpty(), llmProvider.listModels(connection))
+        return SavedConnectionModels.Listed(connection.provider, connection.host, llmProvider.listModels(connection))
     }
 }
 

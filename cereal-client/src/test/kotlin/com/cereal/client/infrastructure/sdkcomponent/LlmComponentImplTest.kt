@@ -80,23 +80,6 @@ class LlmComponentImplTest {
         }
 
     @Test
-    fun `a model-not-found failure without a host names the connection's host, never null`() =
-        runTest {
-            configureAnthropic()
-            llmProvider.responder = { throw LlmCallException.InvalidRequest("model: claude-opus-5-5", missingModel = it.model) }
-
-            assertThrows<LlmException.InvalidRequest> { component.complete(request) }
-
-            assertEquals(
-                listOf(
-                    "WARN The AI model \"claude-opus-5-5\" set for this task setup wasn't found at api.anthropic.com. " +
-                        "Stop the task, then use Edit to pick another model.",
-                ),
-                taskLog.lines,
-            )
-        }
-
-    @Test
     fun `a task setup that no longer exists reaches the script as NotConfigured`() =
         runTest {
             configureAnthropic()

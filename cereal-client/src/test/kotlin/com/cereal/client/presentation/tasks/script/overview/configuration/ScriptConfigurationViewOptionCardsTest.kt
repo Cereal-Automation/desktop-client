@@ -73,7 +73,7 @@ class ScriptConfigurationViewOptionCardsTest {
             readCustomDatasetFileInteractor = mockk(relaxed = true),
             readProxyFileInteractor = mockk(relaxed = true),
             readListFileInteractor = mockk(relaxed = true),
-            listSavedConnectionModelsInteractor = mockk(relaxed = true),
+            modelList = mockk(relaxed = true),
         )
     }
 

@@ -13,14 +13,13 @@ import com.cereal.client.application.interactor.script.StartScriptInteractor
 import com.cereal.client.application.interactor.settings.ai.ConnectLlmProviderInteractor
 import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
 import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
-import com.cereal.client.application.interactor.settings.ai.SaveLlmProviderConfigInteractor
 import com.cereal.client.domain.model.exception.LlmCallException
 import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmModel
+import com.cereal.client.domain.model.llm.LlmModelId
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
 import com.cereal.client.domain.model.script.ScriptPackage
-import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.script.configuration.ConfigItemType
 import com.cereal.client.domain.model.script.configuration.ConfigValue
 import com.cereal.client.domain.model.task.ScriptPackageGroup
@@ -143,7 +142,7 @@ class HomeViewModelTest {
                 scope = CoroutineScope(dispatchers.main),
                 dispatcherProvider = dispatchers,
                 getLlmProviderConfigInteractor = GetLlmProviderConfigInteractor(llmConfigs),
-                connectLlmProviderInteractor = ConnectLlmProviderInteractor(llmProvider, SaveLlmProviderConfigInteractor(llmConfigs)),
+                connectLlmProviderInteractor = ConnectLlmProviderInteractor(llmProvider, llmConfigs),
                 errorResolver = ErrorResolver(),
             )
         advanceUntilIdle()
@@ -783,8 +782,8 @@ private class SlowPreviousRuns(
 ) : ScriptInstanceRepository by delegate {
     var slow = false
 
-    override suspend fun getScriptPackageInstances(packageName: String): List<ScriptPackageInstance> {
+    override suspend fun getLatestModels(packageName: String): Map<String?, LlmModelId> {
         if (slow) delay(1.seconds)
-        return delegate.getScriptPackageInstances(packageName)
+        return delegate.getLatestModels(packageName)
     }
 }

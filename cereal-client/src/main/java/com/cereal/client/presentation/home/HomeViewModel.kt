@@ -29,6 +29,7 @@ import com.cereal.client.domain.model.script.isClientUpdateRequired
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
 import com.cereal.client.presentation.settings.ai.ModelFieldState
+import com.cereal.client.presentation.settings.ai.ModelListLoader
 import com.cereal.client.presentation.tasks.script.overview.ScriptEntryOption
 import com.cereal.client.presentation.tasks.script.overview.configuration.RawScriptConfigValues
 import com.cereal.client.presentation.tasks.script.overview.configuration.model.ConfigurationItemsFormSection
@@ -129,7 +130,7 @@ class HomeViewModel(
     private val startGoalRunInteractor: StartGoalRunInteractor,
     private val startAllTasksInScriptPackageInstanceInteractor: StartAllTasksInScriptPackageInstanceInteractor,
     private val errorResolver: ErrorResolver,
-    private val listSavedConnectionModelsInteractor: ListSavedConnectionModelsInteractor,
+    listSavedConnectionModelsInteractor: ListSavedConnectionModelsInteractor,
     private val getPreviousRunModelsInteractor: GetPreviousRunModelsInteractor,
 ) {
     private val _slot = mutableStateOf<HomeComposerSlot>(HomeComposerSlot.Loading)
@@ -150,11 +151,15 @@ class HomeViewModel(
     private val _modelField = mutableStateOf<ModelFieldState?>(null)
     val modelField: State<ModelFieldState?> = _modelField
 
-    // One per entry, like [forms]: each entry recommends its own models.
+    // One per entry, like [forms]: each entry recommends its own models. All share one model list.
     private val modelFields = mutableMapOf<String?, ModelFieldState>()
+    private val modelList = ModelListLoader(scope, dispatcherProvider, listSavedConnectionModelsInteractor)
 
     // Each entry's previous run's model: a new field starts on it, as on Edit.
     private var previousModels = emptyMap<String?, LlmModelId>()
+
+    /** The agent version [entryOptions], [forms] and [modelFields] were built for; null before the first. */
+    private var entriesVersionCode: Long? = null
 
     val dialog = mutableStateOf<HomeDialog?>(null)
     val isStarting = mutableStateOf(false)
@@ -178,24 +183,52 @@ class HomeViewModel(
             getSdkVersionInteractor(Interactor.None()) { result -> sdkVersion = (result as? SuspendableResult.Success)?.value }
             val clientSdk = sdkVersion ?: return@launch
             getScriptsInteractor(Interactor.None()).collectLatest { result ->
-                withContext(dispatcherProvider.main) {
-                    if (result is SuspendableResult.Success) {
-                        val installed = result.value.firstOrNull { it.isAiBrowserAgent }
-                        val updated = installed != null && installed.manifest.versionCode != agent?.manifest?.versionCode
-                        agent = installed
-                        if (updated) onAgentUpdated(installed)
-                        this@HomeViewModel.clientSdk = clientSdk
-                        updateSlot()
-                    }
-                }
+                if (result !is SuspendableResult.Success) return@collectLatest
+                val installed = result.value.firstOrNull { it.isAiBrowserAgent }
+                val rebuild = withContext(dispatcherProvider.main) { onScriptsLoaded(installed, clientSdk) }
+                if (installed == null || !rebuild) return@collectLatest
+                // Read here, off the main thread: a newer emission cancels a read that's gone stale.
+                val previousModels = previousRunModels(installed)
+                withContext(dispatcherProvider.main) { onAgentUpdated(installed, previousModels) }
             }
         }
+    }
+
+    /**
+     * Shows [installed] in the slot; true when it's new or updated, so its entries need rebuilding. Its old forms are
+     * dropped now: until [onAgentUpdated] the composer is detached and Start has nothing to use.
+     */
+    private fun onScriptsLoaded(
+        installed: ScriptPackage?,
+        clientSdk: SemVer,
+    ): Boolean {
+        val rebuild = installed != null && installed.manifest.versionCode != entriesVersionCode
+        agent = installed
+        if (rebuild) {
+            forms.clear()
+            modelFields.clear()
+            modelList.detachAll()
+            _composerForm.value = null
+            _modelField.value = null
+        }
+        this.clientSdk = clientSdk
+        updateSlot()
+        return rebuild
+    }
+
+    /** Each entry's previous run's model; unreadable previous runs only cost the preselection. */
+    private suspend fun previousRunModels(agent: ScriptPackage): Map<String?, LlmModelId> {
+        var models = emptyMap<String?, LlmModelId>()
+        getPreviousRunModelsInteractor(GetPreviousRunModelsInteractor.Params(agent)) { result ->
+            (result as? SuspendableResult.Success)?.let { models = it.value }
+        }
+        return models
     }
 
     /** Fed from Home's AI provider state: whether a provider is configured now. */
     fun onAiProviderChanged(configured: Boolean) {
         // A connection set up or changed since the fields loaded: list its models.
-        if (configured && hasAiProvider != null) modelFields.values.forEach { it.retry() }
+        if (configured && hasAiProvider != null) modelList.reload()
         hasAiProvider = configured
         updateSlot()
     }
@@ -206,27 +239,19 @@ class HomeViewModel(
         _slot.value = homeComposerSlot(agent, sdk, hasAiProvider)
     }
 
-    /** A newly installed or updated agent: rebuild its entries and forms, staying on the picked entry while it exists. */
-    private fun onAgentUpdated(agent: ScriptPackage) {
+    /**
+     * A newly installed or updated agent: rebuild its entries and forms, staying on the picked entry while it exists.
+     * The model fields start on [previousModels].
+     */
+    private fun onAgentUpdated(
+        agent: ScriptPackage,
+        previousModels: Map<String?, LlmModelId>,
+    ) {
         val options = agent.entryIds.map { ScriptEntryOption(it, agent.entryName(it)) }
-        forms.clear()
-        modelFields.clear()
-        // Detached from the rebuilt maps: Start has nothing to use until the entry is reselected.
-        _composerForm.value = null
-        _modelField.value = null
+        this.previousModels = previousModels
+        entriesVersionCode = agent.manifest.versionCode
         entryOptions.value = options
-        // Read the previous runs' models before the model fields are built, so they start on them.
-        scope.launch(dispatcherProvider.io) {
-            getPreviousRunModelsInteractor(GetPreviousRunModelsInteractor.Params(agent)) { result ->
-                withContext(dispatcherProvider.main) {
-                    // Unreadable previous runs only cost the preselection: the field falls back to the recommendation.
-                    previousModels = (result as? SuspendableResult.Success)?.value.orEmpty()
-                    // The agent updated again while this loaded: that update selects.
-                    if (this@HomeViewModel.agent?.manifest?.versionCode != agent.manifest.versionCode) return@withContext
-                    selectEntry(options.firstOrNull { it.variantId == selectedEntry.value?.variantId } ?: options.first())
-                }
-            }
-        }
+        selectEntry(options.firstOrNull { it.variantId == selectedEntry.value?.variantId } ?: options.first())
     }
 
     /** Shows [option]'s form, loading it the first time that entry is picked. */
@@ -240,9 +265,7 @@ class HomeViewModel(
                     agent,
                     option.variantId,
                     savedModel = previousModels[option.variantId],
-                    scope = scope,
-                    dispatcherProvider = dispatcherProvider,
-                    listSavedConnectionModelsInteractor = listSavedConnectionModelsInteractor,
+                    modelList = modelList,
                 )?.also { modelFields[option.variantId] = it }
         if (_composerForm.value == null) loadComposerForm(agent, option.variantId)
     }

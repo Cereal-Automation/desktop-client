@@ -26,9 +26,6 @@ enum class LlmPreset(
     OTHER(LlmProviderType.OPENAI_COMPATIBLE, "", null),
     ;
 
-    /** Whether the model list waits for a key; [LOCAL] and [OTHER] only need the server address. */
-    val needsKey: Boolean get() = this != LOCAL && this != OTHER
-
     /**
      * Whether [model] gets the Free badge: every Local model runs on the user's machine; Anthropic, OpenAI and
      * Gemini send no price, so never; anyone else when the list prices it free.
@@ -44,7 +41,7 @@ enum class LlmPreset(
         private val LOCAL_HOSTS = setOf("localhost", "127.0.0.1")
 
         /** The preset a saved [config] opens on: matched by provider type and host, else [OTHER]. */
-        fun of(config: LlmConnection): LlmPreset = of(config.provider, config.baseUrl.host)
+        fun of(config: LlmConnection): LlmPreset = of(config.provider, config.host)
 
         /** The preset for a connection to [host] over [provider]. */
         fun of(

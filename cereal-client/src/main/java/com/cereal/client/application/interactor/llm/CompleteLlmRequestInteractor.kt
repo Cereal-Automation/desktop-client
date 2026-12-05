@@ -32,13 +32,7 @@ class CompleteLlmRequestInteractor(
                 // Deleted while its task runs: the script gets a typed failure, not a raw one.
                 throw LlmCallException.NotConfigured(NO_SETUP)
             } ?: throw LlmCallException.NotConfigured(NO_MODEL)
-        return try {
-            llmProvider.complete(connection, model, params.request)
-        } catch (e: LlmCallException.InvalidRequest) {
-            // The task log names where the model is missing: fall back to the connection's host.
-            if (e.missingModel == null || e.providerHost != null) throw e
-            throw LlmCallException.InvalidRequest(e.message.orEmpty(), e.cause ?: e, e.missingModel, connection.baseUrl.host ?: connection.baseUrl.value)
-        }
+        return llmProvider.complete(connection, model, params.request)
     }
 
     /** Sensitive: prompts and images are user/page content that must not reach Sentry. */

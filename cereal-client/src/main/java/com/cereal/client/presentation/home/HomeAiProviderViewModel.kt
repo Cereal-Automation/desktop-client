@@ -84,8 +84,7 @@ class HomeAiProviderViewModel(
 
     /** Tests the connection, then saves; nothing is saved when the test fails. */
     fun onConnect() {
-        val form = setup.saveParams() ?: return
-        val params = ConnectLlmProviderInteractor.Params(form.provider, form.baseUrl, form.apiKey)
+        val params = setup.saveParams() ?: return
         setup.clearFieldErrors()
         _connectError.value = null
         _isConnecting.value = true

@@ -105,6 +105,12 @@ class InMemoryScriptInstanceRepository : ScriptInstanceRepository {
 
     override suspend fun getModel(id: String): LlmModelId? = getScriptPackageInstance(id).model
 
+    override suspend fun getLatestModels(packageName: String): Map<String?, LlmModelId> =
+        getScriptPackageInstances(packageName)
+            .groupBy { it.variantId }
+            .mapNotNull { (variantId, setups) -> setups.maxBy { it.updatedAt }.model?.let { variantId to it } }
+            .toMap()
+
     override suspend fun getScriptInstances(scriptPackageInstance: ScriptPackageInstance): List<ScriptInstance> = entries.value.filter { it.packageInstance.id == scriptPackageInstance.id }.map { it.mainScript }
 
     private fun List<Entry>.inGroup(groupId: String) = filter { it.groupId == groupId }.map { it.packageInstance }

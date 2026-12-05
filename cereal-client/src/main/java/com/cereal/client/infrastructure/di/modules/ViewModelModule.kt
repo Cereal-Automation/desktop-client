@@ -28,6 +28,7 @@ import com.cereal.client.presentation.proxy.provider.ProxyProviderViewModel
 import com.cereal.client.presentation.proxy.provider.SyncProxiesViewModel
 import com.cereal.client.presentation.settings.ApplicationSettingsViewModel
 import com.cereal.client.presentation.settings.ai.AiSettingsViewModel
+import com.cereal.client.presentation.settings.ai.ModelListLoader
 import com.cereal.client.presentation.tasks.TaskInspectorLayoutState
 import com.cereal.client.presentation.tasks.TasksActionHandler
 import com.cereal.client.presentation.tasks.TasksListObserver
@@ -241,6 +242,7 @@ object ViewModelModule {
                     get(),
                     get(),
                     get(),
+                    get(),
                 )
             }
             factory { (scope: CoroutineScope, scriptPackageInstance: ScriptPackageInstance) ->
@@ -282,7 +284,7 @@ object ViewModelModule {
                     readCustomDatasetFileInteractor = get(),
                     readProxyFileInteractor = get(),
                     readListFileInteractor = get(),
-                    listSavedConnectionModelsInteractor = get(),
+                    modelList = params.get<ModelListLoader>(5),
                 )
             }
             factory { (scope: CoroutineScope, datasetType: DatasetType) ->
