@@ -11,9 +11,11 @@ import com.cereal.client.application.interactor.script.GetSdkVersionInteractor
 import com.cereal.client.application.interactor.script.StartScriptInteractor
 import com.cereal.client.application.interactor.settings.ai.ConnectLlmProviderInteractor
 import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
+import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
 import com.cereal.client.application.interactor.settings.ai.SaveLlmProviderConfigInteractor
 import com.cereal.client.domain.model.exception.LlmCallException
 import com.cereal.client.domain.model.llm.LlmConnection
+import com.cereal.client.domain.model.llm.LlmModel
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
 import com.cereal.client.domain.model.script.ScriptPackage
@@ -30,6 +32,7 @@ import com.cereal.client.infrastructure.provider.inmemory.InMemoryLlmProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryMarketplaceProvider
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.settings.ai.LlmPreset
+import com.cereal.client.presentation.settings.ai.ModelFieldWarning
 import com.cereal.client.presentation.view.UiText
 import com.cereal.client.presentation.view.fields.state.DropDownFieldState
 import com.cereal.client.presentation.view.fields.state.ListFieldState
@@ -48,6 +51,7 @@ import fixtures.anAgentListing
 import fixtures.anAgentPackage
 import fixtures.anAgentRequiringNewerClient
 import fixtures.anAgentWithCheckoutVariant
+import fixtures.anLlmAgent
 import io.mockk.coVerify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -97,6 +101,8 @@ class HomeViewModelTest {
                 startGoalRunInteractor = world.startGoalRunInteractor,
                 startAllTasksInScriptPackageInstanceInteractor = world.startAllTasksInScriptPackageInstanceInteractor,
                 errorResolver = ErrorResolver(),
+                getLlmProviderConfigInteractor = GetLlmProviderConfigInteractor(llmConfigs),
+                listLlmModelsInteractor = ListLlmModelsInteractor(llmProvider),
             )
         hasAiProvider?.let(vm::onAiProviderChanged)
         advanceUntilIdle()
@@ -328,6 +334,79 @@ class HomeViewModelTest {
             val instance = world.scriptInstances.getScriptPackageInstances().single()
             assertEquals("browser-agent", instance.variantId)
             assertEquals(ConfigValue.StringValue("Tell me when the pliers are back in stock"), instance.mainConfiguration["goal"])
+        }
+
+    @Test
+    fun `the composer preselects the first recommended model the provider offers, and start saves it`() =
+        runTest {
+            world.notificationSettings.setDiscordWebhookEnabled(true)
+            llmProvider.models = listOf(LlmModel("gpt-5-mini"), LlmModel("claude-haiku-5-5"))
+            val vm = homeWith(anLlmAgent("claude-opus-5-5", "claude-haiku-5-5", "gpt-5-mini"))
+            vm.fillIn()
+
+            assertEquals("claude-haiku-5-5", vm.modelField.value!!.model())
+            vm.onStart()
+            advanceUntilIdle()
+
+            assertEquals(
+                "claude-haiku-5-5",
+                world.scriptInstances
+                    .getScriptPackageInstances()
+                    .single()
+                    .model,
+            )
+        }
+
+    @Test
+    fun `with none of the recommended models offered nothing is picked and Start starts nothing`() =
+        runTest {
+            world.notificationSettings.setDiscordWebhookEnabled(true)
+            llmProvider.models = listOf(LlmModel("gpt-5-mini"))
+            val vm = homeWith(anLlmAgent("claude-haiku-5-5"))
+            vm.fillIn()
+
+            vm.onStart()
+            advanceUntilIdle()
+
+            assertEquals(ModelFieldWarning.NoneOffered(listOf("claude-haiku-5-5")), vm.modelField.value!!.warning)
+            assertTrue(world.scriptInstances.getScriptPackageInstances().isEmpty())
+        }
+
+    @Test
+    fun `more options carries the composer's model into the generic form`() =
+        runTest {
+            llmProvider.models = listOf(LlmModel("claude-haiku-5-5"))
+            val vm = homeWith(anLlmAgent("claude-haiku-5-5"))
+            vm.fillIn()
+
+            vm.onMoreOptions()
+            advanceUntilIdle()
+
+            val dialog = assertInstanceOf(HomeDialog.MoreOptions::class.java, vm.dialog.value)
+            assertEquals("claude-haiku-5-5", dialog.prefill.instance.model)
+        }
+
+    @Test
+    fun `connecting a provider after Home opened lists its models in the composer`() =
+        runTest {
+            llmConfigs.clear()
+            llmProvider.models = listOf(LlmModel("claude-haiku-5-5"))
+            val vm = homeWith(anLlmAgent("claude-haiku-5-5"), hasAiProvider = false)
+
+            llmConfigs.save(LlmConnection.of(LlmProviderType.ANTHROPIC, "https://api.anthropic.com/v1", "key"))
+            vm.onAiProviderChanged(true)
+            advanceUntilIdle()
+
+            assertEquals("claude-haiku-5-5", vm.modelField.value!!.model())
+            assertNull(vm.modelField.value!!.warning)
+        }
+
+    @Test
+    fun `an agent that doesn't declare llm has no model field`() =
+        runTest {
+            val vm = homeWith()
+
+            assertNull(vm.modelField.value)
         }
 
     private fun HomeViewModel.pick(name: String) = selectEntry(entryOptions.value.first { it.name == name })

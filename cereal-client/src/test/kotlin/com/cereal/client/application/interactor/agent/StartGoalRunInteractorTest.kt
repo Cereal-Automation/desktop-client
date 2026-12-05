@@ -90,4 +90,18 @@ class StartGoalRunInteractorTest {
             )
             assertEquals(1, world.scriptInstances.getScriptPackageInstances().size)
         }
+
+    @Test
+    fun `start saves the composer's model on the task setup`() =
+        runTest {
+            world.startGoalRunInteractor.run(StartGoalRunInteractor.Params(anAgentPackage(), repeatRun, model = "claude-haiku-5-5"))
+
+            assertEquals(
+                "claude-haiku-5-5",
+                world.scriptInstances
+                    .getScriptPackageInstances()
+                    .single()
+                    .model,
+            )
+        }
 }

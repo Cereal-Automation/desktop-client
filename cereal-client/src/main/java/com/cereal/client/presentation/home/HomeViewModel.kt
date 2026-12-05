@@ -12,8 +12,11 @@ import com.cereal.client.application.interactor.agent.StartGoalRunInteractor
 import com.cereal.client.application.interactor.script.GetScriptConfigDefinitionInteractor
 import com.cereal.client.application.interactor.script.GetScriptsInteractor
 import com.cereal.client.application.interactor.script.GetSdkVersionInteractor
+import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
+import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
 import com.cereal.client.application.interactor.task.StartAllTasksInScriptPackageInstanceInteractor
 import com.cereal.client.domain.model.script.ScriptConfigurationValues
+import com.cereal.client.domain.model.script.ScriptFeature
 import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.script.configuration.ConfigItemType
@@ -22,9 +25,11 @@ import com.cereal.client.domain.model.script.configuration.ScriptConfigurationIt
 import com.cereal.client.domain.model.script.entry
 import com.cereal.client.domain.model.script.entryIds
 import com.cereal.client.domain.model.script.entryName
+import com.cereal.client.domain.model.script.entryRecommendedModels
 import com.cereal.client.domain.model.script.isClientUpdateRequired
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
+import com.cereal.client.presentation.settings.ai.ModelFieldState
 import com.cereal.client.presentation.tasks.script.overview.ScriptEntryOption
 import com.cereal.client.presentation.tasks.script.overview.configuration.RawScriptConfigValues
 import com.cereal.client.presentation.tasks.script.overview.configuration.model.ConfigurationItemsFormSection
@@ -125,6 +130,8 @@ class HomeViewModel(
     private val startGoalRunInteractor: StartGoalRunInteractor,
     private val startAllTasksInScriptPackageInstanceInteractor: StartAllTasksInScriptPackageInstanceInteractor,
     private val errorResolver: ErrorResolver,
+    private val getLlmProviderConfigInteractor: GetLlmProviderConfigInteractor,
+    private val listLlmModelsInteractor: ListLlmModelsInteractor,
 ) {
     private val _slot = mutableStateOf<HomeComposerSlot>(HomeComposerSlot.Loading)
     val slot: State<HomeComposerSlot> = _slot
@@ -139,6 +146,13 @@ class HomeViewModel(
 
     // One form per entry, so switching back keeps what was typed there; rebuilt when the agent updates.
     private val forms = mutableMapOf<String?, ConfigurationItemsFormSection>()
+
+    /** The selected entry's AI model field; null for an agent that doesn't declare `llm`. Kept across runs. */
+    private val _modelField = mutableStateOf<ModelFieldState?>(null)
+    val modelField: State<ModelFieldState?> = _modelField
+
+    // One per entry, like [forms]: each entry recommends its own models.
+    private val modelFields = mutableMapOf<String?, ModelFieldState>()
 
     val dialog = mutableStateOf<HomeDialog?>(null)
     val isStarting = mutableStateOf(false)
@@ -178,6 +192,8 @@ class HomeViewModel(
 
     /** Fed from Home's AI provider state: whether a provider is configured now. */
     fun onAiProviderChanged(configured: Boolean) {
+        // A connection set up or changed since the fields loaded: list its models.
+        if (configured && hasAiProvider != null) modelFields.values.forEach { it.retry() }
         hasAiProvider = configured
         updateSlot()
     }
@@ -192,6 +208,7 @@ class HomeViewModel(
     private fun onAgentUpdated(agent: ScriptPackage) {
         val options = agent.entryIds.map { ScriptEntryOption(it, agent.entryName(it)) }
         forms.clear()
+        modelFields.clear()
         entryOptions.value = options
         selectEntry(options.firstOrNull { it.variantId == selectedEntry.value?.variantId } ?: options.first())
     }
@@ -201,6 +218,21 @@ class HomeViewModel(
         val agent = agent ?: return
         selectedEntry.value = option
         _composerForm.value = forms[option.variantId]
+        _modelField.value =
+            if (agent.manifest.declares(ScriptFeature.LLM)) {
+                modelFields.getOrPut(option.variantId) {
+                    ModelFieldState(
+                        scope = scope,
+                        dispatcherProvider = dispatcherProvider,
+                        getLlmProviderConfigInteractor = getLlmProviderConfigInteractor,
+                        listLlmModelsInteractor = listLlmModelsInteractor,
+                        recommendedIds = agent.entryRecommendedModels(option.variantId),
+                        savedModel = null,
+                    )
+                }
+            } else {
+                null
+            }
         if (_composerForm.value == null) loadComposerForm(agent, option.variantId)
     }
 
@@ -249,8 +281,9 @@ class HomeViewModel(
         if (agent == null || form == null || !canStart()) return
         val required = requiredFields()
         val rendered = required.filter { (item, _) -> item.definition.isRenderableOnHome }
-        // Validate every shown field (no short-circuit), so each one shows its own error.
-        if (!rendered.map { (_, state) -> state.validate() }.all { it }) return
+        // Validate every shown field and the model (no short-circuit), so each one shows its own error.
+        val modelValid = _modelField.value?.validate() ?: true
+        if (!(rendered.map { (_, state) -> state.validate() } + modelValid).all { it }) return
         // A required field Home can't render, or an invalid one it doesn't show: the generic form shows every
         // field, so let the user fix it there.
         val values = form.getScriptConfigurationValues()
@@ -301,7 +334,7 @@ class HomeViewModel(
     ) {
         val configuration = configuration() ?: return
         scope.launch(dispatcherProvider.io) {
-            prefillGoalRunFormInteractor(PrefillGoalRunFormInteractor.Params(agent, configuration, selectedEntry.value?.variantId)) { result ->
+            prefillGoalRunFormInteractor(PrefillGoalRunFormInteractor.Params(agent, configuration, selectedEntry.value?.variantId, model())) { result ->
                 withContext(dispatcherProvider.main) {
                     result.handleFailureOrElse(errorResolver) { prefill ->
                         dialog.value = HomeDialog.MoreOptions(prefill, startOnCreate)
@@ -319,7 +352,7 @@ class HomeViewModel(
         isStarting.value = true
         scope.launch(dispatcherProvider.io) {
             startGoalRunInteractor(
-                StartGoalRunInteractor.Params(agent, configuration, ignoreMissingNotificationChannels, selectedEntry.value?.variantId),
+                StartGoalRunInteractor.Params(agent, configuration, ignoreMissingNotificationChannels, selectedEntry.value?.variantId, model()),
             ) { result ->
                 withContext(dispatcherProvider.main) {
                     isStarting.value = false
@@ -335,4 +368,6 @@ class HomeViewModel(
 
     /** Every value of the form: what the composer shows plus the defaults it keeps. */
     private fun configuration(): ScriptConfigurationValues? = _composerForm.value?.getScriptConfigurationValues()
+
+    private fun model(): String? = _modelField.value?.model()
 }

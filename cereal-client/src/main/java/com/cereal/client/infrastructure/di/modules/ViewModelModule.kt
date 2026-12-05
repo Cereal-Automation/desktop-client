@@ -63,6 +63,8 @@ object ViewModelModule {
                     startGoalRunInteractor = get(),
                     startAllTasksInScriptPackageInstanceInteractor = get(),
                     errorResolver = get(),
+                    getLlmProviderConfigInteractor = get(),
+                    listLlmModelsInteractor = get(),
                 )
             }
             factory { (scope: CoroutineScope) -> HomeAiProviderViewModel(scope, get(), get(), get(), get()) }

@@ -3,6 +3,7 @@ package fixtures
 import com.cereal.client.application.agent.AI_BROWSER_AGENT_PACKAGE
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
 import com.cereal.client.domain.model.script.Release
+import com.cereal.client.domain.model.script.ScriptFeature
 import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.ScriptVariant
 import com.cereal.client.domain.model.script.configuration.ConfigItemType
@@ -119,6 +120,12 @@ fun anAgentWithCheckoutVariant(): ScriptPackage {
                 "product-checkout" to ScriptVariant("Product Checkout", instructions = null, script = checkout),
             ),
     )
+}
+
+/** The agent as it ships: it declares `llm` and recommends [recommendedModels] for its default entry. */
+fun anLlmAgent(vararg recommendedModels: String): ScriptPackage {
+    val agent = anAgentPackage()
+    return agent.copy(manifest = agent.manifest.copy(features = setOf(ScriptFeature.LLM), recommendedModels = recommendedModels.toList()))
 }
 
 /** An installed agent that declares an SDK newer than the client's (the in-memory client SDK is 1.0.0). */

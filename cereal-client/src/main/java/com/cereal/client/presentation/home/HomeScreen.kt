@@ -47,6 +47,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cereal.client.presentation.error.errorView
+import com.cereal.client.presentation.settings.ai.ModelPicker
 import com.cereal.client.presentation.settings.ai.label
 import com.cereal.client.presentation.tasks.script.overview.ScriptEntryPicker
 import com.cereal.client.presentation.tasks.script.overview.ScriptSelectionDialog
@@ -91,6 +92,8 @@ import com.cereal_automation.cereal_client.generated.resources.home_update_requi
 import com.cereal_automation.cereal_client.generated.resources.notification_warning_continue
 import com.cereal_automation.cereal_client.generated.resources.notification_warning_message
 import com.cereal_automation.cereal_client.generated.resources.notification_warning_title
+import com.cereal_automation.cereal_client.generated.resources.script_model
+import com.cereal_automation.cereal_client.generated.resources.script_model_desc
 import com.cereal_automation.cereal_client.generated.resources.secret_field_hide
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.parameter.parametersOf
@@ -435,6 +438,12 @@ private fun GoalStep(
                 )
                 // The picked script's own fields sit below a rule, as one form.
                 HorizontalDivider(thickness = 1.dp, color = CerealTheme.colorScheme.divider)
+            }
+            // The AI model is the form's first field, as on the configure screen.
+            viewModel.modelField.value?.let { field ->
+                ConfigField(stringResource(Res.string.script_model), stringResource(Res.string.script_model_desc), isRequired = true) {
+                    ModelPicker(field)
+                }
             }
             Column(
                 modifier = Modifier.testTag(HomeTestTags.FIELDS),
