@@ -2,6 +2,7 @@ package com.cereal.client.infrastructure.data.datasource.filesystem.reader
 
 import com.cereal.client.domain.model.exception.InvalidManifestException
 import com.cereal.client.domain.model.script.ScriptFeature
+import com.cereal.client.domain.model.script.requireValidRecommendedModels
 import com.cereal.client.infrastructure.data.datasource.filesystem.ManifestDefinition
 import com.cereal.client.infrastructure.data.datasource.filesystem.reader.models.ManifestJson
 import com.cereal.client.infrastructure.data.datasource.filesystem.security.Encryption
@@ -50,7 +51,7 @@ class ScriptJarReader(
                     instructions = json.instructions,
                     sdkVersion = json.sdkVersion,
                     features = json.features,
-                    recommendedModels = validRecommendedModels(json.recommendedModels, json.features, "Package '${json.packageName}'"),
+                    recommendedModels = json.recommendedModels.also { requireValidRecommendedModels(it, json.declaresLlm, "Package '${json.packageName}'") },
                 )
             }
 
@@ -74,7 +75,7 @@ class ScriptJarReader(
                     loadScript(script)?.let { (cls, config) -> config?.let { cls to it } }
                         ?: reject("Script '$id' class $script could not be loaded as a Script.")
                 val recommendedModels =
-                    variant.recommendedModels?.let { validRecommendedModels(it, json.features, "Script '$id'") } ?: json.recommendedModels
+                    variant.recommendedModels?.also { requireValidRecommendedModels(it, json.declaresLlm, "Script '$id'") } ?: json.recommendedModels
                 variants[id] = LoadedVariant(name, variant.instructions, scriptClass, configurationClass, recommendedModels)
             }
 
@@ -88,22 +89,8 @@ class ScriptJarReader(
         }
     }
 
-    /** Ids aren't checked against any provider: the client can't know which exist. */
-    private fun validRecommendedModels(
-        ids: List<String>,
-        features: List<String>,
-        owner: String,
-    ): List<String> {
-        fun reject(reason: String): Nothing = throw InvalidManifestException("Invalid recommended_models in manifest: $owner $reason")
-        if (ids.isNotEmpty() && ScriptFeature.LLM.manifestValue !in features) reject("recommends models without declaring the llm feature.")
-        val seen = mutableSetOf<String>()
-        ids.forEach { id ->
-            if (id.isBlank()) reject("has a blank model id.")
-            if (id != id.trim()) reject("has model id '$id' with leading or trailing whitespace.")
-            if (!seen.add(id)) reject("lists model id '$id' twice.")
-        }
-        return ids
-    }
+    // The domain rule, applied here too so a bad list rejects the jar like any other malformed manifest.
+    private val ManifestJson.declaresLlm get() = ScriptFeature.LLM.manifestValue in features
 
     private fun readManifest(): ManifestJson? =
         try {

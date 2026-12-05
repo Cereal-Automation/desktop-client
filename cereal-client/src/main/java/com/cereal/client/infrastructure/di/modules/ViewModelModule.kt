@@ -63,8 +63,8 @@ object ViewModelModule {
                     startGoalRunInteractor = get(),
                     startAllTasksInScriptPackageInstanceInteractor = get(),
                     errorResolver = get(),
-                    getLlmProviderConfigInteractor = get(),
-                    listLlmModelsInteractor = get(),
+                    listSavedConnectionModelsInteractor = get(),
+                    getPreviousRunModelsInteractor = get(),
                 )
             }
             factory { (scope: CoroutineScope) -> HomeAiProviderViewModel(scope, get(), get(), get(), get()) }
@@ -282,8 +282,7 @@ object ViewModelModule {
                     readCustomDatasetFileInteractor = get(),
                     readProxyFileInteractor = get(),
                     readListFileInteractor = get(),
-                    getLlmProviderConfigInteractor = get(),
-                    listLlmModelsInteractor = get(),
+                    listSavedConnectionModelsInteractor = get(),
                 )
             }
             factory { (scope: CoroutineScope, datasetType: DatasetType) ->

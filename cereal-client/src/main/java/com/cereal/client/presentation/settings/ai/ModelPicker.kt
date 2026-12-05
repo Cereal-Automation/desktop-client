@@ -57,6 +57,7 @@ import com.cereal_automation.cereal_client.generated.resources.ai_model_none_off
 import com.cereal_automation.cereal_client.generated.resources.ai_model_not_offered_by
 import com.cereal_automation.cereal_client.generated.resources.ai_model_open
 import com.cereal_automation.cereal_client.generated.resources.ai_model_pick
+import com.cereal_automation.cereal_client.generated.resources.ai_model_pick_to_save
 import com.cereal_automation.cereal_client.generated.resources.ai_model_pulled
 import com.cereal_automation.cereal_client.generated.resources.ai_model_recommended
 import com.cereal_automation.cereal_client.generated.resources.ai_model_recommends
@@ -77,6 +78,7 @@ internal const val AI_MODEL_LIST_TAG = "ai_model_list"
  */
 @Composable
 fun ModelPicker(field: ModelFieldState) {
+    val error = if (field.missing.value) stringResource(Res.string.ai_model_pick_to_save) else null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth().testTag(AI_MODEL_TAG)) {
             when (val list = field.list.value) {
@@ -85,7 +87,7 @@ fun ModelPicker(field: ModelFieldState) {
                 }
 
                 ModelListState.Loading -> {
-                    FormField(textError = field.selection.error) {
+                    FormField(textError = error) {
                         DisabledField(stringResource(Res.string.ai_model_loading)) {
                             CerealCircularProgressIndicator(modifier = Modifier.size(13.dp), strokeWidth = 2.dp)
                         }
@@ -95,7 +97,7 @@ fun ModelPicker(field: ModelFieldState) {
                 is ModelListState.Loaded -> {
                     val preset = field.preset.value
                     val models = remember(list, preset) { list.models.map { it.toUiModel(preset) } }
-                    FormField(textError = field.selection.error) {
+                    FormField(textError = error) {
                         ModelCombobox(
                             models,
                             pulled = preset == LlmPreset.LOCAL,
@@ -107,7 +109,7 @@ fun ModelPicker(field: ModelFieldState) {
                 }
 
                 is ModelListState.Failed -> {
-                    FailedField(field.selection, list, onRetry = field::retry, recommendedIds = field.recommendedIds)
+                    FailedField(field.selection, error, list, onRetry = field::retry, recommendedIds = field.recommendedIds)
                 }
             }
         }
@@ -146,7 +148,7 @@ private fun ModelFieldWarning.text(field: ModelFieldState): String =
 @Composable
 private fun providerName(field: ModelFieldState): String =
     when (val preset = field.preset.value) {
-        null, LlmPreset.LOCAL, LlmPreset.OTHER -> field.host.orEmpty()
+        null, LlmPreset.LOCAL, LlmPreset.OTHER -> field.host.value.orEmpty()
         else -> stringResource(preset.label())
     }
 
@@ -154,12 +156,13 @@ private fun providerName(field: ModelFieldState): String =
 @Composable
 private fun FailedField(
     selection: StringTextFieldState,
+    error: String?,
     list: ModelListState.Failed,
     onRetry: () -> Unit,
     recommendedIds: List<String>,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SettingsTextInput(state = selection)
+        SettingsTextInput(state = selection, error = error)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CerealText(
                 list.message.text(),
@@ -215,6 +218,8 @@ private fun ModelCombobox(
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp), tint = CerealTheme.colorScheme.contentTertiary) },
                 )
             }
+            // Grouping follows what's offered, not the search: a query only filters within the groups.
+            val grouped = models.any { it.id in recommendedIds }
             val visible = models.filter { it.matches(query) }
             // The offered recommendations in manifest order, then the rest newest first.
             val recommended = recommendedIds.mapNotNull { id -> visible.firstOrNull { it.id == id } }
@@ -226,7 +231,7 @@ private fun ModelCombobox(
             }
             // ponytail: not lazy; DropdownMenu measures intrinsics, which lazy lists refuse. Fine for a few hundred models.
             Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()).testTag(AI_MODEL_LIST_TAG)) {
-                if (recommended.isNotEmpty()) {
+                if (grouped) {
                     GroupHeader(stringResource(Res.string.ai_model_group_recommended))
                     recommended.forEach { row(it) }
                     GroupHeader(stringResource(Res.string.ai_model_group_all))

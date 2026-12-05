@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.Interactor
 import com.cereal.client.application.agent.isAiBrowserAgent
+import com.cereal.client.application.interactor.agent.GetPreviousRunModelsInteractor
 import com.cereal.client.application.interactor.agent.GoalRunFormPrefill
 import com.cereal.client.application.interactor.agent.NoNotificationChannelsException
 import com.cereal.client.application.interactor.agent.PrefillGoalRunFormInteractor
@@ -12,11 +13,10 @@ import com.cereal.client.application.interactor.agent.StartGoalRunInteractor
 import com.cereal.client.application.interactor.script.GetScriptConfigDefinitionInteractor
 import com.cereal.client.application.interactor.script.GetScriptsInteractor
 import com.cereal.client.application.interactor.script.GetSdkVersionInteractor
-import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
-import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
+import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
 import com.cereal.client.application.interactor.task.StartAllTasksInScriptPackageInstanceInteractor
+import com.cereal.client.domain.model.llm.LlmModelId
 import com.cereal.client.domain.model.script.ScriptConfigurationValues
-import com.cereal.client.domain.model.script.ScriptFeature
 import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.script.configuration.ConfigItemType
@@ -25,7 +25,6 @@ import com.cereal.client.domain.model.script.configuration.ScriptConfigurationIt
 import com.cereal.client.domain.model.script.entry
 import com.cereal.client.domain.model.script.entryIds
 import com.cereal.client.domain.model.script.entryName
-import com.cereal.client.domain.model.script.entryRecommendedModels
 import com.cereal.client.domain.model.script.isClientUpdateRequired
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
@@ -130,8 +129,8 @@ class HomeViewModel(
     private val startGoalRunInteractor: StartGoalRunInteractor,
     private val startAllTasksInScriptPackageInstanceInteractor: StartAllTasksInScriptPackageInstanceInteractor,
     private val errorResolver: ErrorResolver,
-    private val getLlmProviderConfigInteractor: GetLlmProviderConfigInteractor,
-    private val listLlmModelsInteractor: ListLlmModelsInteractor,
+    private val listSavedConnectionModelsInteractor: ListSavedConnectionModelsInteractor,
+    private val getPreviousRunModelsInteractor: GetPreviousRunModelsInteractor,
 ) {
     private val _slot = mutableStateOf<HomeComposerSlot>(HomeComposerSlot.Loading)
     val slot: State<HomeComposerSlot> = _slot
@@ -153,6 +152,9 @@ class HomeViewModel(
 
     // One per entry, like [forms]: each entry recommends its own models.
     private val modelFields = mutableMapOf<String?, ModelFieldState>()
+
+    // Each entry's previous run's model: a new field starts on it, as on Edit.
+    private var previousModels = emptyMap<String?, LlmModelId>()
 
     val dialog = mutableStateOf<HomeDialog?>(null)
     val isStarting = mutableStateOf(false)
@@ -210,7 +212,18 @@ class HomeViewModel(
         forms.clear()
         modelFields.clear()
         entryOptions.value = options
-        selectEntry(options.firstOrNull { it.variantId == selectedEntry.value?.variantId } ?: options.first())
+        // Read the previous runs' models before the model fields are built, so they start on them.
+        scope.launch(dispatcherProvider.io) {
+            getPreviousRunModelsInteractor(GetPreviousRunModelsInteractor.Params(agent)) { result ->
+                withContext(dispatcherProvider.main) {
+                    // Unreadable previous runs only cost the preselection: the field falls back to the recommendation.
+                    previousModels = (result as? SuspendableResult.Success)?.value.orEmpty()
+                    // The agent updated again while this loaded: that update selects.
+                    if (this@HomeViewModel.agent?.manifest?.versionCode != agent.manifest.versionCode) return@withContext
+                    selectEntry(options.firstOrNull { it.variantId == selectedEntry.value?.variantId } ?: options.first())
+                }
+            }
+        }
     }
 
     /** Shows [option]'s form, loading it the first time that entry is picked. */
@@ -219,20 +232,15 @@ class HomeViewModel(
         selectedEntry.value = option
         _composerForm.value = forms[option.variantId]
         _modelField.value =
-            if (agent.manifest.declares(ScriptFeature.LLM)) {
-                modelFields.getOrPut(option.variantId) {
-                    ModelFieldState(
-                        scope = scope,
-                        dispatcherProvider = dispatcherProvider,
-                        getLlmProviderConfigInteractor = getLlmProviderConfigInteractor,
-                        listLlmModelsInteractor = listLlmModelsInteractor,
-                        recommendedIds = agent.entryRecommendedModels(option.variantId),
-                        savedModel = null,
-                    )
-                }
-            } else {
-                null
-            }
+            modelFields[option.variantId] ?: ModelFieldState
+                .forEntry(
+                    agent,
+                    option.variantId,
+                    savedModel = previousModels[option.variantId],
+                    scope = scope,
+                    dispatcherProvider = dispatcherProvider,
+                    listSavedConnectionModelsInteractor = listSavedConnectionModelsInteractor,
+                )?.also { modelFields[option.variantId] = it }
         if (_composerForm.value == null) loadComposerForm(agent, option.variantId)
     }
 

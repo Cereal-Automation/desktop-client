@@ -3,6 +3,7 @@ package com.cereal.client.infrastructure.di.modules
 import com.cereal.client.application.app.VersionCheckService
 import com.cereal.client.application.interactor.agent.FlagCheckInteractor
 import com.cereal.client.application.interactor.agent.GetAiBrowserAgentListingInteractor
+import com.cereal.client.application.interactor.agent.GetPreviousRunModelsInteractor
 import com.cereal.client.application.interactor.agent.InstallAiBrowserAgentInteractor
 import com.cereal.client.application.interactor.agent.ObserveRecentChecksInteractor
 import com.cereal.client.application.interactor.agent.PrefillGoalRunFormInteractor
@@ -83,6 +84,7 @@ import com.cereal.client.application.interactor.settings.ai.ConnectLlmProviderIn
 import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
 import com.cereal.client.application.interactor.settings.ai.HasLlmProviderConfigInteractor
 import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
+import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
 import com.cereal.client.application.interactor.settings.ai.SaveLlmProviderConfigInteractor
 import com.cereal.client.application.interactor.settings.developers.ObserveShowDebugLogsInteractor
 import com.cereal.client.application.interactor.settings.developers.SetDevelopmentScriptsInteractor
@@ -140,6 +142,7 @@ object InteractorModule {
             factory { StartScriptInteractor(get(), get(), get(), get(), get()) }
             factory { StartGoalRunInteractor(get(), get(), get(), get()) }
             factory { PrefillGoalRunFormInteractor(get()) }
+            factory { GetPreviousRunModelsInteractor(get()) }
             factory { GetAiBrowserAgentListingInteractor(get()) }
             factory { InstallAiBrowserAgentInteractor(get(), get()) }
             factory { GetScriptsInGroupInteractor(get(), get()) }
@@ -202,6 +205,7 @@ object InteractorModule {
             factory { SaveLlmProviderConfigInteractor(get()) }
             factory { ClearLlmProviderConfigInteractor(get()) }
             factory { ListLlmModelsInteractor(get()) }
+            factory { ListSavedConnectionModelsInteractor(get(), get()) }
             factory { ConnectLlmProviderInteractor(get(), get()) }
             factory { HasNotificationChannelsConfiguredInteractor(get()) }
             // Notification center

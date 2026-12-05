@@ -20,8 +20,7 @@ import androidx.compose.ui.test.performTextReplacement
 import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.interactor.script.GetScriptConfigDefinitionInteractor
 import com.cereal.client.application.interactor.script.GetScriptPackageInstancesByPackageNameInteractor
-import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
-import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
+import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
 import com.cereal.client.domain.model.exception.LlmCallException
 import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmModel
@@ -91,8 +90,7 @@ class ScriptConfigurationViewAiModelTest {
             readCustomDatasetFileInteractor = mockk(relaxed = true),
             readProxyFileInteractor = mockk(relaxed = true),
             readListFileInteractor = mockk(relaxed = true),
-            getLlmProviderConfigInteractor = GetLlmProviderConfigInteractor(InMemoryLlmProviderConfigRepository(config)),
-            listLlmModelsInteractor = ListLlmModelsInteractor(llmProvider),
+            listSavedConnectionModelsInteractor = ListSavedConnectionModelsInteractor(InMemoryLlmProviderConfigRepository(config), llmProvider),
         )
     }
 
@@ -217,12 +215,27 @@ class ScriptConfigurationViewAiModelTest {
             inList("Qwen 4 32B").assertDoesNotExist()
             input(AI_MODEL_SEARCH_TAG).performTextReplacement("medium")
             inList("GPT-6 mini").assertDoesNotExist()
-            inList("Recommended for this script").assertDoesNotExist()
             inList("Mistral Medium 4").performClick()
 
             onNodeWithTag(AI_MODEL_LIST_TAG).assertDoesNotExist()
             inField("Mistral Medium 4").assertIsDisplayed()
             assertEquals("mistral/medium-4", vm.model())
+        }
+
+    @Test
+    fun `the groups follow the offered recommendations, not the search`() =
+        runScreenTest {
+            setScreenContent { ScriptConfigurationView(viewModel()) }
+            awaitText("Qwen 4 32B")
+
+            onNodeWithTag(AI_MODEL_OPEN_TAG).performClick()
+            input(AI_MODEL_SEARCH_TAG).performTextInput("medium")
+
+            // No recommendation matches, yet the list stays grouped: the match sits under All models.
+            inList("Qwen 4 32B").assertDoesNotExist()
+            val top = { text: String -> inList(text).getBoundsInRoot().top }
+            val order = listOf("Recommended for this script", "All models", "Mistral Medium 4").map(top)
+            assertTrue(order == order.sorted(), "rows in order: $order")
         }
 
     @Test

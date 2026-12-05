@@ -3,6 +3,7 @@ package com.cereal.client.presentation.home
 import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.exception.CerealException
 import com.cereal.client.application.interactor.agent.GetAiBrowserAgentListingInteractor
+import com.cereal.client.application.interactor.agent.GetPreviousRunModelsInteractor
 import com.cereal.client.application.interactor.agent.InstallAiBrowserAgentInteractor
 import com.cereal.client.application.interactor.marketplace.InstallMarketplaceScriptInteractor
 import com.cereal.client.application.interactor.script.GetScriptConfigDefinitionInteractor
@@ -11,7 +12,7 @@ import com.cereal.client.application.interactor.script.GetSdkVersionInteractor
 import com.cereal.client.application.interactor.script.StartScriptInteractor
 import com.cereal.client.application.interactor.settings.ai.ConnectLlmProviderInteractor
 import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
-import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
+import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
 import com.cereal.client.application.interactor.settings.ai.SaveLlmProviderConfigInteractor
 import com.cereal.client.domain.model.exception.LlmCallException
 import com.cereal.client.domain.model.llm.LlmConnection
@@ -101,8 +102,8 @@ class HomeViewModelTest {
                 startGoalRunInteractor = world.startGoalRunInteractor,
                 startAllTasksInScriptPackageInstanceInteractor = world.startAllTasksInScriptPackageInstanceInteractor,
                 errorResolver = ErrorResolver(),
-                getLlmProviderConfigInteractor = GetLlmProviderConfigInteractor(llmConfigs),
-                listLlmModelsInteractor = ListLlmModelsInteractor(llmProvider),
+                listSavedConnectionModelsInteractor = ListSavedConnectionModelsInteractor(llmConfigs, llmProvider),
+                getPreviousRunModelsInteractor = GetPreviousRunModelsInteractor(world.scriptInstances),
             )
         hasAiProvider?.let(vm::onAiProviderChanged)
         advanceUntilIdle()
@@ -399,6 +400,27 @@ class HomeViewModelTest {
 
             assertEquals("claude-haiku-5-5", vm.modelField.value!!.model())
             assertNull(vm.modelField.value!!.warning)
+        }
+
+    @Test
+    fun `after a restart the composer starts on the previous run's model, even one no longer offered`() =
+        runTest {
+            world.notificationSettings.setDiscordWebhookEnabled(true)
+            llmProvider.models = listOf(LlmModel("gpt-5-mini"), LlmModel("claude-haiku-5-5"))
+            val before = homeWith(anLlmAgent("claude-haiku-5-5", "gpt-5-mini"))
+            before.fillIn()
+            before.modelField.value!!
+                .selection
+                .onValueChange("gpt-5-mini")
+            before.onStart()
+            advanceUntilIdle()
+
+            assertEquals("gpt-5-mini", homeWith(anLlmAgent("claude-haiku-5-5", "gpt-5-mini")).modelField.value!!.model())
+
+            llmProvider.models = listOf(LlmModel("claude-haiku-5-5"))
+            val field = homeWith(anLlmAgent("claude-haiku-5-5", "gpt-5-mini")).modelField.value!!
+            assertEquals("gpt-5-mini", field.model())
+            assertEquals(ModelFieldWarning.NotOffered("gpt-5-mini"), field.warning)
         }
 
     @Test

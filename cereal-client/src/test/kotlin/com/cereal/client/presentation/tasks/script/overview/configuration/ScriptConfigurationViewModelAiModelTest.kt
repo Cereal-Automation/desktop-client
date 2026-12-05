@@ -3,8 +3,7 @@ package com.cereal.client.presentation.tasks.script.overview.configuration
 import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.interactor.script.GetScriptConfigDefinitionInteractor
 import com.cereal.client.application.interactor.script.GetScriptPackageInstancesByPackageNameInteractor
-import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
-import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
+import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
 import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmModel
 import com.cereal.client.domain.model.llm.LlmProviderType
@@ -85,8 +84,7 @@ class ScriptConfigurationViewModelAiModelTest {
             readCustomDatasetFileInteractor = mockk(relaxed = true),
             readProxyFileInteractor = mockk(relaxed = true),
             readListFileInteractor = mockk(relaxed = true),
-            getLlmProviderConfigInteractor = GetLlmProviderConfigInteractor(configRepository),
-            listLlmModelsInteractor = ListLlmModelsInteractor(llmProvider),
+            listSavedConnectionModelsInteractor = ListSavedConnectionModelsInteractor(configRepository, llmProvider),
         ).also { dispatcher.scheduler.advanceUntilIdle() }
     }
 

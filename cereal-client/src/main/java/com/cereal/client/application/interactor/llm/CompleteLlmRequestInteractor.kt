@@ -27,7 +27,13 @@ class CompleteLlmRequestInteractor(
         val model =
             scriptInstanceRepository.getScriptPackageInstance(params.scriptPackageInstanceId).model
                 ?: throw LlmCallException.NotConfigured(NO_MODEL)
-        return llmProvider.complete(connection, model, params.request)
+        return try {
+            llmProvider.complete(connection, model, params.request)
+        } catch (e: LlmCallException.InvalidRequest) {
+            // The task log names where the model is missing: fall back to the connection's host.
+            if (e.missingModel == null || e.providerHost != null) throw e
+            throw LlmCallException.InvalidRequest(e.message.orEmpty(), e.cause, e.missingModel, connection.baseUrl.host ?: connection.baseUrl.value)
+        }
     }
 
     /** Sensitive: prompts and images are user/page content that must not reach Sentry. */

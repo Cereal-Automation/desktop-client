@@ -9,12 +9,10 @@ import com.cereal.client.application.interactor.files.ReadListFileInteractor
 import com.cereal.client.application.interactor.files.ReadProxyFileInteractor
 import com.cereal.client.application.interactor.script.GetScriptConfigDefinitionInteractor
 import com.cereal.client.application.interactor.script.GetScriptPackageInstancesByPackageNameInteractor
-import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
-import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
+import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
 import com.cereal.client.domain.model.datasets.CustomDatasetGroup
 import com.cereal.client.domain.model.datasets.DatasetType
 import com.cereal.client.domain.model.proxy.ProxyGroup
-import com.cereal.client.domain.model.script.ScriptFeature
 import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.script.configuration.ConfigItemType
@@ -23,7 +21,6 @@ import com.cereal.client.domain.model.script.configuration.ConfigurationItem
 import com.cereal.client.domain.model.script.configuration.ListRows
 import com.cereal.client.domain.model.script.configuration.ScriptConfigurationItemDefinition
 import com.cereal.client.domain.model.script.entryInstructions
-import com.cereal.client.domain.model.script.entryRecommendedModels
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
 import com.cereal.client.presentation.settings.ai.ModelFieldState
@@ -57,8 +54,7 @@ class ScriptConfigurationViewModel(
     private val readCustomDatasetFileInteractor: ReadCustomDatasetFileInteractor,
     private val readProxyFileInteractor: ReadProxyFileInteractor,
     private val readListFileInteractor: ReadListFileInteractor,
-    getLlmProviderConfigInteractor: GetLlmProviderConfigInteractor,
-    listLlmModelsInteractor: ListLlmModelsInteractor,
+    listSavedConnectionModelsInteractor: ListSavedConnectionModelsInteractor,
 ) {
     val scriptConfigurationForm: MutableState<ConfigurationItemsForm?> = mutableStateOf(null)
     val notificationOverridesForm = NotificationOverridesForm()
@@ -71,19 +67,15 @@ class ScriptConfigurationViewModel(
 
     /** The AI model field; null for a script that doesn't declare `llm`. */
     val modelField: ModelFieldState? =
-        if (scriptPackage.manifest.declares(ScriptFeature.LLM)) {
-            ModelFieldState(
-                scope = scope,
-                dispatcherProvider = dispatcherProvider,
-                getLlmProviderConfigInteractor = getLlmProviderConfigInteractor,
-                listLlmModelsInteractor = listLlmModelsInteractor,
-                recommendedIds = scriptPackage.entryRecommendedModels(variantId),
-                savedModel = initialScriptPackageInstance?.model,
-                editing = editing,
-            )
-        } else {
-            null
-        }
+        ModelFieldState.forEntry(
+            scriptPackage,
+            variantId,
+            savedModel = initialScriptPackageInstance?.model,
+            scope = scope,
+            dispatcherProvider = dispatcherProvider,
+            listSavedConnectionModelsInteractor = listSavedConnectionModelsInteractor,
+            editing = editing,
+        )
 
     // Not persisted: the view model is recreated per form open, so collapsed sections start closed every time.
     private val openedSections = mutableStateMapOf<String, Boolean>()

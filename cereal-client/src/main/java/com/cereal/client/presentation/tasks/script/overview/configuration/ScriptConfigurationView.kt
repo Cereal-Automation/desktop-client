@@ -39,6 +39,7 @@ import com.cereal.client.domain.model.script.configuration.ConfigurationItem
 import com.cereal.client.domain.model.script.configuration.ScriptConfigurationItemDefinition
 import com.cereal.client.domain.model.script.configuration.getScriptIdentifierValue
 import com.cereal.client.presentation.error.errorView
+import com.cereal.client.presentation.settings.ai.ModelFieldState
 import com.cereal.client.presentation.settings.ai.ModelPicker
 import com.cereal.client.presentation.tasks.dialog.ImportFromFileDialog
 import com.cereal.client.presentation.theme.CerealTheme
@@ -125,15 +126,7 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
             )
         }
 
-        viewModel.modelField?.let { field ->
-            ConfigField(
-                title = stringResource(Res.string.script_model),
-                description = stringResource(Res.string.script_model_desc),
-                isRequired = true,
-            ) {
-                ModelPicker(field)
-            }
-        }
+        viewModel.modelField?.let { ModelConfigField(it) }
 
         // Copy from existing script instance dropdown
         val existingInstances = viewModel.existingInstances.value
@@ -242,6 +235,13 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
         )
     }
 }
+
+/** The task setup's AI model, as a required configuration field; on the configure screen and the Home composer. */
+@Composable
+internal fun ModelConfigField(field: ModelFieldState) =
+    ConfigField(stringResource(Res.string.script_model), stringResource(Res.string.script_model_desc), isRequired = true) {
+        ModelPicker(field)
+    }
 
 /** A configuration field stacked as label, control, then hint — the label names the control, so it carries none itself. */
 @Composable

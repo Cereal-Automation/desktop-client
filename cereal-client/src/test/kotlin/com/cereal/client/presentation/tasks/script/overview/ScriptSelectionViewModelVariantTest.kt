@@ -8,9 +8,8 @@ import com.cereal.client.application.interactor.script.GetScriptPackageInstances
 import com.cereal.client.application.interactor.script.GetScriptsInteractor
 import com.cereal.client.application.interactor.script.GetSdkVersionInteractor
 import com.cereal.client.application.interactor.script.StartScriptInteractor
-import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
 import com.cereal.client.application.interactor.settings.ai.HasLlmProviderConfigInteractor
-import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
+import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
 import com.cereal.client.application.script.ScriptInstanceFactory
 import com.cereal.client.application.script.ScriptLicenseChecker
 import com.cereal.client.application.script.TaskSetupLimits
@@ -121,8 +120,7 @@ class ScriptSelectionViewModelVariantTest {
                             readCustomDatasetFileInteractor = mockk(relaxed = true),
                             readProxyFileInteractor = mockk(relaxed = true),
                             readListFileInteractor = mockk(relaxed = true),
-                            getLlmProviderConfigInteractor = GetLlmProviderConfigInteractor(llmConfigRepository),
-                            listLlmModelsInteractor = ListLlmModelsInteractor(llmProvider),
+                            listSavedConnectionModelsInteractor = ListSavedConnectionModelsInteractor(llmConfigRepository, llmProvider),
                         )
                     }
                 },

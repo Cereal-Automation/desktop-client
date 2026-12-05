@@ -601,6 +601,7 @@
     <string name="ai_model_open">Show models</string>
     <string name="ai_model_loading">Loading models…</string>
     <string name="ai_model_pick">Pick a model</string>
+    <string name="ai_model_pick_to_save">Pick a model to save.</string>
     <string name="ai_model_search">Search models</string>
     <string name="ai_model_retry">Try again</string>
     <string name="ai_model_free">Free</string>

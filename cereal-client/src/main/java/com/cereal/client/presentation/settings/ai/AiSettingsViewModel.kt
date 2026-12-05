@@ -100,44 +100,36 @@ class AiSettingsViewModel(
     /** Checks the form's connection against the provider (`GET {baseUrl}/models`) and reports the status. */
     fun testConnection() {
         val params = form.connectionParams() ?: return
-        form.clearFieldErrors()
-        fetchJob?.cancel()
-        _connectionStatus.value = ConnectionStatus.Testing
-        fetchJob =
-            scope.launch(dispatcherProvider.io) {
-                listLlmModelsInteractor(params) { result ->
-                    withContext(dispatcherProvider.main) {
-                        _connectionStatus.value =
-                            when (result) {
-                                is SuspendableResult.Success -> ConnectionStatus.Connected(result.value.size)
-                                is SuspendableResult.Failure -> connectionFailure(result.error)
-                            }
-                    }
-                }
-            }
+        check(listLlmModelsInteractor, params) { ConnectionStatus.Connected(it.size) }
     }
 
     /** Runs the same connection check as [testConnection] and saves only when it passes. */
     fun save() {
         val input = form.saveParams() ?: return
-        val params = ConnectLlmProviderInteractor.Params(input.provider, input.baseUrl, input.apiKey)
+        check(connectLlmProviderInteractor, ConnectLlmProviderInteractor.Params(input.provider, input.baseUrl, input.apiKey)) {
+            showSaved()
+            ConnectionStatus.Idle
+        }
+    }
+
+    /** Runs a connection check through [interactor], replacing one still running; [onSuccess] gives the status after a pass. */
+    private fun <T : Any, P> check(
+        interactor: Interactor<T, P>,
+        params: P,
+        onSuccess: (T) -> ConnectionStatus,
+    ) {
         form.clearFieldErrors()
         fetchJob?.cancel()
         _connectionStatus.value = ConnectionStatus.Testing
         fetchJob =
             scope.launch(dispatcherProvider.io) {
-                connectLlmProviderInteractor(params) { result ->
+                interactor(params) { result ->
                     withContext(dispatcherProvider.main) {
-                        when (result) {
-                            is SuspendableResult.Success -> {
-                                _connectionStatus.value = ConnectionStatus.Idle
-                                showSaved()
+                        _connectionStatus.value =
+                            when (result) {
+                                is SuspendableResult.Success -> onSuccess(result.value)
+                                is SuspendableResult.Failure -> connectionFailure(result.error)
                             }
-
-                            is SuspendableResult.Failure -> {
-                                _connectionStatus.value = connectionFailure(result.error)
-                            }
-                        }
                     }
                 }
             }

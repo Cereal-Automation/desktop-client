@@ -44,9 +44,14 @@ enum class LlmPreset(
         private val LOCAL_HOSTS = setOf("localhost", "127.0.0.1")
 
         /** The preset a saved [config] opens on: matched by provider type and host, else [OTHER]. */
-        fun of(config: LlmConnection): LlmPreset {
-            if (config.provider == LlmProviderType.ANTHROPIC) return ANTHROPIC
-            val host = config.baseUrl.host
+        fun of(config: LlmConnection): LlmPreset = of(config.provider, config.baseUrl.host)
+
+        /** The preset for a connection to [host] over [provider]. */
+        fun of(
+            provider: LlmProviderType,
+            host: String?,
+        ): LlmPreset {
+            if (provider == LlmProviderType.ANTHROPIC) return ANTHROPIC
             if (host in LOCAL_HOSTS) return LOCAL
             return entries.firstOrNull { WebUrl.parse(it.baseUrl)?.host == host } ?: OTHER
         }

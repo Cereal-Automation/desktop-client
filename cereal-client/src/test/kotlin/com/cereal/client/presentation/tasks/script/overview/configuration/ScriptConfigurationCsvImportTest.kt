@@ -442,8 +442,7 @@ class ScriptConfigurationCsvImportTest {
                 readCustomDatasetFileInteractor = mockk<ReadCustomDatasetFileInteractor>(relaxed = true),
                 readProxyFileInteractor = mockk<ReadProxyFileInteractor>(relaxed = true),
                 readListFileInteractor = readListFileInteractor,
-                getLlmProviderConfigInteractor = mockk(relaxed = true),
-                listLlmModelsInteractor = mockk(relaxed = true),
+                listSavedConnectionModelsInteractor = mockk(relaxed = true),
             )
         dispatcher.scheduler.advanceUntilIdle()
         currentViewModel = viewModel

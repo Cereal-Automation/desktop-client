@@ -5,40 +5,41 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import com.cereal.client.application.CoroutinesDispatcherProvider
-import com.cereal.client.application.FlowInteractor
-import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
-import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
+import com.cereal.client.application.Interactor
+import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
+import com.cereal.client.application.interactor.settings.ai.SavedConnectionModels
+import com.cereal.client.domain.model.llm.LlmModelId
+import com.cereal.client.domain.model.script.ScriptFeature
+import com.cereal.client.domain.model.script.ScriptPackage
+import com.cereal.client.domain.model.script.entryRecommendedModels
 import com.cereal.client.presentation.view.fields.state.StringTextFieldState
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The AI model of one task setup, as [ModelPicker] shows it: reads the saved connection, loads its model list,
- * and holds the pick. Shared by the script configuration screen and the Home goal composer.
+ * The AI model of one task setup, as [ModelPicker] shows it: loads the saved connection's model list and holds
+ * the pick. Shared by the script configuration screen and the Home goal composer.
  *
- * [savedModel] is the setup's model when there is one (edit, duplicate): it's shown as is, never replaced. Without
- * one, the first of [recommendedIds] the provider offers is preselected. [editing] only words the no-provider warning.
+ * [savedModel] is the setup's model when there is one (edit, duplicate, the previous goal run): it's shown as is,
+ * never replaced. Without one, the first of [recommendedIds] the provider offers is preselected. [editing] only
+ * words the no-provider warning.
  */
-@OptIn(FlowPreview::class)
 class ModelFieldState(
     private val scope: CoroutineScope,
     private val dispatcherProvider: CoroutinesDispatcherProvider,
-    private val getLlmProviderConfigInteractor: GetLlmProviderConfigInteractor,
-    private val listLlmModelsInteractor: ListLlmModelsInteractor,
-    val recommendedIds: List<String>,
-    private val savedModel: String?,
+    private val listSavedConnectionModelsInteractor: ListSavedConnectionModelsInteractor,
+    val recommendedIds: List<LlmModelId>,
+    private val savedModel: LlmModelId?,
     val editing: Boolean = false,
 ) {
     /** The picked model id; free text while the list failed to load. */
     val selection =
         StringTextFieldState(initialValue = savedModel.orEmpty(), onValueChange = {
             picked = true
-            it.resetValidationErrors()
+            _missing.value = false
         })
 
     // Whether the user picked or typed since the field opened; a load then keeps their choice.
@@ -54,9 +55,15 @@ class ModelFieldState(
     /** The saved connection's preset, for the Free badge and the provider's name; null without a provider. */
     val preset: State<LlmPreset?> = _preset
 
+    private val _host = mutableStateOf<String?>(null)
+
     /** The saved connection's host, naming a provider no preset names. */
-    var host: String? = null
-        private set
+    val host: State<String?> = _host
+
+    private val _missing = mutableStateOf(false)
+
+    /** Save was tried without a model while one is needed: the field asks for a pick. */
+    val missing: State<Boolean> = _missing
 
     private var loadJob: Job? = null
 
@@ -71,11 +78,11 @@ class ModelFieldState(
     fun retry() = load()
 
     /** The model to save: what's picked or typed, trimmed; null when empty. */
-    fun model(): String? = selection.text.trim().ifEmpty { null }
+    fun model(): LlmModelId? = selection.text.trim().ifEmpty { null }
 
     /**
      * Whether Save may go ahead: always without a provider; otherwise a model must be picked and, once the list
-     * is loaded, offered. Marks the field when it isn't.
+     * is loaded, offered. Marks the field when it isn't and no warning already says why.
      */
     fun validate(): Boolean {
         val list = _list.value
@@ -86,54 +93,46 @@ class ModelFieldState(
                 list is ModelListState.Loaded -> list.models.any { it.id == model() }
                 else -> true
             }
-        selection.showError(if (valid || warning != null) null else PICK_A_MODEL)
+        _missing.value = !valid && warning == null
         return valid
     }
 
-    /** Reads the saved connection, then lists its models; another call cancels a load still running. */
+    /** Lists the saved connection's models; another call cancels a load still running. */
     private fun load() {
         loadJob?.cancel()
         _list.value = ModelListState.Loading
         loadJob =
             scope.launch(dispatcherProvider.io) {
-                val config =
-                    when (val result = getLlmProviderConfigInteractor(FlowInteractor.None()).first()) {
-                        is SuspendableResult.Success -> result.value
-                        is SuspendableResult.Failure -> return@launch withContext(dispatcherProvider.main) { failed(result.error) }
-                    }
-                if (config == null) {
-                    withContext(dispatcherProvider.main) {
-                        _preset.value = null
-                        host = null
-                        _list.value = ModelListState.Idle
-                        // Saved unchecked: there's no list to check it against.
-                        preselect(recommendedIds.firstOrNull())
-                    }
-                    return@launch
-                }
-                withContext(dispatcherProvider.main) {
-                    _preset.value = LlmPreset.of(config)
-                    host = config.baseUrl.host
-                }
-                val connection = config
-                val params = ListLlmModelsInteractor.Params(connection.provider, connection.baseUrl.value, connection.apiKey?.reveal().orEmpty())
-                listLlmModelsInteractor(params) { result ->
+                listSavedConnectionModelsInteractor(Interactor.None()) { result ->
                     withContext(dispatcherProvider.main) {
                         when (result) {
-                            is SuspendableResult.Success -> {
-                                // Stable, and nulls sort lowest: newest first, undated last in API order.
-                                val models = result.value.sortedByDescending { it.created }
-                                preselect(recommendedIds.firstOrNull { id -> models.any { it.id == id } })
-                                _list.value = ModelListState.Loaded(models)
-                            }
-
-                            is SuspendableResult.Failure -> {
-                                failed(result.error)
-                            }
+                            is SuspendableResult.Success -> loaded(result.value)
+                            is SuspendableResult.Failure -> failed(result.error)
                         }
                     }
                 }
             }
+    }
+
+    private fun loaded(result: SavedConnectionModels) {
+        when (result) {
+            SavedConnectionModels.None -> {
+                _preset.value = null
+                _host.value = null
+                _list.value = ModelListState.Idle
+                // Saved unchecked: there's no list to check it against.
+                preselect(recommendedIds.firstOrNull())
+            }
+
+            is SavedConnectionModels.Listed -> {
+                _preset.value = LlmPreset.of(result.provider, result.host)
+                _host.value = result.host
+                // Stable, and nulls sort lowest: newest first, undated last in API order.
+                val models = result.models.sortedByDescending { it.created }
+                preselect(recommendedIds.firstOrNull { id -> models.any { it.id == id } })
+                _list.value = ModelListState.Loaded(models)
+            }
+        }
     }
 
     // Free text from here on: start it on the first recommendation, which a load would have checked.
@@ -143,7 +142,7 @@ class ModelFieldState(
     }
 
     /** Selects [id] (or nothing) unless the setup has a saved model or the user already picked. */
-    private fun preselect(id: String?) {
+    private fun preselect(id: LlmModelId?) {
         if (!picked && savedModel == null) selection.text = id.orEmpty()
     }
 
@@ -171,8 +170,30 @@ class ModelFieldState(
             }
         }
 
-    private companion object {
-        const val PICK_A_MODEL = "Pick a model to save."
+    companion object {
+        /** The model field of [scriptPackage]'s entry [variantId]; null for a package that doesn't declare `llm`. */
+        @Suppress("LongParameterList")
+        fun forEntry(
+            scriptPackage: ScriptPackage,
+            variantId: String?,
+            savedModel: LlmModelId?,
+            scope: CoroutineScope,
+            dispatcherProvider: CoroutinesDispatcherProvider,
+            listSavedConnectionModelsInteractor: ListSavedConnectionModelsInteractor,
+            editing: Boolean = false,
+        ): ModelFieldState? =
+            if (scriptPackage.manifest.declares(ScriptFeature.LLM)) {
+                ModelFieldState(
+                    scope = scope,
+                    dispatcherProvider = dispatcherProvider,
+                    listSavedConnectionModelsInteractor = listSavedConnectionModelsInteractor,
+                    recommendedIds = scriptPackage.entryRecommendedModels(variantId),
+                    savedModel = savedModel,
+                    editing = editing,
+                )
+            } else {
+                null
+            }
     }
 }
 
@@ -186,11 +207,11 @@ sealed interface ModelFieldWarning {
 
     /** None of the script's [recommendedIds] is offered and none is picked. */
     data class NoneOffered(
-        val recommendedIds: List<String>,
+        val recommendedIds: List<LlmModelId>,
     ) : ModelFieldWarning
 
     /** The selected [id] isn't in the provider's list: Save is blocked until an offered model is picked. */
     data class NotOffered(
-        val id: String,
+        val id: LlmModelId,
     ) : ModelFieldWarning
 }

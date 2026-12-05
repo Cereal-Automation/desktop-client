@@ -4,6 +4,7 @@ import com.cereal.client.domain.model.llm.LlmCompletion
 import com.cereal.client.domain.model.llm.LlmCompletionRequest
 import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmModel
+import com.cereal.client.domain.model.llm.LlmModelId
 
 /**
  * Adapter to the user's LLM provider API (Anthropic Messages or OpenAI-compatible Chat Completions).
@@ -20,7 +21,7 @@ interface LlmProvider {
     /** Exactly one call to [model] over [connection]. */
     suspend fun complete(
         connection: LlmConnection,
-        model: String,
+        model: LlmModelId,
         request: LlmCompletionRequest,
     ): LlmCompletion
 }

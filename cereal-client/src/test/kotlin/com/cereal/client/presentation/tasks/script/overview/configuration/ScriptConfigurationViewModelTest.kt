@@ -95,8 +95,7 @@ class ScriptConfigurationViewModelTest {
         readCustomDatasetFileInteractor = readCustomDatasetFileInteractor,
         readProxyFileInteractor = readProxyFileInteractor,
         readListFileInteractor = readListFileInteractor,
-        getLlmProviderConfigInteractor = mockk(relaxed = true),
-        listLlmModelsInteractor = mockk(relaxed = true),
+        listSavedConnectionModelsInteractor = mockk(relaxed = true),
     )
 
     @Test
