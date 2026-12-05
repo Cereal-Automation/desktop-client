@@ -25,6 +25,8 @@ data class ScriptVariant(
     val name: String,
     val instructions: String?,
     val script: MainScript,
+    /** The effective recommended model ids, in order: the variant's own list or the package's it inherits. */
+    val recommendedModels: List<String> = emptyList(),
 ) {
     init {
         require(name.isNotBlank()) { "A variant name must not be blank." }
@@ -46,6 +48,9 @@ fun ScriptPackage.entryName(variantId: String?): String = if (isDefaultEntry(var
 
 /** The instructions of the entry for [variantId]; a variant never falls back to the package's instructions. */
 fun ScriptPackage.entryInstructions(variantId: String?): String? = if (isDefaultEntry(variantId)) manifest.instructions else variant(variantId).instructions
+
+/** The recommended model ids of the entry for [variantId], in manifest order; empty means no recommendation. */
+fun ScriptPackage.entryRecommendedModels(variantId: String?): List<String> = if (isDefaultEntry(variantId)) manifest.recommendedModels else variant(variantId).recommendedModels
 
 private fun ScriptPackage.isDefaultEntry(variantId: String?) = variantId == null && variants.isEmpty()
 

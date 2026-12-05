@@ -38,6 +38,20 @@ class ScriptVariantTest {
     }
 
     @Test
+    fun `an entry's recommended models are the package's for the default entry and the variant's otherwise`() {
+        val default = aScriptPackage("com.example")
+        val withVariant = aScriptPackageWithVariant("com.example", variantId = "checkout")
+        val variant = withVariant.variants.getValue("checkout").copy(recommendedModels = listOf("claude-opus-5-5"))
+
+        assertEquals(
+            listOf("gpt-5-mini"),
+            default.copy(manifest = default.manifest.copy(recommendedModels = listOf("gpt-5-mini"))).entryRecommendedModels(null),
+        )
+        assertEquals(listOf("claude-opus-5-5"), withVariant.copy(variants = mapOf("checkout" to variant)).entryRecommendedModels("checkout"))
+        assertFailsWith<UnknownScriptVariantException> { withVariant.entryRecommendedModels(null) }
+    }
+
+    @Test
     fun `a package needs a main script or variants`() {
         assertFailsWith<IllegalArgumentException> { aScriptPackage("com.example").copy(mainScript = null) }
     }
