@@ -2,7 +2,7 @@ package com.cereal.client.infrastructure.di.modules
 
 import com.cereal.client.application.interactor.script.StartScriptInteractor
 import com.cereal.client.application.task.TaskManager
-import com.cereal.client.domain.model.llm.LlmProviderConfig
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.domain.model.script.configuration.ConfigValue
 import com.cereal.client.domain.model.script.configuration.Secret
@@ -54,11 +54,10 @@ class SandboxPersistenceTest {
     fun `llm config, groups, task setups and script preferences survive a restart`() =
         runBlocking {
             val llmConfig =
-                LlmProviderConfig(
+                LlmConnection(
                     provider = LlmProviderType.ANTHROPIC,
                     baseUrl = WebUrl.of(LlmProviderType.ANTHROPIC.defaultBaseUrl),
                     apiKey = Secret("sk-test"),
-                    model = "claude-test",
                 )
 
             val (taskSetupId, runningTaskId) =
@@ -113,11 +112,10 @@ class SandboxPersistenceTest {
             withSandbox { koin ->
                 val repository = koin.get<LlmProviderConfigRepository>()
                 repository.save(
-                    LlmProviderConfig(
+                    LlmConnection(
                         provider = LlmProviderType.ANTHROPIC,
                         baseUrl = WebUrl.of(LlmProviderType.ANTHROPIC.defaultBaseUrl),
                         apiKey = Secret("sk-test"),
-                        model = "claude-test",
                     ),
                 )
                 repository.clear()

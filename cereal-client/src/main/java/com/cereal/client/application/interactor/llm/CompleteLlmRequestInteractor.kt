@@ -23,7 +23,7 @@ class CompleteLlmRequestInteractor(
     private val llmProvider: LlmProvider,
 ) : Interactor<LlmCompletion, CompleteLlmRequestInteractor.Params>() {
     override suspend fun run(params: Params): LlmCompletion {
-        val connection = llmProviderConfigRepository.get()?.connection ?: throw LlmCallException.NotConfigured()
+        val connection = llmProviderConfigRepository.get() ?: throw LlmCallException.NotConfigured()
         val model =
             scriptInstanceRepository.getScriptPackageInstance(params.scriptPackageInstanceId).model
                 ?: throw LlmCallException.NotConfigured(NO_MODEL)

@@ -2,8 +2,8 @@ package com.cereal.client.application.interactor.llm
 
 import com.cereal.client.domain.model.exception.LlmCallException
 import com.cereal.client.domain.model.llm.LlmCompletionRequest
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmMessage
-import com.cereal.client.domain.model.llm.LlmProviderConfig
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.domain.model.llm.LlmToolChoice
 import com.cereal.client.domain.model.llm.LlmUserPart
@@ -38,7 +38,7 @@ class CompleteLlmRequestInteractorTest {
                 ),
         )
 
-    private suspend fun connect() = configRepository.save(LlmProviderConfig.of(LlmProviderType.ANTHROPIC, "https://api.anthropic.com/v1", "sk-test", "settings-model"))
+    private suspend fun connect() = configRepository.save(LlmConnection.of(LlmProviderType.ANTHROPIC, "https://api.anthropic.com/v1", "sk-test"))
 
     @Test
     fun `uses the task setup's model with the saved connection`() =

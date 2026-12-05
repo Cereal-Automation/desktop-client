@@ -36,8 +36,7 @@ import com.cereal_automation.cereal_client.generated.resources.ai_api_key_desc_r
 import com.cereal_automation.cereal_client.generated.resources.ai_base_url
 import com.cereal_automation.cereal_client.generated.resources.ai_base_url_desc
 import com.cereal_automation.cereal_client.generated.resources.ai_get_key
-import com.cereal_automation.cereal_client.generated.resources.ai_model
-import com.cereal_automation.cereal_client.generated.resources.ai_model_desc
+import com.cereal_automation.cereal_client.generated.resources.ai_model_per_task
 import com.cereal_automation.cereal_client.generated.resources.ai_preset_anthropic
 import com.cereal_automation.cereal_client.generated.resources.ai_preset_gemini
 import com.cereal_automation.cereal_client.generated.resources.ai_preset_local
@@ -61,7 +60,7 @@ internal const val AI_API_KEY_TAG = "ai_api_key"
 private val smallText @Composable get() = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp)
 
 /**
- * The preset tiles plus the chosen preset's connection fields and privacy line. The
+ * The preset tiles plus the chosen preset's connection fields, the model-per-task line and the privacy line. The
  * host adds its own actions (Save, Connect) below and routes tile clicks through [onSelectPreset].
  */
 @Composable
@@ -74,6 +73,7 @@ fun LlmPresetForm(
     if (preset != null) {
         ConfigurationPanel {
             PresetFields(preset, form)
+            CerealText(stringResource(Res.string.ai_model_per_task), color = CerealTheme.colorScheme.contentTertiary, style = smallText)
             preset.spendLimitsHelp()?.let { ClickableUrlText(stringResource(it), style = smallText) }
         }
     }
@@ -93,13 +93,11 @@ private fun PresetFields(
     when (preset) {
         LlmPreset.LOCAL -> {
             AiTextField(AI_BASE_URL_TAG, Res.string.ai_server, Res.string.ai_server_desc, form.baseUrlState)
-            ModelField(form)
         }
 
         LlmPreset.OTHER -> {
             AiTextField(AI_BASE_URL_TAG, Res.string.ai_base_url, Res.string.ai_base_url_desc, form.baseUrlState)
             AiTextField(AI_API_KEY_TAG, Res.string.ai_api_key, Res.string.ai_api_key_desc_optional, form.apiKeyState, isPassword = true)
-            ModelField(form)
         }
 
         else -> {
@@ -107,16 +105,9 @@ private fun PresetFields(
                 AiTextField(AI_BASE_URL_TAG, Res.string.ai_base_url, Res.string.ai_base_url_desc, form.baseUrlState)
             }
             AiTextField(AI_API_KEY_TAG, Res.string.ai_api_key, Res.string.ai_api_key_desc_required, form.apiKeyState, isPassword = true, keyUrl = preset.keyUrl)
-            ModelField(form)
         }
     }
 }
-
-@Composable
-private fun ModelField(form: LlmPresetFormState) =
-    SettingsFieldRow(label = stringResource(Res.string.ai_model), description = stringResource(Res.string.ai_model_desc)) {
-        ModelPicker(form)
-    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

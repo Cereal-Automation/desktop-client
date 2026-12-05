@@ -2,7 +2,7 @@ package com.cereal.client.infrastructure.data.datasource.database.integration
 
 import androidx.room.useReaderConnection
 import com.cereal.client.application.Environment
-import com.cereal.client.domain.model.llm.LlmProviderConfig
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.infrastructure.data.datasource.auth.UserSession
 import com.cereal.client.infrastructure.data.datasource.database.room.RoomKeyValueDataSource
@@ -45,11 +45,10 @@ class LlmProviderConfigRepositoryIntegrationTest : RoomUserDatabaseTestBase() {
     }
 
     private val anthropicConfig =
-        LlmProviderConfig.of(
+        LlmConnection.of(
             provider = LlmProviderType.ANTHROPIC,
             baseUrl = "https://api.anthropic.com/v1",
             apiKey = "sk-ant-plaintext-key",
-            model = "claude-opus-5-5",
         )
 
     private suspend fun storedSettingValues(): List<String> =
@@ -76,7 +75,7 @@ class LlmProviderConfigRepositoryIntegrationTest : RoomUserDatabaseTestBase() {
     @Test
     fun `config without a key round-trips`() =
         runTest {
-            val local = LlmProviderConfig.of(LlmProviderType.OPENAI_COMPATIBLE, "http://localhost:11434/v1", "", "llama3")
+            val local = LlmConnection.of(LlmProviderType.OPENAI_COMPATIBLE, "http://localhost:11434/v1", "")
 
             newRepository().save(local)
 

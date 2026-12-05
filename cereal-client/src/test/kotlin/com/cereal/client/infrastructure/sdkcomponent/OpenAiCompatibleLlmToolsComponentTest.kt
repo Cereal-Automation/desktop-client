@@ -1,7 +1,7 @@
 package com.cereal.client.infrastructure.sdkcomponent
 
 import com.cereal.client.application.interactor.llm.CompleteLlmRequestInteractor
-import com.cereal.client.domain.model.llm.LlmProviderConfig
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
@@ -64,7 +64,7 @@ class OpenAiCompatibleLlmToolsComponentTest {
         runTest {
             server.start()
             configRepository.save(
-                LlmProviderConfig.of(LlmProviderType.OPENAI_COMPATIBLE, server.url("/v1").toString(), "sk-test", "gpt-5.6"),
+                LlmConnection.of(LlmProviderType.OPENAI_COMPATIBLE, server.url("/v1").toString(), "sk-test"),
             )
             setups.setTaskSetupModel("gpt-5.6")
         }

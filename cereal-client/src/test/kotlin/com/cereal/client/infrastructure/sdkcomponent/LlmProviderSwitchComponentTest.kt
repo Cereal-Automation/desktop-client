@@ -1,7 +1,7 @@
 package com.cereal.client.infrastructure.sdkcomponent
 
 import com.cereal.client.application.interactor.llm.CompleteLlmRequestInteractor
-import com.cereal.client.domain.model.llm.LlmProviderConfig
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
@@ -78,7 +78,7 @@ class LlmProviderSwitchComponentTest {
     }
 
     private suspend fun configure(provider: LlmProviderType) {
-        configRepository.save(LlmProviderConfig.of(provider, server.url("/v1").toString(), "sk-test", "some-model"))
+        configRepository.save(LlmConnection.of(provider, server.url("/v1").toString(), "sk-test"))
         setups.setTaskSetupModel("some-model")
     }
 

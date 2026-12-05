@@ -4,7 +4,7 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.cereal.client.application.interactor.llm.CompleteLlmRequestInteractor
-import com.cereal.client.domain.model.llm.LlmProviderConfig
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
@@ -74,7 +74,7 @@ class AnthropicLlmComponentTest {
         runTest {
             server.start()
             configRepository.save(
-                LlmProviderConfig.of(LlmProviderType.ANTHROPIC, server.url("/v1").toString(), API_KEY, "claude-opus-5-5"),
+                LlmConnection.of(LlmProviderType.ANTHROPIC, server.url("/v1").toString(), API_KEY),
             )
             setups.setTaskSetupModel("claude-opus-5-5")
         }
@@ -311,7 +311,7 @@ class AnthropicLlmComponentTest {
     fun `a retired model fails as InvalidRequest and the task log names the configured model`() =
         runTest {
             configRepository.save(
-                LlmProviderConfig.of(LlmProviderType.ANTHROPIC, server.url("/v1").toString(), API_KEY, "claude-retired-1"),
+                LlmConnection.of(LlmProviderType.ANTHROPIC, server.url("/v1").toString(), API_KEY),
             )
             setups.setTaskSetupModel("claude-retired-1")
             server.enqueue(fixture("error-model-not-found.json", code = 404))

@@ -11,10 +11,9 @@ import com.cereal.client.application.interactor.script.GetSdkVersionInteractor
 import com.cereal.client.application.interactor.script.StartScriptInteractor
 import com.cereal.client.application.interactor.settings.ai.ConnectLlmProviderInteractor
 import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
-import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
 import com.cereal.client.application.interactor.settings.ai.SaveLlmProviderConfigInteractor
 import com.cereal.client.domain.model.exception.LlmCallException
-import com.cereal.client.domain.model.llm.LlmProviderConfig
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
 import com.cereal.client.domain.model.script.ScriptPackage
@@ -31,7 +30,6 @@ import com.cereal.client.infrastructure.provider.inmemory.InMemoryLlmProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryMarketplaceProvider
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.settings.ai.LlmPreset
-import com.cereal.client.presentation.settings.ai.ModelListState
 import com.cereal.client.presentation.view.UiText
 import com.cereal.client.presentation.view.fields.state.DropDownFieldState
 import com.cereal.client.presentation.view.fields.state.ListFieldState
@@ -73,7 +71,7 @@ class HomeViewModelTest {
     private val scripts = InMemoryScriptRepository()
     private val installProvider = FakeScriptInstallProvider(scripts)
     private val llmConfigs =
-        InMemoryLlmProviderConfigRepository(LlmProviderConfig.of(LlmProviderType.ANTHROPIC, "https://api.anthropic.com/v1", "key", "claude-opus-5-5"))
+        InMemoryLlmProviderConfigRepository(LlmConnection.of(LlmProviderType.ANTHROPIC, "https://api.anthropic.com/v1", "key"))
     private val llmProvider = InMemoryLlmProvider()
 
     private fun TestScope.dispatcherProvider(): CoroutinesDispatcherProvider {
@@ -132,7 +130,6 @@ class HomeViewModelTest {
                 dispatcherProvider = dispatchers,
                 getLlmProviderConfigInteractor = GetLlmProviderConfigInteractor(llmConfigs),
                 connectLlmProviderInteractor = ConnectLlmProviderInteractor(llmProvider, SaveLlmProviderConfigInteractor(llmConfigs)),
-                listLlmModelsInteractor = ListLlmModelsInteractor(llmProvider),
                 errorResolver = ErrorResolver(),
             )
         advanceUntilIdle()
@@ -579,11 +576,10 @@ class HomeViewModelTest {
 
             assertEquals(HomeAiProviderState.None, vm.state.value)
             assertEquals(LlmPreset.GEMINI, vm.setup.preset.value)
-            assertEquals(ModelListState.Idle, vm.setup.modelList.value)
         }
 
     @Test
-    fun `typing a key on the setup card loads the model list`() =
+    fun `typing a key on the setup card calls nothing until Connect`() =
         runTest {
             llmConfigs.clear()
             val vm = aiProvider()
@@ -591,7 +587,7 @@ class HomeViewModelTest {
             vm.setup.apiKeyState.onValueChange("gemini-key")
             advanceUntilIdle()
 
-            assertEquals(ModelListState.Loaded(llmProvider.models), vm.setup.modelList.value)
+            assertEquals(emptyList<LlmConnection>(), llmProvider.listModelsRequests)
             assertEquals(HomeAiProviderState.None, vm.state.value)
         }
 
@@ -612,7 +608,7 @@ class HomeViewModelTest {
         }
 
     @Test
-    fun `a passing Connect saves the config and reports the provider`() =
+    fun `a passing Connect saves the connection, with no model, and reports the provider`() =
         runTest {
             llmConfigs.clear()
             val vm = aiProvider()
@@ -621,7 +617,15 @@ class HomeViewModelTest {
             vm.onConnect()
             advanceUntilIdle()
 
-            assertEquals("gemini-3.8-flash", llmConfigs.get()?.model)
-            assertEquals(HomeAiProviderState.Configured(AiProviderUiModel(LlmPreset.GEMINI, "gemini-3.8-flash")), vm.state.value)
+            assertEquals(LlmConnection.of(LlmProviderType.OPENAI_COMPATIBLE, LlmPreset.GEMINI.baseUrl, "good-key"), llmConfigs.get())
+            assertEquals(HomeAiProviderState.Configured(AiProviderUiModel(LlmPreset.GEMINI)), vm.state.value)
+        }
+
+    @Test
+    fun `a saved connection is connected, with no model anywhere`() =
+        runTest {
+            val vm = aiProvider()
+
+            assertEquals(HomeAiProviderState.Configured(AiProviderUiModel(LlmPreset.ANTHROPIC)), vm.state.value)
         }
 }

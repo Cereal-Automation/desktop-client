@@ -31,7 +31,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.core.parameter.parametersOf
 import org.koin.java.KoinJavaComponent
 
-/** Settings → AI: pick a preset, fill its fields, then Save (no test needed) or Remove the config. */
+/** Settings → AI: pick a preset, fill its fields, then Save (after a passing connection check) or Remove it. */
 @Composable
 fun AiSettingsSection(vm: AiSettingsViewModel = rememberAiSettingsViewModel()) {
     val hasPreset = vm.form.preset.value != null

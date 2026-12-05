@@ -13,7 +13,7 @@ import com.cereal.client.application.interactor.script.SyncScriptsOnScriptSelect
 import com.cereal.client.application.interactor.settings.ai.HasLlmProviderConfigInteractor
 import com.cereal.client.application.interactor.task.UpdateScriptPackageInstanceInteractor
 import com.cereal.client.application.script.ScriptLicenseChecker
-import com.cereal.client.domain.model.llm.LlmProviderConfig
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.domain.model.script.Manifest
 import com.cereal.client.domain.model.script.ScriptCapacity
@@ -417,7 +417,7 @@ class ScriptSelectionViewModelTest {
     fun `launchScript shows no AI warning when an llm script has a provider saved`() =
         runTest {
             llmProviderConfigRepository.save(
-                LlmProviderConfig.of(LlmProviderType.OPENAI_COMPATIBLE, "http://localhost:11434/v1", "", "llama3"),
+                LlmConnection.of(LlmProviderType.OPENAI_COMPATIBLE, "http://localhost:11434/v1", ""),
             )
             stubNotificationChannelsConfigured(true)
             stubStartScriptSucceeds()

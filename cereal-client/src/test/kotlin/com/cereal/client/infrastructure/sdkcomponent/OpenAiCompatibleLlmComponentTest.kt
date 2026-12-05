@@ -4,7 +4,7 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.cereal.client.application.interactor.llm.CompleteLlmRequestInteractor
-import com.cereal.client.domain.model.llm.LlmProviderConfig
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
@@ -542,7 +542,7 @@ class OpenAiCompatibleLlmComponentTest {
         model: String = "gpt-5.6",
         path: String = "/v1",
     ) {
-        configRepository.save(LlmProviderConfig.of(LlmProviderType.OPENAI_COMPATIBLE, server.url(path).toString(), apiKey, model))
+        configRepository.save(LlmConnection.of(LlmProviderType.OPENAI_COMPATIBLE, server.url(path).toString(), apiKey))
         setups.setTaskSetupModel(model)
     }
 

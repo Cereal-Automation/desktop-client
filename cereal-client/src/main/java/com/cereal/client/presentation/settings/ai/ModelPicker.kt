@@ -42,6 +42,7 @@ import com.cereal.client.presentation.view.CerealTextField
 import com.cereal.client.presentation.view.SettingsTextInput
 import com.cereal.client.presentation.view.announceChanges
 import com.cereal.client.presentation.view.fields.FormField
+import com.cereal.client.presentation.view.fields.state.StringTextFieldState
 import com.cereal.client.presentation.view.text
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.ai_model_free
@@ -64,25 +65,30 @@ internal const val AI_MODEL_LIST_TAG = "ai_model_list"
 internal const val AI_MODEL_USE_CUSTOM_TAG = "ai_model_use_custom"
 
 /**
- * The model field shared by Settings → AI and the Home connect card. It follows [LlmPresetFormState.modelList]:
- * disabled until the connection is usable, a spinner while loading, a searchable combobox once loaded, and
- * free text with the reason and Retry when the load failed. A pick writes [LlmPresetFormState.modelState], and
- * its error (e.g. no model on save) shows under the field in every state.
+ * A model field for [form]'s connection. It follows [modelList]: disabled until the connection is usable, a
+ * spinner while loading, a searchable combobox once loaded, and free text with the reason and [onRetry] when
+ * the load failed. A pick writes [modelState], and its error (e.g. no model on save) shows under the field in
+ * every state.
  */
 @Composable
-fun ModelPicker(form: LlmPresetFormState) {
+fun ModelPicker(
+    form: LlmPresetFormState,
+    modelList: ModelListState,
+    modelState: StringTextFieldState,
+    onRetry: () -> Unit,
+) {
     Box(Modifier.fillMaxWidth().testTag(AI_MODEL_TAG)) {
-        when (val list = form.modelList.value) {
+        when (val list = modelList) {
             ModelListState.Idle -> {
                 // A keyed preset with its key filled in is waiting on a usable base URL instead.
                 val waitingForKey = form.preset.value?.needsKey == true && form.apiKeyState.text.isBlank()
-                FormField(textError = form.modelState.error) {
+                FormField(textError = modelState.error) {
                     DisabledField(stringResource(if (waitingForKey) Res.string.ai_model_waiting_key else Res.string.ai_model_waiting_server))
                 }
             }
 
             ModelListState.Loading -> {
-                FormField(textError = form.modelState.error) {
+                FormField(textError = modelState.error) {
                     DisabledField(stringResource(Res.string.ai_model_loading)) {
                         CerealCircularProgressIndicator(modifier = Modifier.size(13.dp), strokeWidth = 2.dp)
                     }
@@ -92,14 +98,14 @@ fun ModelPicker(form: LlmPresetFormState) {
             is ModelListState.Loaded -> {
                 val preset = form.preset.value
                 val models = remember(list, preset) { list.models.map { it.toUiModel(preset) } }
-                FormField(textError = form.modelState.error) {
-                    ModelCombobox(models, pulled = preset == LlmPreset.LOCAL, selectedId = form.modelState.text, onPick = form.modelState::onValueChange)
+                FormField(textError = modelState.error) {
+                    ModelCombobox(models, pulled = preset == LlmPreset.LOCAL, selectedId = modelState.text, onPick = modelState::onValueChange)
                 }
             }
 
             is ModelListState.Failed -> {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SettingsTextInput(state = form.modelState)
+                    SettingsTextInput(state = modelState)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CerealText(
                             list.message.text(),
@@ -109,7 +115,7 @@ fun ModelPicker(form: LlmPresetFormState) {
                         )
                         CerealText(
                             stringResource(Res.string.ai_model_retry),
-                            modifier = Modifier.clickable(role = Role.Button, onClick = form::retry),
+                            modifier = Modifier.clickable(role = Role.Button, onClick = onRetry),
                             color = CerealTheme.colorScheme.link,
                             style = MaterialTheme.typography.bodySmall,
                         )
