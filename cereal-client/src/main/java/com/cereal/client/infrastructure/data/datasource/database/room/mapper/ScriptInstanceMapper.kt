@@ -99,6 +99,7 @@ class ScriptInstanceMapper(
             createdAt = scriptPackageInstance.createdAt,
             updatedAt = now,
             variantId = scriptPackageInstance.variantId,
+            model = scriptPackageInstance.model,
         )
     }
 

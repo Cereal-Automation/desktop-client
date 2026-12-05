@@ -7,8 +7,11 @@ import com.cereal.client.application.interactor.llm.CompleteLlmRequestInteractor
 import com.cereal.client.domain.model.llm.LlmProviderConfig
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
 import com.cereal.client.infrastructure.provider.fixtures.llmProviderOverHttp
 import com.cereal.client.infrastructure.sdkcomponent.fixtures.RecordingLoggerComponent
+import com.cereal.client.infrastructure.sdkcomponent.fixtures.TASK_SETUP_ID
+import com.cereal.client.infrastructure.sdkcomponent.fixtures.setTaskSetupModel
 import com.cereal.sdk.component.llm.ImageMediaType
 import com.cereal.sdk.component.llm.LlmException
 import com.cereal.sdk.component.llm.LlmRequest
@@ -47,11 +50,13 @@ import kotlin.time.Duration.Companion.seconds
 class AnthropicLlmComponentTest {
     private val server = MockWebServer()
     private val configRepository = InMemoryLlmProviderConfigRepository()
+    private val setups = InMemoryScriptInstanceRepository().apply { setTaskSetupModel(null) }
     private val taskLog = RecordingLoggerComponent()
     private val component =
         LlmComponentImpl(
-            CompleteLlmRequestInteractor(configRepository, llmProviderOverHttp()),
+            CompleteLlmRequestInteractor(configRepository, setups, llmProviderOverHttp()),
             taskLog,
+            TASK_SETUP_ID,
         )
 
     private val request =
@@ -71,6 +76,7 @@ class AnthropicLlmComponentTest {
             configRepository.save(
                 LlmProviderConfig.of(LlmProviderType.ANTHROPIC, server.url("/v1").toString(), API_KEY, "claude-opus-5-5"),
             )
+            setups.setTaskSetupModel("claude-opus-5-5")
         }
 
     @AfterEach
@@ -307,6 +313,7 @@ class AnthropicLlmComponentTest {
             configRepository.save(
                 LlmProviderConfig.of(LlmProviderType.ANTHROPIC, server.url("/v1").toString(), API_KEY, "claude-retired-1"),
             )
+            setups.setTaskSetupModel("claude-retired-1")
             server.enqueue(fixture("error-model-not-found.json", code = 404))
 
             val error = assertThrows<LlmException.InvalidRequest> { component.complete(request) }
@@ -314,7 +321,10 @@ class AnthropicLlmComponentTest {
             assertEquals("model: claude-retired-1", error.message)
             assertEquals(1, server.requestCount)
             assertEquals(
-                listOf("WARN The AI model \"claude-retired-1\" set in Settings → AI wasn't found. Choose another model there."),
+                listOf(
+                    "WARN The AI model \"claude-retired-1\" set for this task setup wasn't found at ${server.hostName}. " +
+                        "Stop the task, then use Edit to pick another model.",
+                ),
                 taskLog.lines,
             )
         }

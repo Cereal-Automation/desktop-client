@@ -86,6 +86,7 @@ class ScriptPackageInstanceMapper(
             numberOfConcurrentTasks = numberOfConcurrentTasks,
             notificationOverrides = notificationOverrides,
             variantId = variantId,
+            model = scriptPackageEntity.model,
         )
     }
 }

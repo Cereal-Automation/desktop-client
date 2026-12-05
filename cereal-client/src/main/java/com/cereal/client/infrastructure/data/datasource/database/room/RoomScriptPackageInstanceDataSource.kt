@@ -88,6 +88,7 @@ class RoomScriptPackageInstanceDataSource(
             dao.updateScriptPackage(
                 packageEntity.copy(
                     numberOfConcurrentTasks = scriptPackageInstance.numberOfConcurrentTasks,
+                    model = scriptPackageInstance.model,
                     updatedAt = Clock.System.now(),
                 ),
             )

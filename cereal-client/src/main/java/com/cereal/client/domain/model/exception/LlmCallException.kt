@@ -14,7 +14,10 @@ sealed class LlmCallException(
     message: String,
     cause: Throwable? = null,
 ) : CerealException(message, cause) {
-    class NotConfigured : LlmCallException("No AI provider is set up. Choose one in Settings → AI.")
+    /** No provider is set up, or the task setup has no model; thrown before any network call. */
+    class NotConfigured(
+        message: String = "No AI provider is set up. Choose one in Settings → AI.",
+    ) : LlmCallException(message)
 
     /** 401/403: the key was rejected. */
     class Authentication(
@@ -32,11 +35,13 @@ sealed class LlmCallException(
     /**
      * 400/404/413/422: [message] is the provider's own explanation. [missingModel] is the configured
      * model when the provider said it doesn't exist (retired or removed); there is no fallback model.
+     * [providerHost] is the host that said so.
      */
     class InvalidRequest(
         message: String,
         cause: Throwable? = null,
         val missingModel: String? = null,
+        val providerHost: String? = null,
     ) : LlmCallException(message, cause)
 
     /**

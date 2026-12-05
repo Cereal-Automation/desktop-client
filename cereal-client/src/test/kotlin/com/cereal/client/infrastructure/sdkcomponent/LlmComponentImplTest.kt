@@ -6,6 +6,7 @@ import com.cereal.client.domain.model.llm.LlmMessage
 import com.cereal.client.domain.model.llm.LlmProviderConfig
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryLlmProvider
 import com.cereal.client.infrastructure.sdkcomponent.fixtures.RecordingLoggerComponent
 import com.cereal.sdk.component.llm.CerealPlatformApi
@@ -13,6 +14,7 @@ import com.cereal.sdk.component.llm.LlmException
 import com.cereal.sdk.component.llm.LlmRequest
 import com.cereal.sdk.component.llm.LlmTurn
 import com.cereal.sdk.component.llm.UserPart
+import fixtures.aScriptPackageInstance
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,11 +28,15 @@ import kotlin.time.Duration.Companion.seconds
 class LlmComponentImplTest {
     private val configRepository = InMemoryLlmProviderConfigRepository()
     private val llmProvider = InMemoryLlmProvider()
-    private val component = LlmComponentImpl(CompleteLlmRequestInteractor(configRepository, llmProvider), RecordingLoggerComponent())
+    private val taskLog = RecordingLoggerComponent()
+    private val setup = aScriptPackageInstance(id = "setup-1", packageName = "com.example.agent").copy(model = "claude-opus-5-5")
+    private val scriptInstanceRepository = InMemoryScriptInstanceRepository().apply { seed(listOf(setup)) }
+    private val component =
+        LlmComponentImpl(CompleteLlmRequestInteractor(configRepository, scriptInstanceRepository, llmProvider), taskLog, setup.id)
 
     private val request = LlmRequest(turns = listOf(LlmTurn.User(listOf(UserPart.Text("Hi")))))
 
-    private suspend fun configureAnthropic() = configRepository.save(LlmProviderConfig.of(LlmProviderType.ANTHROPIC, "https://api.anthropic.com/v1", "sk-test", "claude-opus-5-5"))
+    private suspend fun configureAnthropic() = configRepository.save(LlmProviderConfig.of(LlmProviderType.ANTHROPIC, "https://api.anthropic.com/v1", "sk-test", "settings-model"))
 
     @Test
     fun `complete without a provider set up throws NotConfigured and calls no provider`() =
@@ -51,11 +57,25 @@ class LlmComponentImplTest {
 
             assertEquals("This is a sandbox reply.", response.text)
             assertEquals("claude-opus-5-5", response.model)
+            assertEquals("claude-opus-5-5", llmProvider.requests.single().model)
+        }
+
+    @Test
+    fun `a model the provider doesn't have logs which task setup model to change and still reaches the script`() =
+        runTest {
+            configureAnthropic()
+            llmProvider.responder = {
+                throw LlmCallException.InvalidRequest("model: claude-opus-5-5", missingModel = it.model, providerHost = "api.anthropic.com")
+            }
+
+            assertThrows<LlmException.InvalidRequest> { component.complete(request) }
+
             assertEquals(
-                "claude-opus-5-5",
-                llmProvider.requests
-                    .single()
-                    .first.model,
+                listOf(
+                    "WARN The AI model \"claude-opus-5-5\" set for this task setup wasn't found at api.anthropic.com. " +
+                        "Stop the task, then use Edit to pick another model.",
+                ),
+                taskLog.lines,
             )
         }
 
@@ -64,7 +84,7 @@ class LlmComponentImplTest {
         runTest {
             configureAnthropic()
             val cancellation = CancellationException("task stopped")
-            llmProvider.responder = { _, _ -> throw cancellation }
+            llmProvider.responder = { throw cancellation }
 
             val thrown = assertThrows<CancellationException> { component.complete(request) }
 
@@ -76,7 +96,7 @@ class LlmComponentImplTest {
     fun `a provider failure reaches the script as the matching LlmException`() =
         runTest {
             configureAnthropic()
-            llmProvider.responder = { _, _ -> throw LlmCallException.RateLimited(retryAfter = 30.seconds) }
+            llmProvider.responder = { throw LlmCallException.RateLimited(retryAfter = 30.seconds) }
 
             val error = assertThrows<LlmException.RateLimited> { component.complete(request) }
 
@@ -88,7 +108,7 @@ class LlmComponentImplTest {
     fun `the assistant turn round-trips its provider payload to the next call`() =
         runTest {
             configureAnthropic()
-            llmProvider.responder = { config, _ -> InMemoryLlmProvider.sandboxReply(config.model).copy(providerPayload = "thinking-blob") }
+            llmProvider.responder = { InMemoryLlmProvider.sandboxReply(it.model).copy(providerPayload = "thinking-blob") }
 
             val first = component.complete(request)
             component.complete(request.copy(turns = request.turns + first.assistantTurn))
@@ -96,7 +116,7 @@ class LlmComponentImplTest {
             val sentBack =
                 llmProvider.requests
                     .last()
-                    .second.messages
+                    .request.messages
                     .last() as LlmMessage.Assistant
             assertEquals("thinking-blob", sentBack.providerPayload)
             assertEquals("This is a sandbox reply.", sentBack.text)

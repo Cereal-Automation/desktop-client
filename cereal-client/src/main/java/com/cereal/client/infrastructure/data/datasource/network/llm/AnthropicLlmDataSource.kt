@@ -6,7 +6,6 @@ import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmFinishReason
 import com.cereal.client.domain.model.llm.LlmMessage
 import com.cereal.client.domain.model.llm.LlmModel
-import com.cereal.client.domain.model.llm.LlmProviderConfig
 import com.cereal.client.domain.model.llm.LlmTokenUsage
 import com.cereal.client.domain.model.llm.LlmToolCall
 import com.cereal.client.domain.model.llm.LlmUserPart
@@ -38,15 +37,16 @@ class AnthropicLlmDataSource(
     override suspend fun listModels(connection: LlmConnection): List<LlmModel> = http.getModels("${connection.baseUrl.value}/models?limit=1000", headers(connection))
 
     override suspend fun complete(
-        config: LlmProviderConfig,
+        connection: LlmConnection,
+        model: String,
         request: LlmCompletionRequest,
     ): LlmCompletion {
         val body =
             http.postJson(
-                url = "${config.baseUrl.value}/messages",
-                headers = headers(config.connection),
-                body = request.toBody(config.model).toString(),
-                model = config.model,
+                url = "${connection.baseUrl.value}/messages",
+                headers = headers(connection),
+                body = request.toBody(model).toString(),
+                model = model,
                 isModelNotFound = ::isModelNotFound,
             )
         return http.readResponse { json.decodeFromString<MessageResponse>(body).toCompletion() }

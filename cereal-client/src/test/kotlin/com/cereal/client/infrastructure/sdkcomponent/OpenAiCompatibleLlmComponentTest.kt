@@ -7,8 +7,11 @@ import com.cereal.client.application.interactor.llm.CompleteLlmRequestInteractor
 import com.cereal.client.domain.model.llm.LlmProviderConfig
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
 import com.cereal.client.infrastructure.provider.fixtures.llmProviderOverHttp
 import com.cereal.client.infrastructure.sdkcomponent.fixtures.RecordingLoggerComponent
+import com.cereal.client.infrastructure.sdkcomponent.fixtures.TASK_SETUP_ID
+import com.cereal.client.infrastructure.sdkcomponent.fixtures.setTaskSetupModel
 import com.cereal.sdk.component.llm.ImageMediaType
 import com.cereal.sdk.component.llm.LlmException
 import com.cereal.sdk.component.llm.LlmRequest
@@ -45,11 +48,13 @@ import kotlin.time.Duration.Companion.seconds
 class OpenAiCompatibleLlmComponentTest {
     private val server = MockWebServer()
     private val configRepository = InMemoryLlmProviderConfigRepository()
+    private val setups = InMemoryScriptInstanceRepository().apply { setTaskSetupModel(null) }
     private val taskLog = RecordingLoggerComponent()
     private val component =
         LlmComponentImpl(
-            CompleteLlmRequestInteractor(configRepository, llmProviderOverHttp()),
+            CompleteLlmRequestInteractor(configRepository, setups, llmProviderOverHttp()),
             taskLog,
+            TASK_SETUP_ID,
         )
 
     private val request =
@@ -434,7 +439,10 @@ class OpenAiCompatibleLlmComponentTest {
             assertEquals("The model `gpt-retired-1` does not exist or you do not have access to it.", error.message)
             assertEquals(1, server.requestCount)
             assertEquals(
-                listOf("WARN The AI model \"gpt-retired-1\" set in Settings → AI wasn't found. Choose another model there."),
+                listOf(
+                    "WARN The AI model \"gpt-retired-1\" set for this task setup wasn't found at ${server.hostName}. " +
+                        "Stop the task, then use Edit to pick another model.",
+                ),
                 taskLog.lines,
             )
         }
@@ -448,7 +456,10 @@ class OpenAiCompatibleLlmComponentTest {
             assertThrows<LlmException.InvalidRequest> { component.complete(request) }
 
             assertEquals(
-                listOf("WARN The AI model \"llama-retired\" set in Settings → AI wasn't found. Choose another model there."),
+                listOf(
+                    "WARN The AI model \"llama-retired\" set for this task setup wasn't found at ${server.hostName}. " +
+                        "Stop the task, then use Edit to pick another model.",
+                ),
                 taskLog.lines,
             )
         }
@@ -530,7 +541,10 @@ class OpenAiCompatibleLlmComponentTest {
         apiKey: String = API_KEY,
         model: String = "gpt-5.6",
         path: String = "/v1",
-    ) = configRepository.save(LlmProviderConfig.of(LlmProviderType.OPENAI_COMPATIBLE, server.url(path).toString(), apiKey, model))
+    ) {
+        configRepository.save(LlmProviderConfig.of(LlmProviderType.OPENAI_COMPATIBLE, server.url(path).toString(), apiKey, model))
+        setups.setTaskSetupModel(model)
+    }
 
     private fun fixtureText(name: String) = javaClass.getResource("/llm/openai/$name")!!.readText()
 

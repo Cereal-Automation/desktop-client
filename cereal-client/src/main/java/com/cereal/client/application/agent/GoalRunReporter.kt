@@ -113,7 +113,7 @@ class GoalRunReporter(
             agentVersion = packageInstance.definition.manifest.versionCode,
             clientVersion = applicationConfig.versionName,
             llmProvider = llm?.provider?.name,
-            llmModel = llm?.model,
+            llmModel = packageInstance.model,
             startedAt = startedAt,
         )
     }

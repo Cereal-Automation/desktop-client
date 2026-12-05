@@ -4,8 +4,11 @@ import com.cereal.client.application.interactor.llm.CompleteLlmRequestInteractor
 import com.cereal.client.domain.model.llm.LlmProviderConfig
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
 import com.cereal.client.infrastructure.provider.fixtures.llmProviderOverHttp
 import com.cereal.client.infrastructure.sdkcomponent.fixtures.RecordingLoggerComponent
+import com.cereal.client.infrastructure.sdkcomponent.fixtures.TASK_SETUP_ID
+import com.cereal.client.infrastructure.sdkcomponent.fixtures.setTaskSetupModel
 import com.cereal.sdk.component.llm.LlmException
 import com.cereal.sdk.component.llm.LlmRequest
 import com.cereal.sdk.component.llm.LlmTool
@@ -36,11 +39,13 @@ import org.junit.jupiter.api.assertThrows
 class AnthropicLlmToolsComponentTest {
     private val server = MockWebServer()
     private val configRepository = InMemoryLlmProviderConfigRepository()
+    private val setups = InMemoryScriptInstanceRepository().apply { setTaskSetupModel(null) }
     private val taskLog = RecordingLoggerComponent()
     private val component =
         LlmComponentImpl(
-            CompleteLlmRequestInteractor(configRepository, llmProviderOverHttp()),
+            CompleteLlmRequestInteractor(configRepository, setups, llmProviderOverHttp()),
             taskLog,
+            TASK_SETUP_ID,
         )
 
     private val question = LlmTurn.User(listOf(UserPart.Text("Which is warmer right now, Paris or Madrid?")))
@@ -60,6 +65,7 @@ class AnthropicLlmToolsComponentTest {
             configRepository.save(
                 LlmProviderConfig.of(LlmProviderType.ANTHROPIC, server.url("/v1").toString(), "sk-ant-test", "claude-opus-5-5"),
             )
+            setups.setTaskSetupModel("claude-opus-5-5")
         }
 
     @AfterEach

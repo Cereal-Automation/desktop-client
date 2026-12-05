@@ -204,6 +204,7 @@ class LlmHttp(
                 LlmCallException.InvalidRequest(
                     message = providerMessage ?: "The AI provider rejected the request (HTTP $code).",
                     missingModel = missingModel,
+                    providerHost = request.url.host,
                 )
             }
         }

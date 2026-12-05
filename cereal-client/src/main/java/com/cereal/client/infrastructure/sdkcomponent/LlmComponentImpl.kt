@@ -32,22 +32,29 @@ import com.cereal.sdk.component.llm.LlmToolCall as SdkLlmToolCall
  * pass through untouched.
  *
  * Writes to the task log: one line per retry, one usage line per billed call, [LlmCallException.InvalidOutput] included
- * (model and token counts, never money), and a line naming the configured model when the provider says
+ * (model and token counts, never money), and a line naming the task setup's model when the provider says
  * it doesn't exist. Never any prompt or response content.
  */
 @OptIn(CerealPlatformApi::class)
 class LlmComponentImpl(
     private val completeLlmRequestInteractor: CompleteLlmRequestInteractor,
     private val taskLog: LoggerComponent,
+    /** The task setup whose model every call uses. */
+    private val scriptPackageInstanceId: String,
 ) : LlmComponent {
     override suspend fun complete(request: LlmRequest): LlmResponse {
         val completion =
             try {
                 withContext(LlmRetryListener(::logRetry)) {
-                    completeLlmRequestInteractor.run(CompleteLlmRequestInteractor.Params(request.toDomain()))
+                    completeLlmRequestInteractor.run(CompleteLlmRequestInteractor.Params(scriptPackageInstanceId, request.toDomain()))
                 }
             } catch (e: LlmCallException.InvalidRequest) {
-                e.missingModel?.let { taskLog.warn("The AI model \"$it\" set in Settings → AI wasn't found. Choose another model there.") }
+                e.missingModel?.let {
+                    taskLog.warn(
+                        "The AI model \"$it\" set for this task setup wasn't found at ${e.providerHost}. " +
+                            "Stop the task, then use Edit to pick another model.",
+                    )
+                }
                 throw e.toSdk()
             } catch (e: LlmCallException.InvalidOutput) {
                 logUsage(e.model, e.usage)

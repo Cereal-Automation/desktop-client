@@ -124,6 +124,9 @@ data class ScriptPackageEntity
         /** The package's variant this instance runs; null is the default entry. */
         @ColumnInfo(name = "variant_id")
         val variantId: String? = null,
+        /** The AI model id the task setup's LLM calls use; null when none was picked. */
+        @ColumnInfo(name = "model")
+        val model: String? = null,
     )
 
 /**

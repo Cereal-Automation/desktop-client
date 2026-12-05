@@ -4,8 +4,11 @@ import com.cereal.client.application.interactor.llm.CompleteLlmRequestInteractor
 import com.cereal.client.domain.model.llm.LlmProviderConfig
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
 import com.cereal.client.infrastructure.provider.fixtures.llmProviderOverHttp
 import com.cereal.client.infrastructure.sdkcomponent.fixtures.RecordingLoggerComponent
+import com.cereal.client.infrastructure.sdkcomponent.fixtures.TASK_SETUP_ID
+import com.cereal.client.infrastructure.sdkcomponent.fixtures.setTaskSetupModel
 import com.cereal.sdk.component.llm.LlmException
 import com.cereal.sdk.component.llm.LlmRequest
 import com.cereal.sdk.component.llm.LlmTurn
@@ -26,10 +29,12 @@ import org.junit.jupiter.api.assertThrows
 class LlmProviderSwitchComponentTest {
     private val server = MockWebServer()
     private val configRepository = InMemoryLlmProviderConfigRepository()
+    private val setups = InMemoryScriptInstanceRepository().apply { setTaskSetupModel(null) }
     private val component =
         LlmComponentImpl(
-            CompleteLlmRequestInteractor(configRepository, llmProviderOverHttp()),
+            CompleteLlmRequestInteractor(configRepository, setups, llmProviderOverHttp()),
             RecordingLoggerComponent(),
+            TASK_SETUP_ID,
         )
 
     private val question = LlmTurn.User(listOf(UserPart.Text("What is the capital of France?")))
@@ -72,7 +77,10 @@ class LlmProviderSwitchComponentTest {
         assertEquals(1, server.requestCount)
     }
 
-    private suspend fun configure(provider: LlmProviderType) = configRepository.save(LlmProviderConfig.of(provider, server.url("/v1").toString(), "sk-test", "some-model"))
+    private suspend fun configure(provider: LlmProviderType) {
+        configRepository.save(LlmProviderConfig.of(provider, server.url("/v1").toString(), "sk-test", "some-model"))
+        setups.setTaskSetupModel("some-model")
+    }
 
     private companion object {
         const val PROVIDER_SWITCHED =

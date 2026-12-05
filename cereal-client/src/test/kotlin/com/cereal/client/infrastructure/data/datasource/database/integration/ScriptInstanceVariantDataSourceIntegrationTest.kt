@@ -29,7 +29,7 @@ import kotlin.time.Clock
 
 private const val PACKAGE = "com.test.variants"
 
-/** Variant persistence of the Room [RoomScriptInstanceDataSource]. */
+/** Variant and AI model persistence of the Room [RoomScriptInstanceDataSource]. */
 class ScriptInstanceVariantDataSourceIntegrationTest : RoomUserDatabaseTestBase() {
     private val scriptInstanceDataSource by lazy {
         val keyValueMapper = KeyValueRoomMapper(RoomProxyDataSource(roomDatabases), mockk<DatasetDataSource>(relaxed = true))
@@ -89,8 +89,31 @@ class ScriptInstanceVariantDataSourceIntegrationTest : RoomUserDatabaseTestBase(
             )
         }
 
+    @Test
+    fun `test model round-trips on add and update`() =
+        runTest {
+            val (_, instance) = addVariantInstance(variantId = null, model = "claude-opus-5-5")
+
+            assertEquals("claude-opus-5-5", scriptInstanceDataSource.getScriptPackageInstance(testUser, instance.id, instance.definition)!!.model)
+
+            scriptInstanceDataSource.updateScriptPackageInstance(testUser, instance.copy(model = "gpt-5"))
+
+            assertEquals("gpt-5", scriptInstanceDataSource.getScriptPackageInstance(testUser, instance.id, instance.definition)!!.model)
+        }
+
+    @Test
+    fun `test instance without a model reads back null`() =
+        runTest {
+            val (_, instance) = addVariantInstance(variantId = null)
+
+            assertNull(scriptInstanceDataSource.getScriptPackageInstance(testUser, instance.id, instance.definition)!!.model)
+        }
+
     /** Stores an instance of [variantId], or of the default entry of a package without variants when null. */
-    private suspend fun addVariantInstance(variantId: String?): Pair<ScriptPackageGroup, ScriptPackageInstance> {
+    private suspend fun addVariantInstance(
+        variantId: String?,
+        model: String? = null,
+    ): Pair<ScriptPackageGroup, ScriptPackageInstance> {
         val group = ScriptPackageGroup(id = UUID.randomUUID().toString(), name = "Test Script Group", totalScriptPackages = 0)
         scriptInstanceDataSource.createScriptInstanceGroup(testUser, group)
         val instance =
@@ -99,7 +122,7 @@ class ScriptInstanceVariantDataSourceIntegrationTest : RoomUserDatabaseTestBase(
                 packageName = PACKAGE,
                 definition = variantId?.let { aScriptPackageWithVariant(PACKAGE, variantId = it) } ?: aScriptPackage(PACKAGE),
                 variantId = variantId,
-            )
+            ).copy(model = model)
         val mainScriptInstance =
             MainScriptInstance(
                 id = UUID.randomUUID().toString(),

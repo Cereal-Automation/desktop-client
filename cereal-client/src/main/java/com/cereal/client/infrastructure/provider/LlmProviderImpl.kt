@@ -7,7 +7,6 @@ import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmFinishReason
 import com.cereal.client.domain.model.llm.LlmMessage
 import com.cereal.client.domain.model.llm.LlmModel
-import com.cereal.client.domain.model.llm.LlmProviderConfig
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.domain.provider.LlmProvider
 import com.cereal.client.infrastructure.data.datasource.network.llm.AnthropicLlmDataSource
@@ -35,12 +34,13 @@ class LlmProviderImpl(
      * stop.
      */
     override suspend fun complete(
-        config: LlmProviderConfig,
+        connection: LlmConnection,
+        model: String,
         request: LlmCompletionRequest,
     ): LlmCompletion {
         val toolSchemas = request.tools.associate { it.name to compile(it.inputSchemaJson, "tool \"${it.name}\"") }
         val responseSchema = request.responseSchemaJson?.let { compile(it, "response") }
-        val completion = dataSourceFor(config.provider).complete(config, request)
+        val completion = dataSourceFor(connection.provider).complete(connection, model, request)
         val assistant = LlmMessage.Assistant(completion.text, completion.toolCalls, completion.providerPayload)
         val invalid = { raw: String -> LlmCallException.InvalidOutput(raw, assistant, completion.model, completion.usage) }
         return when (completion.finishReason) {

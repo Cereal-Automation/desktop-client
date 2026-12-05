@@ -110,7 +110,7 @@ class TaskManagerGoalRunReportTest {
             assertEquals(7L, start.agentVersion)
             assertEquals("2.0.0-test", start.clientVersion)
             assertEquals("ANTHROPIC", start.llmProvider)
-            assertEquals("claude-test", start.llmModel)
+            assertEquals("claude-task-model", start.llmModel)
             val finish = reports.finishes.single()
             assertEquals(start.runId, finish.runId)
             assertEquals(GoalRunOutcome.Succeeded, finish.outcome)
@@ -264,6 +264,7 @@ class TaskManagerGoalRunReportTest {
                 definition = scriptPackage,
                 createdAt = Clock.System.now(),
                 numberOfConcurrentTasks = 1,
+                model = "claude-task-model",
             )
         val scriptInstance =
             MainScriptInstance(
