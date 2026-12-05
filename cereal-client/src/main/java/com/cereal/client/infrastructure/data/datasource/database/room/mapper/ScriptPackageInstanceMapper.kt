@@ -87,6 +87,7 @@ class ScriptPackageInstanceMapper(
             notificationOverrides = notificationOverrides,
             variantId = variantId,
             model = scriptPackageEntity.model,
+            updatedAt = scriptPackageEntity.updatedAt,
         )
     }
 }

@@ -64,6 +64,7 @@ class ScriptConfigurationViewModelAiModelTest {
         initialInstance: ScriptPackageInstance? = null,
         editing: Boolean = false,
         configRepository: InMemoryLlmProviderConfigRepository = InMemoryLlmProviderConfigRepository(config),
+        settle: Boolean = true,
     ): ScriptConfigurationViewModel {
         // Stubbed: the real one reflects over an SDK configuration class.
         val getDefinition = mockk<GetScriptConfigDefinitionInteractor>()
@@ -85,7 +86,7 @@ class ScriptConfigurationViewModelAiModelTest {
             readProxyFileInteractor = mockk(relaxed = true),
             readListFileInteractor = mockk(relaxed = true),
             listSavedConnectionModelsInteractor = ListSavedConnectionModelsInteractor(configRepository, llmProvider),
-        ).also { dispatcher.scheduler.advanceUntilIdle() }
+        ).also { if (settle) dispatcher.scheduler.advanceUntilIdle() }
     }
 
     private fun savedSetup(model: String?) = fixtures.aScriptPackageInstance(id = "1", packageName = "com.example").copy(model = model)
@@ -147,6 +148,35 @@ class ScriptConfigurationViewModelAiModelTest {
         assertEquals("gone-model", viewModel.model())
 
         field.selection.onValueChange("openai/gpt-6-mini")
+        assertTrue(viewModel.validate())
+    }
+
+    @Test
+    fun `Save is blocked while the list loads, so a saved model the provider doesn't offer can't skip the check`() {
+        val viewModel = viewModel(initialInstance = savedSetup("gone-model"), editing = true, settle = false)
+        val field = viewModel.modelField!!
+
+        assertEquals(ModelListState.Loading, field.list.value)
+        assertFalse(viewModel.validate())
+        // A model is set: nothing to ask for, only the load to wait for.
+        assertFalse(field.missing.value)
+
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(ModelFieldWarning.NotOffered("gone-model"), field.warning)
+        assertFalse(viewModel.validate())
+    }
+
+    @Test
+    fun `Save while the list loads asks for a model until the load preselects one`() {
+        val viewModel = viewModel(settle = false)
+        val field = viewModel.modelField!!
+
+        assertFalse(viewModel.validate())
+        assertTrue(field.missing.value)
+
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals("anthropic/claude-haiku-5.5", viewModel.model())
+        assertFalse(field.missing.value)
         assertTrue(viewModel.validate())
     }
 

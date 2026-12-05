@@ -211,6 +211,9 @@ class HomeViewModel(
         val options = agent.entryIds.map { ScriptEntryOption(it, agent.entryName(it)) }
         forms.clear()
         modelFields.clear()
+        // Detached from the rebuilt maps: Start has nothing to use until the entry is reselected.
+        _composerForm.value = null
+        _modelField.value = null
         entryOptions.value = options
         // Read the previous runs' models before the model fields are built, so they start on them.
         scope.launch(dispatcherProvider.io) {

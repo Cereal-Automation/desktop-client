@@ -71,11 +71,12 @@ class ScriptJarReader(
                 val name = variant.name?.takeIf { it.isNotBlank() } ?: reject("Script '$id' has no name.")
                 val script = variant.scriptClass?.takeIf { it.isNotBlank() } ?: reject("Script '$id' has no script class.")
                 if (id in variants) reject("Duplicate script id '$id'.")
+                // Checked before its classes load: a bad manifest never runs script code.
+                val recommendedModels =
+                    variant.recommendedModels?.also { requireValidRecommendedModels(it, json.declaresLlm, "Script '$id'") } ?: json.recommendedModels
                 val (scriptClass, configurationClass) =
                     loadScript(script)?.let { (cls, config) -> config?.let { cls to it } }
                         ?: reject("Script '$id' class $script could not be loaded as a Script.")
-                val recommendedModels =
-                    variant.recommendedModels?.also { requireValidRecommendedModels(it, json.declaresLlm, "Script '$id'") } ?: json.recommendedModels
                 variants[id] = LoadedVariant(name, variant.instructions, scriptClass, configurationClass, recommendedModels)
             }
 

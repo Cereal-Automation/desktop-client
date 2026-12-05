@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import com.cereal.client.infrastructure.data.datasource.database.ScriptPackageModel
 import com.cereal.client.infrastructure.data.datasource.database.room.entity.ScriptConfigurationEntity
 import com.cereal.client.infrastructure.data.datasource.database.room.entity.ScriptConfigurationItemEntity
 import com.cereal.client.infrastructure.data.datasource.database.room.entity.ScriptEntity
@@ -57,6 +58,9 @@ interface ScriptInstanceDao {
     // Script Package operations
     @Query("SELECT * FROM script_package WHERE id = :id")
     suspend fun getScriptPackageById(id: UUID): ScriptPackageEntity?
+
+    @Query("SELECT model FROM script_package WHERE id = :id")
+    suspend fun getScriptPackageModel(id: UUID): ScriptPackageModel?
 
     @Query("SELECT * FROM script_package WHERE group_id = :groupId")
     suspend fun getScriptPackagesByGroupId(groupId: UUID): List<ScriptPackageEntity>

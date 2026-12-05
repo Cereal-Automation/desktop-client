@@ -1,5 +1,6 @@
 package com.cereal.client.domain.repository
 
+import com.cereal.client.domain.model.llm.LlmModelId
 import com.cereal.client.domain.model.script.ChildScriptInstance
 import com.cereal.client.domain.model.script.MainScriptInstance
 import com.cereal.client.domain.model.script.ScriptInstance
@@ -42,6 +43,12 @@ interface ScriptInstanceRepository {
     suspend fun getScriptPackageInstances(packageName: String): List<ScriptPackageInstance>
 
     suspend fun getScriptPackageInstance(id: String): ScriptPackageInstance
+
+    /**
+     * Only setup [id]'s AI model, for a per-call read that mustn't load the whole setup; null when none was picked.
+     * Throws [com.cereal.client.application.exception.ScriptInstanceNotFoundException] when there is no such setup.
+     */
+    suspend fun getModel(id: String): LlmModelId?
 
     suspend fun getScriptInstances(scriptPackageInstance: ScriptPackageInstance): List<ScriptInstance>
 }

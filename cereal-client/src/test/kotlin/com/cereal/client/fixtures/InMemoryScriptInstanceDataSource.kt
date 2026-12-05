@@ -11,6 +11,7 @@ import com.cereal.client.domain.model.task.Task
 import com.cereal.client.domain.model.task.TaskStatus
 import com.cereal.client.domain.model.user.User
 import com.cereal.client.infrastructure.data.datasource.database.ScriptInstanceDataSource
+import com.cereal.client.infrastructure.data.datasource.database.ScriptPackageModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -198,6 +199,15 @@ class InMemoryScriptInstanceDataSource : ScriptInstanceDataSource {
         id: String,
         scriptPackageDefinition: ScriptPackage,
     ): ScriptPackageInstance? = packageInstances.value[user.id]?.get(id)?.instance
+
+    override suspend fun getScriptPackageModel(
+        user: User,
+        id: String,
+    ): ScriptPackageModel? =
+        packageInstances.value[user.id]
+            ?.get(id)
+            ?.instance
+            ?.let { ScriptPackageModel(it.model) }
 
     override suspend fun getScriptPackageNameById(
         user: User,

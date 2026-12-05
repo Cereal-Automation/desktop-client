@@ -1,5 +1,7 @@
 package com.cereal.client.infrastructure.data.repository.inmemory
 
+import com.cereal.client.application.exception.ScriptInstanceNotFoundException
+import com.cereal.client.domain.model.llm.LlmModelId
 import com.cereal.client.domain.model.script.ChildScriptInstance
 import com.cereal.client.domain.model.script.MainScriptInstance
 import com.cereal.client.domain.model.script.ScriptInstance
@@ -9,6 +11,7 @@ import com.cereal.client.domain.repository.ScriptInstanceRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 /**
@@ -78,7 +81,7 @@ class InMemoryScriptInstanceRepository : ScriptInstanceRepository {
         entries.value =
             entries.value.map {
                 if (it.packageInstance.id != scriptPackageInstance.id) return@map it
-                val updated = scriptPackageInstance.copy(createdAt = it.packageInstance.createdAt)
+                val updated = scriptPackageInstance.copy(createdAt = it.packageInstance.createdAt, updatedAt = Clock.System.now())
                 it.copy(
                     packageInstance = updated,
                     mainScript = it.mainScript.copy(configuration = updated.mainConfiguration, packageInstance = updated),
@@ -98,7 +101,9 @@ class InMemoryScriptInstanceRepository : ScriptInstanceRepository {
 
     override suspend fun getScriptPackageInstances(packageName: String): List<ScriptPackageInstance> = getScriptPackageInstances().filter { it.definition.manifest.packageName == packageName }
 
-    override suspend fun getScriptPackageInstance(id: String): ScriptPackageInstance = getScriptPackageInstances().first { it.id == id }
+    override suspend fun getScriptPackageInstance(id: String): ScriptPackageInstance = getScriptPackageInstances().firstOrNull { it.id == id } ?: throw ScriptInstanceNotFoundException()
+
+    override suspend fun getModel(id: String): LlmModelId? = getScriptPackageInstance(id).model
 
     override suspend fun getScriptInstances(scriptPackageInstance: ScriptPackageInstance): List<ScriptInstance> = entries.value.filter { it.packageInstance.id == scriptPackageInstance.id }.map { it.mainScript }
 

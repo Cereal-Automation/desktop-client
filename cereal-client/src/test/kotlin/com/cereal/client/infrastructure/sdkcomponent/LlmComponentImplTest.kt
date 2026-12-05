@@ -97,6 +97,17 @@ class LlmComponentImplTest {
         }
 
     @Test
+    fun `a task setup that no longer exists reaches the script as NotConfigured`() =
+        runTest {
+            configureAnthropic()
+            scriptInstanceRepository.deleteScriptPackageInstance(setup)
+
+            assertThrows<LlmException.NotConfigured> { component.complete(request) }
+
+            assertTrue(llmProvider.requests.isEmpty())
+        }
+
+    @Test
     fun `cancellation passes through complete untouched`() =
         runTest {
             configureAnthropic()

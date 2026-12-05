@@ -81,8 +81,9 @@ class ModelFieldState(
     fun model(): LlmModelId? = selection.text.trim().ifEmpty { null }
 
     /**
-     * Whether Save may go ahead: always without a provider; otherwise a model must be picked and, once the list
-     * is loaded, offered. Marks the field when it isn't and no warning already says why.
+     * Whether Save may go ahead: always without a provider; otherwise a model must be picked and offered by the
+     * loaded list (unchecked when the list failed, blocked while it loads). Marks the field when no model is
+     * picked and no warning already says why.
      */
     fun validate(): Boolean {
         val list = _list.value
@@ -91,9 +92,10 @@ class ModelFieldState(
                 list == ModelListState.Idle -> true
                 model() == null -> false
                 list is ModelListState.Loaded -> list.models.any { it.id == model() }
-                else -> true
+                list is ModelListState.Failed -> true
+                else -> false
             }
-        _missing.value = !valid && warning == null
+        _missing.value = !valid && warning == null && model() == null
         return valid
     }
 
@@ -143,7 +145,10 @@ class ModelFieldState(
 
     /** Selects [id] (or nothing) unless the setup has a saved model or the user already picked. */
     private fun preselect(id: LlmModelId?) {
-        if (!picked && savedModel == null) selection.text = id.orEmpty()
+        if (picked || savedModel != null) return
+        selection.text = id.orEmpty()
+        // A Save tried while the list loaded asked for a pick: this is one.
+        if (id != null) _missing.value = false
     }
 
     private fun warningFor(

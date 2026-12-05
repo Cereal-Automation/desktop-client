@@ -1,5 +1,6 @@
 package com.cereal.client.infrastructure.data.datasource.database
 
+import com.cereal.client.domain.model.llm.LlmModelId
 import com.cereal.client.domain.model.script.ChildScriptInstance
 import com.cereal.client.domain.model.script.MainScriptInstance
 import com.cereal.client.domain.model.script.ScriptInstance
@@ -61,6 +62,12 @@ interface ScriptPackageInstanceDataSource {
         scriptPackageDefinition: ScriptPackage,
     ): ScriptPackageInstance?
 
+    /** Only [id]'s AI model, without loading the setup; null when there is no such setup. */
+    suspend fun getScriptPackageModel(
+        user: User,
+        id: String,
+    ): ScriptPackageModel?
+
     suspend fun getScriptPackageNameById(
         user: User,
         id: String,
@@ -76,3 +83,8 @@ interface ScriptPackageInstanceDataSource {
         scriptPackageInstance: ScriptPackageInstance,
     ): List<ScriptInstance>
 }
+
+/** A stored setup's AI model column; [model] is null when none was picked. */
+data class ScriptPackageModel(
+    val model: LlmModelId?,
+)

@@ -88,4 +88,15 @@ class CompleteLlmRequestInteractorTest {
             assertEquals("No AI model is set for this task setup. Stop the task, then use Edit to pick one.", error.message)
             assertTrue(llmProvider.requests.isEmpty())
         }
+
+    @Test
+    fun `a task setup that no longer exists throws NotConfigured before any call`() =
+        runTest {
+            connect()
+
+            val error = assertThrows<LlmCallException.NotConfigured> { interactor.run(params) }
+
+            assertEquals("This task setup no longer exists. Stop the task.", error.message)
+            assertTrue(llmProvider.requests.isEmpty())
+        }
 }

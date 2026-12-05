@@ -23,9 +23,12 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 private const val PACKAGE = "com.test.variants"
 
@@ -102,6 +105,17 @@ class ScriptInstanceVariantDataSourceIntegrationTest : RoomUserDatabaseTestBase(
         }
 
     @Test
+    fun `test update moves updatedAt past createdAt`() =
+        runTest {
+            val (_, instance) = addVariantInstance(variantId = null, createdAt = Clock.System.now() - 1.hours)
+
+            scriptInstanceDataSource.updateScriptPackageInstance(testUser, instance.copy(model = "gpt-5"))
+
+            val updated = scriptInstanceDataSource.getScriptPackageInstance(testUser, instance.id, instance.definition)!!
+            assertTrue(updated.updatedAt > updated.createdAt)
+        }
+
+    @Test
     fun `test instance without a model reads back null`() =
         runTest {
             val (_, instance) = addVariantInstance(variantId = null)
@@ -109,10 +123,22 @@ class ScriptInstanceVariantDataSourceIntegrationTest : RoomUserDatabaseTestBase(
             assertNull(scriptInstanceDataSource.getScriptPackageInstance(testUser, instance.id, instance.definition)!!.model)
         }
 
+    @Test
+    fun `test model is read alone, null for a setup without one and no row for an unknown setup`() =
+        runTest {
+            val (_, withModel) = addVariantInstance(variantId = null, model = "claude-opus-5-5")
+            val (_, withoutModel) = addVariantInstance(variantId = null)
+
+            assertEquals("claude-opus-5-5", scriptInstanceDataSource.getScriptPackageModel(testUser, withModel.id)!!.model)
+            assertNull(scriptInstanceDataSource.getScriptPackageModel(testUser, withoutModel.id)!!.model)
+            assertNull(scriptInstanceDataSource.getScriptPackageModel(testUser, UUID.randomUUID().toString()))
+        }
+
     /** Stores an instance of [variantId], or of the default entry of a package without variants when null. */
     private suspend fun addVariantInstance(
         variantId: String?,
         model: String? = null,
+        createdAt: Instant = Clock.System.now(),
     ): Pair<ScriptPackageGroup, ScriptPackageInstance> {
         val group = ScriptPackageGroup(id = UUID.randomUUID().toString(), name = "Test Script Group", totalScriptPackages = 0)
         scriptInstanceDataSource.createScriptInstanceGroup(testUser, group)
@@ -122,7 +148,7 @@ class ScriptInstanceVariantDataSourceIntegrationTest : RoomUserDatabaseTestBase(
                 packageName = PACKAGE,
                 definition = variantId?.let { aScriptPackageWithVariant(PACKAGE, variantId = it) } ?: aScriptPackage(PACKAGE),
                 variantId = variantId,
-            ).copy(model = model)
+            ).copy(model = model, createdAt = createdAt, updatedAt = createdAt)
         val mainScriptInstance =
             MainScriptInstance(
                 id = UUID.randomUUID().toString(),

@@ -20,9 +20,11 @@ import com.cereal.client.domain.model.llm.LlmModel
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
 import com.cereal.client.domain.model.script.ScriptPackage
+import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.script.configuration.ConfigItemType
 import com.cereal.client.domain.model.script.configuration.ConfigValue
 import com.cereal.client.domain.model.task.ScriptPackageGroup
+import com.cereal.client.domain.repository.ScriptInstanceRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryApplicationRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryCustomDatasetRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
@@ -34,6 +36,7 @@ import com.cereal.client.infrastructure.provider.inmemory.InMemoryMarketplacePro
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.settings.ai.LlmPreset
 import com.cereal.client.presentation.settings.ai.ModelFieldWarning
+import com.cereal.client.presentation.settings.ai.ModelListState
 import com.cereal.client.presentation.view.UiText
 import com.cereal.client.presentation.view.fields.state.DropDownFieldState
 import com.cereal.client.presentation.view.fields.state.ListFieldState
@@ -56,9 +59,11 @@ import fixtures.anLlmAgent
 import io.mockk.coVerify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import net.swiftzer.semver.SemVer
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -68,6 +73,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.time.Duration.Companion.seconds
 
 /** Home's ViewModels over the real goal-run graph ([GoalRunWorld]) and in-memory repositories. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -88,6 +94,7 @@ class HomeViewModelTest {
     private suspend fun TestScope.homeWith(
         agent: ScriptPackage? = anAgentPackage(),
         hasAiProvider: Boolean? = true,
+        previousRuns: ScriptInstanceRepository = world.scriptInstances,
     ): HomeViewModel {
         scripts.seed(listOfNotNull(agent))
         val dispatchers = dispatcherProvider()
@@ -103,7 +110,7 @@ class HomeViewModelTest {
                 startAllTasksInScriptPackageInstanceInteractor = world.startAllTasksInScriptPackageInstanceInteractor,
                 errorResolver = ErrorResolver(),
                 listSavedConnectionModelsInteractor = ListSavedConnectionModelsInteractor(llmConfigs, llmProvider),
-                getPreviousRunModelsInteractor = GetPreviousRunModelsInteractor(world.scriptInstances),
+                getPreviousRunModelsInteractor = GetPreviousRunModelsInteractor(previousRuns),
             )
         hasAiProvider?.let(vm::onAiProviderChanged)
         advanceUntilIdle()
@@ -370,6 +377,45 @@ class HomeViewModelTest {
             advanceUntilIdle()
 
             assertEquals(ModelFieldWarning.NoneOffered(listOf("claude-haiku-5-5")), vm.modelField.value!!.warning)
+            assertTrue(world.scriptInstances.getScriptPackageInstances().isEmpty())
+        }
+
+    @Test
+    fun `Start while the model list loads starts nothing`() =
+        runTest {
+            world.notificationSettings.setDiscordWebhookEnabled(true)
+            llmProvider.models = listOf(LlmModel("claude-haiku-5-5"))
+            val vm = homeWith(anLlmAgent("claude-haiku-5-5"))
+            vm.fillIn()
+
+            // A provider change reloads the list.
+            vm.onAiProviderChanged(true)
+            assertEquals(
+                ModelListState.Loading,
+                vm.modelField.value!!
+                    .list.value,
+            )
+            vm.onStart()
+            advanceUntilIdle()
+
+            assertTrue(world.scriptInstances.getScriptPackageInstances().isEmpty())
+        }
+
+    @Test
+    fun `Start between an agent update and its entry being reselected starts nothing`() =
+        runTest {
+            world.notificationSettings.setDiscordWebhookEnabled(true)
+            val previousRuns = SlowPreviousRuns(world.scriptInstances)
+            val vm = homeWith(previousRuns = previousRuns)
+            vm.fillIn()
+
+            previousRuns.slow = true
+            val agent = anAgentPackage()
+            scripts.seed(listOf(agent.copy(manifest = agent.manifest.copy(versionCode = agent.manifest.versionCode + 1))))
+            runCurrent()
+            vm.onStart()
+            advanceUntilIdle()
+
             assertTrue(world.scriptInstances.getScriptPackageInstances().isEmpty())
         }
 
@@ -729,4 +775,16 @@ class HomeViewModelTest {
 
             assertEquals(HomeAiProviderState.Configured(AiProviderUiModel(LlmPreset.ANTHROPIC)), vm.state.value)
         }
+}
+
+/** Holds back the previous runs' read while [slow], to catch Home between an agent update and its reselect. */
+private class SlowPreviousRuns(
+    private val delegate: ScriptInstanceRepository,
+) : ScriptInstanceRepository by delegate {
+    var slow = false
+
+    override suspend fun getScriptPackageInstances(packageName: String): List<ScriptPackageInstance> {
+        if (slow) delay(1.seconds)
+        return delegate.getScriptPackageInstances(packageName)
+    }
 }
