@@ -115,7 +115,7 @@ class ModelFieldState(
                     _preset.value = LlmPreset.of(config)
                     host = config.baseUrl.host
                 }
-                val connection = config.connection
+                val connection = config
                 val params = ListLlmModelsInteractor.Params(connection.provider, connection.baseUrl.value, connection.apiKey?.reveal().orEmpty())
                 listLlmModelsInteractor(params) { result ->
                     withContext(dispatcherProvider.main) {

@@ -1,7 +1,7 @@
 package com.cereal.client.infrastructure.sdkcomponent
 
 import com.cereal.client.application.interactor.llm.CompleteLlmRequestInteractor
-import com.cereal.client.domain.model.llm.LlmProviderConfig
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
@@ -63,7 +63,7 @@ class AnthropicLlmToolsComponentTest {
         runTest {
             server.start()
             configRepository.save(
-                LlmProviderConfig.of(LlmProviderType.ANTHROPIC, server.url("/v1").toString(), "sk-ant-test", "claude-opus-5-5"),
+                LlmConnection.of(LlmProviderType.ANTHROPIC, server.url("/v1").toString(), "sk-ant-test"),
             )
             setups.setTaskSetupModel("claude-opus-5-5")
         }

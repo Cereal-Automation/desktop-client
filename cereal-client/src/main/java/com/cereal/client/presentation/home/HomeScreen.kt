@@ -186,7 +186,7 @@ fun HomeScreen(
     }
 }
 
-/** The pitch, or with a [provider] the connected model in its place so the composer leads. */
+/** The pitch, or with a [provider] the connected provider in its place so the composer leads. */
 @Composable
 private fun Intro(
     ready: Boolean,
@@ -347,7 +347,7 @@ private fun ConnectStep(viewModel: HomeAiProviderViewModel) {
     }
 }
 
-/** Step 1 done, right after connecting: the provider and model, with Change opening Settings → AI. */
+/** Step 1 done, right after connecting: the provider, with Change opening Settings → AI. */
 @Composable
 private fun ConnectedStep(
     provider: AiProviderUiModel,
@@ -358,19 +358,12 @@ private fun ConnectedStep(
         badge = StepBadge.Done,
         title = stringResource(Res.string.home_ai_connected),
         subtitle = {
-            Row(
+            CerealText(
+                stringResource(provider.preset.label()),
                 modifier = Modifier.padding(top = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                CerealText(
-                    stringResource(provider.preset.label()),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Box(Modifier.size(3.dp).clip(CircleShape).background(CerealTheme.colorScheme.contentTertiary))
-                CerealText(provider.model, style = MaterialTheme.typography.bodyMedium, color = CerealTheme.colorScheme.contentSecondary)
-            }
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         },
         trailing = {
             CerealButton(onClick = onNavigateToAiSettings, text = stringResource(Res.string.home_ai_change), type = CerealButtonType.Surface)
@@ -378,7 +371,7 @@ private fun ConnectedStep(
     )
 }
 
-/** The connected provider and model, with Change opening Settings → AI. */
+/** The connected provider, with Change opening Settings → AI. */
 @Composable
 private fun ModelLine(
     provider: AiProviderUiModel,
@@ -393,8 +386,6 @@ private fun ModelLine(
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Box(Modifier.size(3.dp).clip(CircleShape).background(CerealTheme.colorScheme.contentTertiary))
-        CerealText(provider.model, style = MaterialTheme.typography.bodyMedium, color = CerealTheme.colorScheme.contentSecondary)
         CerealButton(onClick = onChangeModel, text = stringResource(Res.string.home_ai_change), type = CerealButtonType.Surface)
     }
 }

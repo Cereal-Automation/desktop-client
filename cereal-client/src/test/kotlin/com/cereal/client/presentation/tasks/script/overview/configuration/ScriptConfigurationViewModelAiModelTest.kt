@@ -5,8 +5,8 @@ import com.cereal.client.application.interactor.script.GetScriptConfigDefinition
 import com.cereal.client.application.interactor.script.GetScriptPackageInstancesByPackageNameInteractor
 import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
 import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmModel
-import com.cereal.client.domain.model.llm.LlmProviderConfig
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.domain.model.script.ScriptFeature
 import com.cereal.client.domain.model.script.ScriptPackage
@@ -24,6 +24,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.IOException
+import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScriptConfigurationViewModelAiModelTest {
@@ -45,7 +47,7 @@ class ScriptConfigurationViewModelAiModelTest {
         InMemoryLlmProvider(
             models = listOf(LlmModel("openai/gpt-6-mini"), LlmModel("anthropic/claude-haiku-5.5"), LlmModel("qwen/qwen-4-32b:free")),
         )
-    private var config: LlmProviderConfig? = LlmProviderConfig.of(LlmProviderType.OPENAI_COMPATIBLE, "https://openrouter.ai/api/v1", "key", "unused")
+    private var config: LlmConnection? = LlmConnection.of(LlmProviderType.OPENAI_COMPATIBLE, "https://openrouter.ai/api/v1", "key")
 
     @BeforeEach
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -62,6 +64,7 @@ class ScriptConfigurationViewModelAiModelTest {
         scriptPackage: ScriptPackage = llmScript(),
         initialInstance: ScriptPackageInstance? = null,
         editing: Boolean = false,
+        configRepository: InMemoryLlmProviderConfigRepository = InMemoryLlmProviderConfigRepository(config),
     ): ScriptConfigurationViewModel {
         // Stubbed: the real one reflects over an SDK configuration class.
         val getDefinition = mockk<GetScriptConfigDefinitionInteractor>()
@@ -82,7 +85,7 @@ class ScriptConfigurationViewModelAiModelTest {
             readCustomDatasetFileInteractor = mockk(relaxed = true),
             readProxyFileInteractor = mockk(relaxed = true),
             readListFileInteractor = mockk(relaxed = true),
-            getLlmProviderConfigInteractor = GetLlmProviderConfigInteractor(InMemoryLlmProviderConfigRepository(config)),
+            getLlmProviderConfigInteractor = GetLlmProviderConfigInteractor(configRepository),
             listLlmModelsInteractor = ListLlmModelsInteractor(llmProvider),
         ).also { dispatcher.scheduler.advanceUntilIdle() }
     }
@@ -210,5 +213,62 @@ class ScriptConfigurationViewModelAiModelTest {
 
         assertTrue(viewModel.validate())
         assertNull(viewModel.model())
+    }
+
+    @Test
+    fun `the list is newest first with undated models last in API order`() {
+        llmProvider.models =
+            listOf(
+                LlmModel("undated-a"),
+                LlmModel("old", created = Instant.parse("2025-01-01T00:00:00Z")),
+                LlmModel("undated-b"),
+                LlmModel("new", created = Instant.parse("2026-01-01T00:00:00Z")),
+            )
+        val viewModel = viewModel()
+
+        val loaded = viewModel.modelField!!.list.value as ModelListState.Loaded
+        assertEquals(listOf("new", "old", "undated-a", "undated-b"), loaded.models.map { it.id })
+    }
+
+    @Test
+    fun `a model the user picked is never replaced by a reload`() {
+        val viewModel = viewModel()
+        val field = viewModel.modelField!!
+        field.selection.onValueChange("qwen/qwen-4-32b:free")
+
+        field.retry()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("qwen/qwen-4-32b:free", viewModel.model())
+    }
+
+    @Test
+    fun `Retry picks up a provider set up since the field opened`() {
+        val repository = InMemoryLlmProviderConfigRepository()
+        val viewModel = viewModel(configRepository = repository)
+        val field = viewModel.modelField!!
+        assertEquals(ModelListState.Idle, field.list.value)
+
+        runBlocking { repository.save(LlmConnection.of(LlmProviderType.OPENAI_COMPATIBLE, "https://openrouter.ai/api/v1", "key")) }
+        field.retry()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertInstanceOf(ModelListState.Loaded::class.java, field.list.value)
+        assertNull(field.warning)
+    }
+
+    @Test
+    fun `Retry while a load runs cancels it, so only the new one lands`() {
+        llmProvider.listModelsLatencyMillis = 1_000
+        val viewModel = viewModel()
+        val field = viewModel.modelField!!
+        dispatcher.scheduler.advanceTimeBy(500)
+        llmProvider.models = listOf(LlmModel("second"))
+
+        field.retry()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(2, llmProvider.listModelsRequests.size)
+        assertEquals(listOf("second"), (field.list.value as ModelListState.Loaded).models.map { it.id })
     }
 }

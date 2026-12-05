@@ -54,7 +54,6 @@ import com.cereal_automation.cereal_client.generated.resources.ai_model_no_provi
 import com.cereal_automation.cereal_client.generated.resources.ai_model_no_recommendation
 import com.cereal_automation.cereal_client.generated.resources.ai_model_none
 import com.cereal_automation.cereal_client.generated.resources.ai_model_none_offered
-import com.cereal_automation.cereal_client.generated.resources.ai_model_not_offered
 import com.cereal_automation.cereal_client.generated.resources.ai_model_not_offered_by
 import com.cereal_automation.cereal_client.generated.resources.ai_model_open
 import com.cereal_automation.cereal_client.generated.resources.ai_model_pick
@@ -63,57 +62,12 @@ import com.cereal_automation.cereal_client.generated.resources.ai_model_recommen
 import com.cereal_automation.cereal_client.generated.resources.ai_model_recommends
 import com.cereal_automation.cereal_client.generated.resources.ai_model_retry
 import com.cereal_automation.cereal_client.generated.resources.ai_model_search
-import com.cereal_automation.cereal_client.generated.resources.ai_model_use_custom
-import com.cereal_automation.cereal_client.generated.resources.ai_model_waiting_key
-import com.cereal_automation.cereal_client.generated.resources.ai_model_waiting_server
 import org.jetbrains.compose.resources.stringResource
 
 internal const val AI_MODEL_TAG = "ai_model"
 internal const val AI_MODEL_OPEN_TAG = "ai_model_open"
 internal const val AI_MODEL_SEARCH_TAG = "ai_model_search"
 internal const val AI_MODEL_LIST_TAG = "ai_model_list"
-internal const val AI_MODEL_USE_CUSTOM_TAG = "ai_model_use_custom"
-
-/**
- * The model field shared by Settings → AI and the Home connect card. It follows [LlmPresetFormState.modelList]:
- * disabled until the connection is usable, a spinner while loading, a searchable combobox once loaded, and
- * free text with the reason and Retry when the load failed. A pick writes [LlmPresetFormState.modelState], and
- * its error (e.g. no model on save) shows under the field in every state.
- */
-@Composable
-fun ModelPicker(form: LlmPresetFormState) {
-    Box(Modifier.fillMaxWidth().testTag(AI_MODEL_TAG)) {
-        when (val list = form.modelList.value) {
-            ModelListState.Idle -> {
-                // A keyed preset with its key filled in is waiting on a usable base URL instead.
-                val waitingForKey = form.preset.value?.needsKey == true && form.apiKeyState.text.isBlank()
-                FormField(textError = form.modelState.error) {
-                    DisabledField(stringResource(if (waitingForKey) Res.string.ai_model_waiting_key else Res.string.ai_model_waiting_server))
-                }
-            }
-
-            ModelListState.Loading -> {
-                FormField(textError = form.modelState.error) {
-                    DisabledField(stringResource(Res.string.ai_model_loading)) {
-                        CerealCircularProgressIndicator(modifier = Modifier.size(13.dp), strokeWidth = 2.dp)
-                    }
-                }
-            }
-
-            is ModelListState.Loaded -> {
-                val preset = form.preset.value
-                val models = remember(list, preset) { list.models.map { it.toUiModel(preset) } }
-                FormField(textError = form.modelState.error) {
-                    ModelCombobox(models, pulled = preset == LlmPreset.LOCAL, selectedId = form.modelState.text, onPick = form.modelState::onValueChange)
-                }
-            }
-
-            is ModelListState.Failed -> {
-                FailedField(form.modelState, list, onRetry = form::retry)
-            }
-        }
-    }
-}
 
 /**
  * The AI model field of a task setup (script configuration, Home goal composer), following [ModelFieldState]:
@@ -148,8 +102,6 @@ fun ModelPicker(field: ModelFieldState) {
                             selectedId = field.selection.text,
                             onPick = field.selection::onValueChange,
                             recommendedIds = field.recommendedIds,
-                            // A pick must be offered here, so neither a custom id nor the generic note applies.
-                            allowCustom = false,
                         )
                     }
                 }
@@ -204,7 +156,7 @@ private fun FailedField(
     selection: StringTextFieldState,
     list: ModelListState.Failed,
     onRetry: () -> Unit,
-    recommendedIds: List<String> = emptyList(),
+    recommendedIds: List<String>,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SettingsTextInput(state = selection)
@@ -238,8 +190,7 @@ private fun ModelCombobox(
     pulled: Boolean,
     selectedId: String,
     onPick: (String) -> Unit,
-    recommendedIds: List<String> = emptyList(),
-    allowCustom: Boolean = true,
+    recommendedIds: List<String>,
 ) {
     var open by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -248,7 +199,7 @@ private fun ModelCombobox(
         query = ""
     }
     Box {
-        ClosedField(selectedId, models, recommendedIds, notOfferedNote = allowCustom, onClick = { open = true })
+        ClosedField(selectedId, models, recommendedIds, onClick = { open = true })
         DropdownMenu(
             expanded = open,
             onDismissRequest = close,
@@ -281,38 +232,17 @@ private fun ModelCombobox(
                     GroupHeader(stringResource(Res.string.ai_model_group_all))
                 }
                 visible.filterNot { it in recommended }.forEach { row(it) }
-                // The list isn't everything a provider serves (hidden models, partial lists): the query can be used as an id.
-                val custom = query.trim()
-                if (allowCustom && custom.isNotEmpty() && models.none { it.id == custom }) {
-                    CerealText(
-                        stringResource(Res.string.ai_model_use_custom, custom),
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onPick(custom)
-                                    close()
-                                }.testTag(AI_MODEL_USE_CUSTOM_TAG)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = CerealTheme.colorScheme.link,
-                    )
-                }
             }
         }
     }
 }
 
-/**
- * The closed combobox: the selected model, "Pick a model" when none, or the id when the list lacks it, with a
- * note when [notOfferedNote] (else the host words that itself).
- */
+/** The closed combobox: the selected model, "Pick a model" when none, or the id when the list lacks it (the warning says why). */
 @Composable
 private fun ClosedField(
     selectedId: String,
     models: List<LlmModelUiModel>,
     recommendedIds: List<String>,
-    notOfferedNote: Boolean,
     onClick: () -> Unit,
 ) {
     val selected = models.firstOrNull { it.id == selectedId }
@@ -340,9 +270,6 @@ private fun ClosedField(
 
                 else -> {
                     CerealText(selectedId, style = MaterialTheme.typography.bodyMedium)
-                    if (notOfferedNote) {
-                        CerealText(stringResource(Res.string.ai_model_not_offered), style = MaterialTheme.typography.bodySmall, color = CerealTheme.colorScheme.warning)
-                    }
                 }
             }
         }

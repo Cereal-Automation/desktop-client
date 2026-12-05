@@ -1,64 +1,60 @@
 package com.cereal.client.presentation.settings.ai
 
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmModel
-import com.cereal.client.domain.model.llm.LlmProviderConfig
 import com.cereal.client.domain.model.llm.LlmProviderType
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.compose.resources.getString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.EnumSource
-import java.time.Instant
 
 class LlmPresetTest {
     @ParameterizedTest
     @EnumSource(LlmPreset::class, names = ["GEMINI", "ANTHROPIC", "OPENAI", "OPENROUTER"])
     fun `a keyed preset round-trips through the stored config`(preset: LlmPreset) {
-        val config = LlmProviderConfig.of(preset.provider, preset.baseUrl, "key-1", "some-model")
+        val config = LlmConnection.of(preset.provider, preset.baseUrl, "key-1")
 
         assertEquals(preset, LlmPreset.of(config))
     }
 
     @ParameterizedTest
     @CsvSource(
-        "GEMINI, OPENAI_COMPATIBLE, https://generativelanguage.googleapis.com/v1beta/openai, gemini-3.8-flash",
-        "ANTHROPIC, ANTHROPIC, https://api.anthropic.com/v1, claude-haiku-5-5",
-        "OPENAI, OPENAI_COMPATIBLE, https://api.openai.com/v1, gpt-5",
-        "OPENROUTER, OPENAI_COMPATIBLE, https://openrouter.ai/api/v1, ''",
-        "LOCAL, OPENAI_COMPATIBLE, http://localhost:11434/v1, ''",
-        "OTHER, OPENAI_COMPATIBLE, '', ''",
+        "GEMINI, OPENAI_COMPATIBLE, https://generativelanguage.googleapis.com/v1beta/openai",
+        "ANTHROPIC, ANTHROPIC, https://api.anthropic.com/v1",
+        "OPENAI, OPENAI_COMPATIBLE, https://api.openai.com/v1",
+        "OPENROUTER, OPENAI_COMPATIBLE, https://openrouter.ai/api/v1",
+        "LOCAL, OPENAI_COMPATIBLE, http://localhost:11434/v1",
+        "OTHER, OPENAI_COMPATIBLE, ''",
     )
-    fun `each preset prefills its provider type, base URL and model`(
+    fun `each preset prefills its provider type and base URL`(
         preset: LlmPreset,
         provider: LlmProviderType,
         baseUrl: String,
-        model: String,
     ) {
         assertEquals(provider, preset.provider)
         assertEquals(baseUrl, preset.baseUrl)
-        assertEquals(model, preset.model)
     }
 
     @ParameterizedTest
     @CsvSource("http://localhost:11434/v1", "http://localhost:1234/v1", "http://127.0.0.1:8080/v1")
     fun `a local server round-trips to Local`(baseUrl: String) {
-        assertEquals(LlmPreset.LOCAL, LlmPreset.of(LlmProviderConfig.of(LlmProviderType.OPENAI_COMPATIBLE, baseUrl, "", "llama3")))
+        assertEquals(LlmPreset.LOCAL, LlmPreset.of(LlmConnection.of(LlmProviderType.OPENAI_COMPATIBLE, baseUrl, "")))
     }
 
     @ParameterizedTest
     @CsvSource("https://my-proxy.example.com/v1", "https://api.together.xyz/v1")
     fun `an unknown OpenAI-compatible host round-trips to Other`(baseUrl: String) {
-        assertEquals(LlmPreset.OTHER, LlmPreset.of(LlmProviderConfig.of(LlmProviderType.OPENAI_COMPATIBLE, baseUrl, "k", "m")))
+        assertEquals(LlmPreset.OTHER, LlmPreset.of(LlmConnection.of(LlmProviderType.OPENAI_COMPATIBLE, baseUrl, "k")))
     }
 
     @Test
     fun `Anthropic behind a proxy opens on Anthropic, the only preset of that type`() {
-        val config = LlmProviderConfig.of(LlmProviderType.ANTHROPIC, "https://proxy.example.com/v1", "k", "claude-opus-5-5")
+        val config = LlmConnection.of(LlmProviderType.ANTHROPIC, "https://proxy.example.com/v1", "k")
 
         assertEquals(LlmPreset.ANTHROPIC, LlmPreset.of(config))
     }
@@ -79,14 +75,6 @@ class LlmPresetTest {
     @EnumSource(LlmPreset::class, names = ["ANTHROPIC", "OPENAI", "GEMINI"])
     fun `first-party providers never show free`(preset: LlmPreset) {
         assertFalse(preset.showsFree(LlmModel("m", pricedFree = true)))
-    }
-
-    @ParameterizedTest
-    @EnumSource(LlmPreset::class, names = ["OPENAI", "GEMINI", "ANTHROPIC"])
-    fun `a preset with its own model leaves the pick to the user when that model is not listed`(preset: LlmPreset) {
-        val listed = listOf(LlmModel("newest", created = Instant.parse("2026-01-01T00:00:00Z"), pricedFree = true))
-
-        assertNull(preset.defaultModel(listed))
     }
 
     @Test

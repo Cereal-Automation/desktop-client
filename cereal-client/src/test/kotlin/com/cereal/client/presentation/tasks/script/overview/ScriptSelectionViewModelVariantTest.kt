@@ -15,8 +15,8 @@ import com.cereal.client.application.script.ScriptInstanceFactory
 import com.cereal.client.application.script.ScriptLicenseChecker
 import com.cereal.client.application.script.TaskSetupLimits
 import com.cereal.client.domain.model.ScopeLinker
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmModel
-import com.cereal.client.domain.model.llm.LlmProviderConfig
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.domain.model.script.ScriptCapacity
 import com.cereal.client.domain.model.script.ScriptEntitlement
@@ -89,7 +89,7 @@ class ScriptSelectionViewModelVariantTest {
             it.copy(manifest = it.manifest.copy(features = setOf(ScriptFeature.LLM), recommendedModels = listOf("plain-model")))
         }
     private val llmConfigRepository =
-        InMemoryLlmProviderConfigRepository(LlmProviderConfig.of(LlmProviderType.OPENAI_COMPATIBLE, "https://openrouter.ai/api/v1", "key", "unused"))
+        InMemoryLlmProviderConfigRepository(LlmConnection.of(LlmProviderType.OPENAI_COMPATIBLE, "https://openrouter.ai/api/v1", "key"))
     private val llmProvider = InMemoryLlmProvider(models = listOf(LlmModel("plain-model"), LlmModel("other-model")))
 
     private val noOpScopeLinker =

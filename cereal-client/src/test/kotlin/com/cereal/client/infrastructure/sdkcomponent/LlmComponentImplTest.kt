@@ -2,8 +2,8 @@ package com.cereal.client.infrastructure.sdkcomponent
 
 import com.cereal.client.application.interactor.llm.CompleteLlmRequestInteractor
 import com.cereal.client.domain.model.exception.LlmCallException
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmMessage
-import com.cereal.client.domain.model.llm.LlmProviderConfig
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
@@ -36,7 +36,7 @@ class LlmComponentImplTest {
 
     private val request = LlmRequest(turns = listOf(LlmTurn.User(listOf(UserPart.Text("Hi")))))
 
-    private suspend fun configureAnthropic() = configRepository.save(LlmProviderConfig.of(LlmProviderType.ANTHROPIC, "https://api.anthropic.com/v1", "sk-test", "settings-model"))
+    private suspend fun configureAnthropic() = configRepository.save(LlmConnection.of(LlmProviderType.ANTHROPIC, "https://api.anthropic.com/v1", "sk-test"))
 
     @Test
     fun `complete without a provider set up throws NotConfigured and calls no provider`() =

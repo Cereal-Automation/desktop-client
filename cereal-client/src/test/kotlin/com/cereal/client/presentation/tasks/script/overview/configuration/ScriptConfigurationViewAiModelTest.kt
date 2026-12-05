@@ -3,21 +3,28 @@ package com.cereal.client.presentation.tasks.script.overview.configuration
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.interactor.script.GetScriptConfigDefinitionInteractor
 import com.cereal.client.application.interactor.script.GetScriptPackageInstancesByPackageNameInteractor
 import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
 import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
+import com.cereal.client.domain.model.exception.LlmCallException
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmModel
-import com.cereal.client.domain.model.llm.LlmProviderConfig
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.domain.model.script.ScriptFeature
 import com.cereal.client.domain.model.script.ScriptPackageInstance
@@ -27,6 +34,7 @@ import com.cereal.client.infrastructure.provider.inmemory.InMemoryLlmProvider
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.settings.ai.AI_MODEL_LIST_TAG
 import com.cereal.client.presentation.settings.ai.AI_MODEL_OPEN_TAG
+import com.cereal.client.presentation.settings.ai.AI_MODEL_SEARCH_TAG
 import com.cereal.client.presentation.settings.ai.AI_MODEL_TAG
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import fixtures.aScriptPackage
@@ -38,7 +46,10 @@ import kotlinx.coroutines.Dispatchers
 import testutil.runScreenTest
 import testutil.setScreenContent
 import java.io.IOException
+import java.time.Instant
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The configure screen's AI model field: the grouped list, the badges and each warning, rendered. */
@@ -53,7 +64,7 @@ class ScriptConfigurationViewAiModelTest {
                     LlmModel("mistral/medium-4", displayName = "Mistral Medium 4"),
                 ),
         )
-    private var config: LlmProviderConfig? = LlmProviderConfig.of(LlmProviderType.OPENAI_COMPATIBLE, "https://openrouter.ai/api/v1", "key", "unused")
+    private var config: LlmConnection? = LlmConnection.of(LlmProviderType.OPENAI_COMPATIBLE, "https://openrouter.ai/api/v1", "key")
 
     private fun viewModel(
         recommended: List<String> = listOf("claude-haiku-5-5", "qwen/qwen-4-32b:free", "openai/gpt-6-mini"),
@@ -88,6 +99,8 @@ class ScriptConfigurationViewAiModelTest {
     private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
 
     private fun ComposeUiTest.inField(text: String): SemanticsNodeInteraction = onNode(hasText(text) and hasAnyAncestor(hasTestTag(AI_MODEL_OPEN_TAG)), useUnmergedTree = true)
+
+    private fun ComposeUiTest.input(tag: String): SemanticsNodeInteraction = onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(tag)))
 
     private fun ComposeUiTest.inList(text: String): SemanticsNodeInteraction = onNode(hasText(text) and hasAnyAncestor(hasTestTag(AI_MODEL_LIST_TAG)))
 
@@ -176,5 +189,130 @@ class ScriptConfigurationViewAiModelTest {
 
             awaitText("then edit this task to pick a model.")
             awaitText("No model")
+        }
+
+    // The combobox itself (moved here from Settings → AI, which no longer has one).
+
+    @Test
+    fun `while the list loads the field shows Loading`() =
+        runScreenTest {
+            llmProvider.listModelsLatencyMillis = 60_000
+            setScreenContent { ScriptConfigurationView(viewModel()) }
+
+            awaitText("Loading models…")
+            onNodeWithTag(AI_MODEL_OPEN_TAG).assertDoesNotExist()
+        }
+
+    @Test
+    fun `search filters both groups by id and display name, and a pick closes the list`() =
+        runScreenTest {
+            val vm = viewModel()
+            setScreenContent { ScriptConfigurationView(vm) }
+            awaitText("Qwen 4 32B")
+
+            onNodeWithTag(AI_MODEL_OPEN_TAG).performClick()
+            input(AI_MODEL_SEARCH_TAG).performTextInput("MI")
+            inList("GPT-6 mini").assertIsDisplayed()
+            inList("Mistral Medium 4").assertIsDisplayed()
+            inList("Qwen 4 32B").assertDoesNotExist()
+            input(AI_MODEL_SEARCH_TAG).performTextReplacement("medium")
+            inList("GPT-6 mini").assertDoesNotExist()
+            inList("Recommended for this script").assertDoesNotExist()
+            inList("Mistral Medium 4").performClick()
+
+            onNodeWithTag(AI_MODEL_LIST_TAG).assertDoesNotExist()
+            inField("Mistral Medium 4").assertIsDisplayed()
+            assertEquals("mistral/medium-4", vm.model())
+        }
+
+    @Test
+    fun `dismissing the list clears the search`() =
+        runScreenTest {
+            setScreenContent { ScriptConfigurationView(viewModel()) }
+            awaitText("Qwen 4 32B")
+
+            onNodeWithTag(AI_MODEL_OPEN_TAG).performClick()
+            input(AI_MODEL_SEARCH_TAG).performTextInput("medium")
+            inList("GPT-6 mini").assertDoesNotExist()
+            // A click outside dismisses the popup.
+            onNodeWithText("AI model").performClick()
+            onNodeWithTag(AI_MODEL_LIST_TAG).assertDoesNotExist()
+
+            onNodeWithTag(AI_MODEL_OPEN_TAG).performClick()
+            inList("GPT-6 mini").assertIsDisplayed()
+        }
+
+    @Test
+    fun `local rows show the name over the id, a Free badge and the pull date`() =
+        runScreenTest {
+            config = LlmConnection.of(LlmProviderType.OPENAI_COMPATIBLE, "http://localhost:11434/v1", "")
+            llmProvider.models = listOf(LlmModel("qwen3:8b", displayName = "Qwen3 8B", created = Instant.parse("2026-03-04T12:00:00Z")))
+            setScreenContent { ScriptConfigurationView(viewModel(recommended = listOf("qwen3:8b"))) }
+            awaitText("Qwen3 8B")
+
+            inField("qwen3:8b").assertIsDisplayed()
+            inField("Free").assertIsDisplayed()
+            onNodeWithTag(AI_MODEL_OPEN_TAG).performClick()
+            inList("Qwen3 8B").assertIsDisplayed()
+            inList("qwen3:8b").assertIsDisplayed()
+            inList("Free").assertIsDisplayed()
+            inList("Pulled 2026-03-04").assertIsDisplayed()
+        }
+
+    @Test
+    fun `on OpenRouter only priced-free models show Free, dates are plain, and an undated list shows no date`() =
+        runScreenTest {
+            llmProvider.models =
+                listOf(
+                    LlmModel("paid/model", created = Instant.parse("2026-02-01T12:00:00Z")),
+                    LlmModel("free/model", created = Instant.parse("2026-01-01T12:00:00Z"), pricedFree = true),
+                    LlmModel("undated/model"),
+                )
+            setScreenContent { ScriptConfigurationView(viewModel(recommended = emptyList())) }
+            awaitText("doesn't recommend")
+
+            onNodeWithTag(AI_MODEL_OPEN_TAG).performClick()
+            onAllNodes(hasText("Free") and hasAnyAncestor(hasTestTag(AI_MODEL_LIST_TAG))).assertCountEquals(1)
+            inList("2026-02-01").assertIsDisplayed()
+            inList("2026-01-01").assertIsDisplayed()
+            onNode(hasText("Pulled", substring = true)).assertDoesNotExist()
+            // Newest first, undated last.
+            val top = { text: String -> inList(text).getBoundsInRoot().top }
+            val order = listOf("paid/model", "free/model", "undated/model").map(top)
+            assertTrue(order == order.sorted(), "rows in order: $order")
+        }
+
+    @Test
+    fun `a failed load falls back to free text and Retry reloads the list`() =
+        runScreenTest {
+            llmProvider.listModelsError = LlmCallException.Authentication()
+            setScreenContent { ScriptConfigurationView(viewModel()) }
+
+            awaitText("Try again")
+            onNodeWithText("Bad API key", substring = true).assertIsDisplayed()
+            input(AI_MODEL_TAG).performTextReplacement("typed-model")
+            input(AI_MODEL_TAG).assertTextEquals("typed-model")
+
+            llmProvider.listModelsError = null
+            onNodeWithText("Try again").performClick()
+
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasTestTag(AI_MODEL_OPEN_TAG)).fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText("Try again").assertDoesNotExist()
+            // The typed id is kept, and flagged when the list doesn't offer it.
+            awaitText("typed-model isn't offered by OpenRouter. Pick another model to save.")
+        }
+
+    @Test
+    fun `saving an emptied free-text model shows the error under the field`() =
+        runScreenTest {
+            llmProvider.listModelsError = IOException("down")
+            val vm = viewModel()
+            setScreenContent { ScriptConfigurationView(vm) }
+            awaitText("Try again")
+
+            input(AI_MODEL_TAG).performTextClearance()
+            runOnIdle { assertFalse(vm.validate()) }
+
+            awaitText("Pick a model to save.")
         }
 }

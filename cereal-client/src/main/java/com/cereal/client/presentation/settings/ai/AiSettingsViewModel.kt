@@ -6,9 +6,9 @@ import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.FlowInteractor
 import com.cereal.client.application.Interactor
 import com.cereal.client.application.interactor.settings.ai.ClearLlmProviderConfigInteractor
+import com.cereal.client.application.interactor.settings.ai.ConnectLlmProviderInteractor
 import com.cereal.client.application.interactor.settings.ai.GetLlmProviderConfigInteractor
 import com.cereal.client.application.interactor.settings.ai.ListLlmModelsInteractor
-import com.cereal.client.application.interactor.settings.ai.SaveLlmProviderConfigInteractor
 import com.cereal.client.domain.model.exception.InvalidLlmProviderConfigException
 import com.cereal.client.domain.model.exception.LlmCallException
 import com.cereal.client.presentation.error.ErrorAction
@@ -27,21 +27,22 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * State for Settings → AI: the preset form ([form]), Test connection, Save and Remove. Validation is
- * the domain's ([com.cereal.client.domain.model.llm.LlmProviderConfig]); this only routes a rejected
- * field's message back onto that field.
+ * State for Settings → AI: the preset form ([form]), Test connection, Save (which tests first) and Remove.
+ * Connection only; each task setup picks its own model. Validation is the domain's
+ * ([com.cereal.client.domain.model.llm.LlmConnection]); this only routes a rejected field's message back onto
+ * that field.
  */
 @OptIn(FlowPreview::class)
 class AiSettingsViewModel(
     private val scope: CoroutineScope,
     private val dispatcherProvider: CoroutinesDispatcherProvider,
     private val getLlmProviderConfigInteractor: GetLlmProviderConfigInteractor,
-    private val saveLlmProviderConfigInteractor: SaveLlmProviderConfigInteractor,
+    private val connectLlmProviderInteractor: ConnectLlmProviderInteractor,
     private val clearLlmProviderConfigInteractor: ClearLlmProviderConfigInteractor,
     private val listLlmModelsInteractor: ListLlmModelsInteractor,
     private val errorResolver: ErrorResolver,
 ) {
-    val form = LlmPresetFormState(scope, dispatcherProvider, listLlmModelsInteractor)
+    val form = LlmPresetFormState()
 
     private val _feedbackAction = mutableStateOf<FeedbackAction>(FeedbackAction.None)
     val feedbackAction: State<FeedbackAction> = _feedbackAction
@@ -75,13 +76,18 @@ class AiSettingsViewModel(
         if (form.select(preset)) resetConnection()
     }
 
-    /** Deletes the saved config; no preset is selected afterwards. */
+    /** Deletes the saved connection; no preset is selected afterwards. */
     fun remove() {
         form.select(null)
         resetConnection()
         scope.launch(dispatcherProvider.io) {
             clearLlmProviderConfigInteractor(Interactor.None()) { result ->
-                withContext(dispatcherProvider.main) { handleSaveResult(result) }
+                withContext(dispatcherProvider.main) {
+                    when (result) {
+                        is SuspendableResult.Success -> showSaved()
+                        is SuspendableResult.Failure -> errorResolver.setError(result.error)
+                    }
+                }
             }
         }
     }
@@ -91,33 +97,11 @@ class AiSettingsViewModel(
         _connectionStatus.value = ConnectionStatus.Idle
     }
 
-    /**
-     * Checks the form's setup against the provider and reports the status; the model list loads on its own and
-     * this never refills it. While the form's own load is pending or running, its outcome is the answer, so the
-     * same `/models` call isn't made twice.
-     */
+    /** Checks the form's connection against the provider (`GET {baseUrl}/models`) and reports the status. */
     fun testConnection() {
+        val params = form.connectionParams() ?: return
         form.clearFieldErrors()
         fetchJob?.cancel()
-        val load = form.activeLoad()
-        if (load != null) {
-            _connectionStatus.value = ConnectionStatus.Testing
-            fetchJob =
-                scope.launch(dispatcherProvider.main) {
-                    load.join()
-                    _connectionStatus.value =
-                        when (val list = form.modelList.value) {
-                            is ModelListState.Loaded -> ConnectionStatus.Connected(list.models.size)
-
-                            is ModelListState.Failed -> connectionFailure(list.error)
-
-                            // An edit replaced the load: the status no longer describes the fields.
-                            else -> ConnectionStatus.Idle
-                        }
-                }
-            return
-        }
-        val params = form.connectionParams() ?: return
         _connectionStatus.value = ConnectionStatus.Testing
         fetchJob =
             scope.launch(dispatcherProvider.io) {
@@ -133,6 +117,32 @@ class AiSettingsViewModel(
             }
     }
 
+    /** Runs the same connection check as [testConnection] and saves only when it passes. */
+    fun save() {
+        val input = form.saveParams() ?: return
+        val params = ConnectLlmProviderInteractor.Params(input.provider, input.baseUrl, input.apiKey)
+        form.clearFieldErrors()
+        fetchJob?.cancel()
+        _connectionStatus.value = ConnectionStatus.Testing
+        fetchJob =
+            scope.launch(dispatcherProvider.io) {
+                connectLlmProviderInteractor(params) { result ->
+                    withContext(dispatcherProvider.main) {
+                        when (result) {
+                            is SuspendableResult.Success -> {
+                                _connectionStatus.value = ConnectionStatus.Idle
+                                showSaved()
+                            }
+
+                            is SuspendableResult.Failure -> {
+                                _connectionStatus.value = connectionFailure(result.error)
+                            }
+                        }
+                    }
+                }
+            }
+    }
+
     /** Field errors go onto the form; anything else becomes a [ConnectionStatus.Failed] message. */
     private fun connectionFailure(error: Exception): ConnectionStatus {
         if (error is InvalidLlmProviderConfigException) {
@@ -142,32 +152,8 @@ class AiSettingsViewModel(
         return ConnectionStatus.Failed(connectionFailureMessage(error))
     }
 
-    fun save() {
-        form.clearFieldErrors()
-        val params = form.saveParams() ?: return
-        form.markSaved()
-        scope.launch(dispatcherProvider.io) {
-            saveLlmProviderConfigInteractor(params) { result ->
-                withContext(dispatcherProvider.main) { handleSaveResult(result) }
-            }
-        }
-    }
-
-    private fun handleSaveResult(result: SuspendableResult<Unit, Exception>) {
-        when (result) {
-            is SuspendableResult.Success -> {
-                _feedbackAction.value = FeedbackAction.Success(FEEDBACK_SAVED) { _feedbackAction.value = FeedbackAction.None }
-            }
-
-            is SuspendableResult.Failure -> {
-                val error = result.error
-                if (error is InvalidLlmProviderConfigException) {
-                    form.showError(error.field, error.message)
-                } else {
-                    errorResolver.setError(error)
-                }
-            }
-        }
+    private fun showSaved() {
+        _feedbackAction.value = FeedbackAction.Success(FEEDBACK_SAVED) { _feedbackAction.value = FeedbackAction.None }
     }
 
     private companion object {
