@@ -32,7 +32,7 @@ class CompleteLlmRequestInteractor(
         } catch (e: LlmCallException.InvalidRequest) {
             // The task log names where the model is missing: fall back to the connection's host.
             if (e.missingModel == null || e.providerHost != null) throw e
-            throw LlmCallException.InvalidRequest(e.message.orEmpty(), e.cause, e.missingModel, connection.baseUrl.host ?: connection.baseUrl.value)
+            throw LlmCallException.InvalidRequest(e.message.orEmpty(), e.cause ?: e, e.missingModel, connection.baseUrl.host ?: connection.baseUrl.value)
         }
     }
 
