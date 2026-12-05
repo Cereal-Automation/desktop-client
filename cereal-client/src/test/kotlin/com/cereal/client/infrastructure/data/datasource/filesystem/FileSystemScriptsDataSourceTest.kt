@@ -4,6 +4,7 @@ import com.cereal.client.application.ApplicationConfig
 import com.cereal.client.application.exception.ClientUpdateRequiredException
 import com.cereal.client.application.exception.LoadScriptException
 import com.cereal.client.domain.model.script.Release
+import com.cereal.client.domain.model.script.entryRecommendedModels
 import com.cereal.client.domain.model.user.User
 import com.cereal.client.infrastructure.data.datasource.filesystem.security.Encryption
 import fixtures.scripts.CheckoutVariantScript
@@ -73,9 +74,10 @@ class FileSystemScriptsDataSourceTest {
                 """
                 {
                     "package_name": "com.example.agent", "name": "Agent", "version_code": 1,
+                    "features": ["llm"], "recommended_models": ["gpt-5-mini"],
                     "scripts": [
                         { "id": "checkout", "name": "Checkout", "script": "fixtures.scripts.CheckoutVariantScript",
-                          "instructions": "Paste a product URL." }
+                          "instructions": "Paste a product URL.", "recommended_models": ["claude-opus-5-5"] }
                     ]
                 }
                 """,
@@ -87,6 +89,8 @@ class FileSystemScriptsDataSourceTest {
             val variant = scriptPackage.variants.getValue("checkout")
             assertEquals("Checkout", variant.name)
             assertEquals("Paste a product URL.", variant.instructions)
+            assertEquals(listOf("gpt-5-mini"), scriptPackage.manifest.recommendedModels)
+            assertEquals(listOf("claude-opus-5-5"), scriptPackage.entryRecommendedModels("checkout"))
             assertEquals(CheckoutVariantScript::class, variant.script.clazz)
             assertEquals(
                 listOf("productUrl"),

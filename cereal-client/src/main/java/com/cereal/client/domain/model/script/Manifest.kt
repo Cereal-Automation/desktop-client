@@ -10,6 +10,8 @@ data class Manifest(
     val supportUrl: String? = null,
     val sdkVersion: String? = null,
     val features: Set<ScriptFeature> = emptySet(),
+    /** Model ids the package recommends, in order: the default entry's list. Empty means no recommendation. */
+    val recommendedModels: List<String> = emptyList(),
 ) {
     init {
         if (packageName.isBlank()) throw InvalidManifestException("PackageName cannot be blank")

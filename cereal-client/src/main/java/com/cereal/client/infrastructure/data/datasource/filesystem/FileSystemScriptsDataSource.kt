@@ -189,6 +189,7 @@ class FileSystemScriptsDataSource(
                             name = variant.name,
                             instructions = variant.instructions,
                             script = MainScript(variant.scriptCls, scriptConfigurationDefinitionBuilder.createFrom(variant.configurationCls)),
+                            recommendedModels = variant.recommendedModels,
                         )
                     },
             )
