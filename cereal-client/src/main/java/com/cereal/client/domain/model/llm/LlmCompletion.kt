@@ -106,7 +106,7 @@ data class LlmTokenUsage(
  * @param pricedFree the list prices both prompt and completion at zero.
  */
 data class LlmModel(
-    val id: String,
+    val id: LlmModelId,
     val displayName: String? = null,
     val created: Instant? = null,
     val pricedFree: Boolean = false,

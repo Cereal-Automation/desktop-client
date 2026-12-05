@@ -1,6 +1,7 @@
 package com.cereal.client.domain.model.script
 
 import com.cereal.client.domain.model.exception.UnknownScriptVariantException
+import com.cereal.client.domain.model.llm.LlmModelId
 import com.cereal.client.domain.model.script.configuration.ScriptConfigurationDefinition
 import java.io.File
 import kotlin.reflect.KClass
@@ -17,6 +18,10 @@ data class ScriptPackage(
     init {
         require(variants.keys.none { it.isBlank() }) { "A variant id must not be blank." }
         require(mainScript != null || variants.isNotEmpty()) { "A package needs a main script or variants." }
+        // Here, not in ScriptVariant: the rule needs the variant's id and the package's features.
+        variants.forEach { (id, variant) ->
+            requireValidRecommendedModels(variant.recommendedModels, manifest.declares(ScriptFeature.LLM), "Script '$id'")
+        }
     }
 }
 
@@ -25,6 +30,8 @@ data class ScriptVariant(
     val name: String,
     val instructions: String?,
     val script: MainScript,
+    /** The effective recommended model ids, in order: the variant's own list or the package's it inherits. */
+    val recommendedModels: List<LlmModelId> = emptyList(),
 ) {
     init {
         require(name.isNotBlank()) { "A variant name must not be blank." }
@@ -46,6 +53,9 @@ fun ScriptPackage.entryName(variantId: String?): String = if (isDefaultEntry(var
 
 /** The instructions of the entry for [variantId]; a variant never falls back to the package's instructions. */
 fun ScriptPackage.entryInstructions(variantId: String?): String? = if (isDefaultEntry(variantId)) manifest.instructions else variant(variantId).instructions
+
+/** The recommended model ids of the entry for [variantId], in manifest order; empty means no recommendation. */
+fun ScriptPackage.entryRecommendedModels(variantId: String?): List<LlmModelId> = if (isDefaultEntry(variantId)) manifest.recommendedModels else variant(variantId).recommendedModels
 
 private fun ScriptPackage.isDefaultEntry(variantId: String?) = variantId == null && variants.isEmpty()
 

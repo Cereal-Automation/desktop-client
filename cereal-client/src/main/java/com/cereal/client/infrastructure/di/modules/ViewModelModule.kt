@@ -28,6 +28,7 @@ import com.cereal.client.presentation.proxy.provider.ProxyProviderViewModel
 import com.cereal.client.presentation.proxy.provider.SyncProxiesViewModel
 import com.cereal.client.presentation.settings.ApplicationSettingsViewModel
 import com.cereal.client.presentation.settings.ai.AiSettingsViewModel
+import com.cereal.client.presentation.settings.ai.ModelListLoader
 import com.cereal.client.presentation.tasks.TaskInspectorLayoutState
 import com.cereal.client.presentation.tasks.TasksActionHandler
 import com.cereal.client.presentation.tasks.TasksListObserver
@@ -63,9 +64,11 @@ object ViewModelModule {
                     startGoalRunInteractor = get(),
                     startAllTasksInScriptPackageInstanceInteractor = get(),
                     errorResolver = get(),
+                    listSavedConnectionModelsInteractor = get(),
+                    getPreviousRunModelsInteractor = get(),
                 )
             }
-            factory { (scope: CoroutineScope) -> HomeAiProviderViewModel(scope, get(), get(), get(), get(), get()) }
+            factory { (scope: CoroutineScope) -> HomeAiProviderViewModel(scope, get(), get(), get(), get()) }
             factory { (scope: CoroutineScope) -> AgentInstallViewModel(scope, get(), get(), get()) }
             factory { (scope: CoroutineScope) -> HomeActivityViewModel(scope, get(), get()) }
             factory { (scope: CoroutineScope, onStartNewInstance: Function1<ScriptRequest, Unit>) ->
@@ -239,6 +242,7 @@ object ViewModelModule {
                     get(),
                     get(),
                     get(),
+                    get(),
                 )
             }
             factory { (scope: CoroutineScope, scriptPackageInstance: ScriptPackageInstance) ->
@@ -268,17 +272,19 @@ object ViewModelModule {
             factory { (scope: CoroutineScope) -> AiSettingsViewModel(scope, get(), get(), get(), get(), get(), get()) }
             factory { params ->
                 ScriptConfigurationViewModel(
-                    params.get<ScriptPackage>(1),
-                    params.get<ScriptPackageInstance?>(2),
-                    params.get<String?>(3),
-                    params.get<CoroutineScope>(0),
-                    get(),
-                    get(),
-                    get(),
-                    get(),
-                    get(),
-                    get(),
-                    get(),
+                    scriptPackage = params.get<ScriptPackage>(1),
+                    initialScriptPackageInstance = params.get<ScriptPackageInstance?>(2),
+                    variantId = params.get<String?>(3),
+                    editing = params.get<Boolean>(4),
+                    scope = params.get<CoroutineScope>(0),
+                    errorResolver = get(),
+                    dispatcherProvider = get(),
+                    getScriptConfigDefinitionInteractor = get(),
+                    getScriptPackageInstancesByPackageNameInteractor = get(),
+                    readCustomDatasetFileInteractor = get(),
+                    readProxyFileInteractor = get(),
+                    readListFileInteractor = get(),
+                    modelList = params.get<ModelListLoader>(5),
                 )
             }
             factory { (scope: CoroutineScope, datasetType: DatasetType) ->

@@ -35,6 +35,7 @@ class PrefillGoalRunFormInteractor(
                 createdAt = Clock.System.now(),
                 numberOfConcurrentTasks = 1,
                 variantId = params.variantId,
+                model = params.model,
             )
         return GoalRunFormPrefill(group, instance)
     }
@@ -44,5 +45,7 @@ class PrefillGoalRunFormInteractor(
         val mainConfiguration: ScriptConfigurationValues,
         /** The agent's variant the composer is on; null only for an agent without variants. */
         val variantId: String? = null,
+        /** The composer's AI model; null when none is picked. */
+        val model: String? = null,
     )
 }

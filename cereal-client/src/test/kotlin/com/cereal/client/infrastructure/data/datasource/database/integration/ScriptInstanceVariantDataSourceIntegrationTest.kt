@@ -6,6 +6,7 @@ import com.cereal.client.domain.model.script.MainScriptInstance
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.task.ScriptPackageGroup
 import com.cereal.client.infrastructure.data.datasource.database.DatasetDataSource
+import com.cereal.client.infrastructure.data.datasource.database.ScriptPackageVariantModel
 import com.cereal.client.infrastructure.data.datasource.database.room.RoomProxyDataSource
 import com.cereal.client.infrastructure.data.datasource.database.room.RoomScriptInstanceDataSource
 import com.cereal.client.infrastructure.data.datasource.database.room.RoomScriptPackageGroupDataSource
@@ -23,13 +24,16 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 private const val PACKAGE = "com.test.variants"
 
-/** Variant persistence of the Room [RoomScriptInstanceDataSource]. */
+/** Variant and AI model persistence of the Room [RoomScriptInstanceDataSource]. */
 class ScriptInstanceVariantDataSourceIntegrationTest : RoomUserDatabaseTestBase() {
     private val scriptInstanceDataSource by lazy {
         val keyValueMapper = KeyValueRoomMapper(RoomProxyDataSource(roomDatabases), mockk<DatasetDataSource>(relaxed = true))
@@ -89,8 +93,72 @@ class ScriptInstanceVariantDataSourceIntegrationTest : RoomUserDatabaseTestBase(
             )
         }
 
+    @Test
+    fun `test model round-trips on add and update`() =
+        runTest {
+            val (_, instance) = addVariantInstance(variantId = null, model = "claude-opus-5-5")
+
+            assertEquals("claude-opus-5-5", scriptInstanceDataSource.getScriptPackageInstance(testUser, instance.id, instance.definition)!!.model)
+
+            scriptInstanceDataSource.updateScriptPackageInstance(testUser, instance.copy(model = "gpt-5"))
+
+            assertEquals("gpt-5", scriptInstanceDataSource.getScriptPackageInstance(testUser, instance.id, instance.definition)!!.model)
+        }
+
+    @Test
+    fun `test update moves updatedAt past createdAt`() =
+        runTest {
+            val (_, instance) = addVariantInstance(variantId = null, createdAt = Clock.System.now() - 1.hours)
+
+            scriptInstanceDataSource.updateScriptPackageInstance(testUser, instance.copy(model = "gpt-5"))
+
+            val updated = scriptInstanceDataSource.getScriptPackageInstance(testUser, instance.id, instance.definition)!!
+            assertTrue(updated.updatedAt > updated.createdAt)
+        }
+
+    @Test
+    fun `test instance without a model reads back null`() =
+        runTest {
+            val (_, instance) = addVariantInstance(variantId = null)
+
+            assertNull(scriptInstanceDataSource.getScriptPackageInstance(testUser, instance.id, instance.definition)!!.model)
+        }
+
+    @Test
+    fun `test model is read alone, null for a setup without one and no row for an unknown setup`() =
+        runTest {
+            val (_, withModel) = addVariantInstance(variantId = null, model = "claude-opus-5-5")
+            val (_, withoutModel) = addVariantInstance(variantId = null)
+
+            assertEquals("claude-opus-5-5", scriptInstanceDataSource.getScriptPackageModel(testUser, withModel.id)!!.model)
+            assertNull(scriptInstanceDataSource.getScriptPackageModel(testUser, withoutModel.id)!!.model)
+            assertNull(scriptInstanceDataSource.getScriptPackageModel(testUser, UUID.randomUUID().toString()))
+        }
+
+    @Test
+    fun `test latest models are each entry's most recently updated setup's, an edit counting as an update`() =
+        runTest {
+            val now = Clock.System.now()
+            val (_, edited) = addVariantInstance(variantId = null, model = "older", createdAt = now - 3.hours)
+            addVariantInstance(variantId = null, model = "newer", createdAt = now - 2.hours)
+            addVariantInstance(variantId = "checkout", model = "checkout-older", createdAt = now - 2.hours)
+            addVariantInstance(variantId = "checkout", createdAt = now - 1.hours)
+
+            scriptInstanceDataSource.updateScriptPackageInstance(testUser, edited.copy(model = "edited"))
+
+            assertEquals(
+                setOf(ScriptPackageVariantModel(null, "edited"), ScriptPackageVariantModel("checkout", null)),
+                scriptInstanceDataSource.getLatestScriptPackageModels(testUser, PACKAGE).toSet(),
+            )
+            assertTrue(scriptInstanceDataSource.getLatestScriptPackageModels(testUser, "com.test.other").isEmpty())
+        }
+
     /** Stores an instance of [variantId], or of the default entry of a package without variants when null. */
-    private suspend fun addVariantInstance(variantId: String?): Pair<ScriptPackageGroup, ScriptPackageInstance> {
+    private suspend fun addVariantInstance(
+        variantId: String?,
+        model: String? = null,
+        createdAt: Instant = Clock.System.now(),
+    ): Pair<ScriptPackageGroup, ScriptPackageInstance> {
         val group = ScriptPackageGroup(id = UUID.randomUUID().toString(), name = "Test Script Group", totalScriptPackages = 0)
         scriptInstanceDataSource.createScriptInstanceGroup(testUser, group)
         val instance =
@@ -99,7 +167,7 @@ class ScriptInstanceVariantDataSourceIntegrationTest : RoomUserDatabaseTestBase(
                 packageName = PACKAGE,
                 definition = variantId?.let { aScriptPackageWithVariant(PACKAGE, variantId = it) } ?: aScriptPackage(PACKAGE),
                 variantId = variantId,
-            )
+            ).copy(model = model, createdAt = createdAt, updatedAt = createdAt)
         val mainScriptInstance =
             MainScriptInstance(
                 id = UUID.randomUUID().toString(),

@@ -41,6 +41,7 @@ class StartGoalRunInteractor(
                     childConfigurations = emptyMap(),
                     numberOfConcurrentTasks = 1,
                     ignoreConcurrencyConflicts = true,
+                    model = params.model,
                 ),
             )
         return startAllTasksInScriptPackageInstanceInteractor.run(StartAllTasksInScriptPackageInstanceInteractor.Params(instance))
@@ -54,6 +55,8 @@ class StartGoalRunInteractor(
         val ignoreMissingNotificationChannels: Boolean = false,
         /** The agent's variant to run; null only for an agent without variants. */
         val variantId: String? = null,
+        /** The composer's AI model, saved on the task setup; null when none is picked. */
+        val model: String? = null,
     )
 }
 

@@ -1,9 +1,15 @@
 package fixtures
 
+import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.agent.AI_BROWSER_AGENT_PACKAGE
+import com.cereal.client.application.interactor.script.GetScriptConfigDefinitionInteractor
+import com.cereal.client.application.interactor.script.GetScriptPackageInstancesByPackageNameInteractor
+import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
 import com.cereal.client.domain.model.script.Release
+import com.cereal.client.domain.model.script.ScriptFeature
 import com.cereal.client.domain.model.script.ScriptPackage
+import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.script.ScriptVariant
 import com.cereal.client.domain.model.script.configuration.ConfigItemType
 import com.cereal.client.domain.model.script.configuration.ConfigValue
@@ -11,13 +17,24 @@ import com.cereal.client.domain.model.script.configuration.ScriptConfigurationDe
 import com.cereal.client.domain.model.script.configuration.ScriptConfigurationItemDefinition
 import com.cereal.client.domain.model.task.JobTask
 import com.cereal.client.domain.model.task.TaskStatus
+import com.cereal.client.domain.provider.LlmProvider
 import com.cereal.client.domain.provider.ScriptInstallProvider
+import com.cereal.client.domain.repository.LlmProviderConfigRepository
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptRepository
+import com.cereal.client.presentation.error.ErrorResolver
+import com.cereal.client.presentation.settings.ai.ModelListLoader
+import com.cereal.client.presentation.tasks.script.overview.configuration.ScriptConfigurationViewModel
 import com.cereal.sdk.ScriptConfiguration
 import com.cereal.sdk.statemodifier.ScriptConfig
 import com.cereal.sdk.statemodifier.ScriptConfigValue
 import com.cereal.sdk.statemodifier.StateModifier
 import com.cereal.sdk.statemodifier.Visibility
+import com.github.kittinunf.result.coroutines.SuspendableResult
+import io.mockk.coEvery
+import io.mockk.mockk
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlin.reflect.KClass
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -118,6 +135,54 @@ fun anAgentWithCheckoutVariant(): ScriptPackage {
                 "browser-agent" to ScriptVariant("Custom goal", instructions = null, script = agent.mainScript),
                 "product-checkout" to ScriptVariant("Product Checkout", instructions = null, script = checkout),
             ),
+    )
+}
+
+/** The agent as it ships: it declares `llm` and recommends [recommendedModels] for its default entry. */
+fun anLlmAgent(vararg recommendedModels: String): ScriptPackage {
+    val agent = anAgentPackage()
+    return agent.copy(manifest = agent.manifest.copy(features = setOf(ScriptFeature.LLM), recommendedModels = recommendedModels.toList()))
+}
+
+/** A script "com.example" that declares [features] (`llm` by default) and recommends [recommendedModels]. */
+fun anLlmScript(
+    recommendedModels: List<String>,
+    features: Set<ScriptFeature> = setOf(ScriptFeature.LLM),
+): ScriptPackage = aScriptPackage("com.example").let { it.copy(manifest = it.manifest.copy(features = features, recommendedModels = recommendedModels)) }
+
+/**
+ * The configure screen on [scriptPackage], its models listed from [llmConfigs] through [llmProvider]. The script's
+ * definition is stubbed empty: the real read reflects over an SDK configuration class.
+ */
+fun aConfigurationViewModel(
+    scriptPackage: ScriptPackage,
+    llmConfigs: LlmProviderConfigRepository,
+    llmProvider: LlmProvider,
+    dispatcher: CoroutineDispatcher,
+    initialInstance: ScriptPackageInstance? = null,
+    editing: Boolean = false,
+): ScriptConfigurationViewModel {
+    val getDefinition = mockk<GetScriptConfigDefinitionInteractor>()
+    coEvery { getDefinition(any(), any()) } coAnswers {
+        secondArg<suspend (SuspendableResult<GetScriptConfigDefinitionInteractor.Result, Exception>) -> Unit>()(
+            SuspendableResult.Success(GetScriptConfigDefinitionInteractor.Result(emptyList(), emptyMap())),
+        )
+    }
+    val scope = CoroutineScope(dispatcher)
+    val dispatcherProvider = CoroutinesDispatcherProvider(dispatcher, dispatcher, dispatcher)
+    return ScriptConfigurationViewModel(
+        scriptPackage = scriptPackage,
+        initialScriptPackageInstance = initialInstance,
+        editing = editing,
+        scope = scope,
+        errorResolver = ErrorResolver(),
+        dispatcherProvider = dispatcherProvider,
+        getScriptConfigDefinitionInteractor = getDefinition,
+        getScriptPackageInstancesByPackageNameInteractor = GetScriptPackageInstancesByPackageNameInteractor(InMemoryScriptInstanceRepository()),
+        readCustomDatasetFileInteractor = mockk(relaxed = true),
+        readProxyFileInteractor = mockk(relaxed = true),
+        readListFileInteractor = mockk(relaxed = true),
+        modelList = ModelListLoader(scope, dispatcherProvider, ListSavedConnectionModelsInteractor(llmConfigs, llmProvider)),
     )
 }
 

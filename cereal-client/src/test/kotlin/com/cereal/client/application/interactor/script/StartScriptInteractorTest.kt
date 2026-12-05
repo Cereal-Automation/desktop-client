@@ -179,6 +179,17 @@ class StartScriptInteractorTest {
         }
 
     @Test
+    fun `run should store the chosen AI model on the task setup`() =
+        runTest {
+            coEvery { taskManager.createTasks(any()) } returns emptyList()
+
+            interactorWith(subscriptions = listOf(subscription(PACKAGE, ScriptCapacity.None)))
+                .run(params().copy(model = "claude-opus-5-5"))
+
+            assertEquals("claude-opus-5-5", scriptInstanceRepository.getScriptPackageInstances().single().model)
+        }
+
+    @Test
     fun `run should fail without starting the default entry when the package doesn't contain the variant`() =
         runTest {
             val scriptPackage = fixtures.aScriptPackageWithVariant(PACKAGE, variantId = "checkout")

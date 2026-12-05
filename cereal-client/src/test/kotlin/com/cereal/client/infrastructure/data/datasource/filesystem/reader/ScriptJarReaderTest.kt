@@ -218,6 +218,88 @@ class ScriptJarReaderTest {
         }
     }
 
+    @Test
+    fun `recommended models resolve per variant - replace, inherit or opt out`() {
+        val manifestJson =
+            """
+            { "package_name": "com.example.agent", "name": "Agent", "version_code": 1, "features": ["llm"],
+              "recommended_models": ["claude-haiku-5-5", "anthropic/claude-haiku-5.5"],
+              "scripts": [
+                { "id": "deep", "name": "Deep", "script": "fixtures.scripts.CheckoutVariantScript", "recommended_models": ["claude-opus-5-5"] },
+                { "id": "plain", "name": "Plain", "script": "fixtures.scripts.CheckoutVariantScript" },
+                { "id": "manual", "name": "Manual", "script": "fixtures.scripts.CheckoutVariantScript", "recommended_models": [] }
+              ] }
+            """.trimIndent()
+
+        val reader = ScriptJarReader(createJarWithManifest(manifestJson), testEncryptionKey, Encryption())
+
+        assertEquals(listOf("claude-haiku-5-5", "anthropic/claude-haiku-5.5"), reader.manifest!!.recommendedModels)
+        assertEquals(listOf("claude-opus-5-5"), reader.variants.getValue("deep").recommendedModels)
+        assertEquals(listOf("claude-haiku-5-5", "anthropic/claude-haiku-5.5"), reader.variants.getValue("plain").recommendedModels)
+        assertEquals(emptyList<String>(), reader.variants.getValue("manual").recommendedModels)
+    }
+
+    @Test
+    fun `without a package list a variant without the key has no recommendation`() {
+        val manifestJson =
+            """
+            { "package_name": "com.example.agent", "name": "Agent", "version_code": 1, "features": ["llm"],
+              "scripts": [ { "id": "plain", "name": "Plain", "script": "fixtures.scripts.CheckoutVariantScript" } ] }
+            """.trimIndent()
+
+        val reader = ScriptJarReader(createJarWithManifest(manifestJson), testEncryptionKey, Encryption())
+
+        assertEquals(emptyList<String>(), reader.manifest!!.recommendedModels)
+        assertEquals(emptyList<String>(), reader.variants.getValue("plain").recommendedModels)
+    }
+
+    @Test
+    fun `an invalid recommended models list rejects the manifest naming the package or variant`() {
+        fun manifest(
+            features: String,
+            packageModels: String,
+            variantModels: String,
+        ) = """
+            { "package_name": "com.example.agent", "name": "Agent", "version_code": 1, "features": [$features]
+              $packageModels,
+              "scripts": [ { "id": "deep", "name": "Deep", "script": "fixtures.scripts.CheckoutVariantScript" $variantModels } ] }
+            """.trimIndent()
+
+        val llm = "\"llm\""
+        val cases =
+            listOf(
+                manifest("", """, "recommended_models": ["a"]""", "") to "com.example.agent",
+                manifest("", "", """, "recommended_models": ["a"]""") to "Script 'deep'",
+                manifest(llm, """, "recommended_models": [" "]""", "") to "com.example.agent",
+                manifest(llm, """, "recommended_models": ["a", "a"]""", "") to "com.example.agent",
+                manifest(llm, """, "recommended_models": [" a"]""", "") to "com.example.agent",
+                manifest(llm, "", """, "recommended_models": [""]""") to "Script 'deep'",
+                manifest(llm, "", """, "recommended_models": ["a", "a"]""") to "Script 'deep'",
+                manifest(llm, "", """, "recommended_models": ["a "]""") to "Script 'deep'",
+            )
+
+        cases.forEach { (manifestJson, subject) ->
+            val exception =
+                assertFailsWith<InvalidManifestException>(manifestJson) {
+                    ScriptJarReader(createJarWithManifest(manifestJson), testEncryptionKey, Encryption())
+                }
+            assertTrue(exception.message!!.contains(subject), "Expected '$subject' in '${exception.message}'")
+        }
+    }
+
+    @Test
+    fun `an empty recommended models list needs no llm feature`() {
+        val manifestJson =
+            """
+            { "package_name": "com.example.agent", "name": "Agent", "version_code": 1, "recommended_models": [],
+              "scripts": [ { "id": "deep", "name": "Deep", "script": "fixtures.scripts.CheckoutVariantScript", "recommended_models": [] } ] }
+            """.trimIndent()
+
+        val reader = ScriptJarReader(createJarWithManifest(manifestJson), testEncryptionKey, Encryption())
+
+        assertEquals(emptyList<String>(), reader.variants.getValue("deep").recommendedModels)
+    }
+
     private fun createJarWithManifest(manifestContent: String): File {
         val jarFile = tempFolder.resolve("test-script.jar").toFile()
         val byteArrayOutputStream = ByteArrayOutputStream()

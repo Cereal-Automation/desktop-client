@@ -45,6 +45,10 @@ _Avoid_: free tier (a different thing), no-cost model
 A provider's no-cost plan with limits attached (rate limits, prompts possibly used for training), e.g. Gemini's AI Studio tier or OpenRouter's `:free` variants. A property of the provider account, not of a model: shown as a note on the preset, never as a badge.
 _Avoid_: free model, free plan (when the badge is meant)
 
+**Recommended model**:
+A model a script's manifest names for that script, by the exact id a provider lists it under. Of the recommended models the user's provider offers, the first in the manifest's order is preselected, and each one earns the Recommended badge in the model picker. A recommendation, never a requirement: the user can pick any model.
+_Avoid_: default model (that's the preset's), suggested model, preferred model
+
 ## White-label
 
 **White-label build**:

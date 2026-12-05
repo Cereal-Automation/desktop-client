@@ -1,6 +1,8 @@
 package com.cereal.client.infrastructure.data.datasource.filesystem.reader
 
 import com.cereal.client.domain.model.exception.InvalidManifestException
+import com.cereal.client.domain.model.script.ScriptFeature
+import com.cereal.client.domain.model.script.requireValidRecommendedModels
 import com.cereal.client.infrastructure.data.datasource.filesystem.ManifestDefinition
 import com.cereal.client.infrastructure.data.datasource.filesystem.reader.models.ManifestJson
 import com.cereal.client.infrastructure.data.datasource.filesystem.security.Encryption
@@ -49,6 +51,7 @@ class ScriptJarReader(
                     instructions = json.instructions,
                     sdkVersion = json.sdkVersion,
                     features = json.features,
+                    recommendedModels = json.recommendedModels.also { requireValidRecommendedModels(it, json.declaresLlm, "Package '${json.packageName}'") },
                 )
             }
 
@@ -68,10 +71,13 @@ class ScriptJarReader(
                 val name = variant.name?.takeIf { it.isNotBlank() } ?: reject("Script '$id' has no name.")
                 val script = variant.scriptClass?.takeIf { it.isNotBlank() } ?: reject("Script '$id' has no script class.")
                 if (id in variants) reject("Duplicate script id '$id'.")
+                // Checked before its classes load: a bad manifest never runs script code.
+                val recommendedModels =
+                    variant.recommendedModels?.also { requireValidRecommendedModels(it, json.declaresLlm, "Script '$id'") } ?: json.recommendedModels
                 val (scriptClass, configurationClass) =
                     loadScript(script)?.let { (cls, config) -> config?.let { cls to it } }
                         ?: reject("Script '$id' class $script could not be loaded as a Script.")
-                variants[id] = LoadedVariant(name, variant.instructions, scriptClass, configurationClass)
+                variants[id] = LoadedVariant(name, variant.instructions, scriptClass, configurationClass, recommendedModels)
             }
 
             json.childScriptPackageClasses?.forEach { childScriptClassName ->
@@ -83,6 +89,9 @@ class ScriptJarReader(
             }
         }
     }
+
+    // The domain rule, applied here too so a bad list rejects the jar like any other malformed manifest.
+    private val ManifestJson.declaresLlm get() = ScriptFeature.LLM.manifestValue in features
 
     private fun readManifest(): ManifestJson? =
         try {
@@ -144,6 +153,8 @@ class ScriptJarReader(
         val instructions: String?,
         val scriptCls: KClass<Script<*>>,
         val configurationCls: KClass<ScriptConfiguration>,
+        /** Effective: the variant's own list, or the package's when the variant has none. */
+        val recommendedModels: List<String>,
     )
 
     companion object {

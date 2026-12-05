@@ -18,6 +18,7 @@ data class ManifestDefinition(
     val instructions: String? = null,
     val sdkVersion: String? = null,
     val features: List<String> = emptyList(),
+    val recommendedModels: List<String> = emptyList(),
 )
 
 data class ScriptPackageDefinition(
@@ -40,6 +41,7 @@ fun ScriptPackageDefinition.toScriptPackage(supportUrl: String?) =
                 sdkVersion = manifest.sdkVersion,
                 supportUrl = supportUrl,
                 features = manifest.toScriptFeatures(),
+                recommendedModels = manifest.recommendedModels,
             ),
         mainScript = mainScript,
         childScripts = childScripts,

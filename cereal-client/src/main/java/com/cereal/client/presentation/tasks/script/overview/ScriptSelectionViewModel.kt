@@ -12,6 +12,7 @@ import com.cereal.client.application.interactor.script.NumberOfConcurrentTasksCo
 import com.cereal.client.application.interactor.script.StartScriptInteractor
 import com.cereal.client.application.interactor.script.SyncScriptsOnScriptSelectionInteractor
 import com.cereal.client.application.interactor.settings.ai.HasLlmProviderConfigInteractor
+import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
 import com.cereal.client.application.interactor.task.UpdateScriptPackageInstanceInteractor
 import com.cereal.client.domain.model.script.ScriptCapacity
 import com.cereal.client.domain.model.script.ScriptConfigurationValues
@@ -25,6 +26,7 @@ import com.cereal.client.domain.model.task.ScriptPackageGroup
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
 import com.cereal.client.presentation.model.LoadState
+import com.cereal.client.presentation.settings.ai.ModelListLoader
 import com.cereal.client.presentation.tasks.script.overview.configuration.ScriptConfigurationViewModel
 import com.cereal.client.presentation.util.InteractorRunner
 import com.cereal.client.presentation.util.exhaustive
@@ -58,8 +60,12 @@ class ScriptSelectionViewModel(
     private val hasNotificationChannelsConfiguredInteractor: HasNotificationChannelsConfiguredInteractor,
     private val hasLlmProviderConfigInteractor: HasLlmProviderConfigInteractor,
     private val errorResolver: ErrorResolver,
+    listSavedConnectionModelsInteractor: ListSavedConnectionModelsInteractor,
 ) {
     private val interactorRunner = InteractorRunner(scope, dispatcherProvider, errorResolver)
+
+    // One model list for every package and entry browsed here.
+    private val modelList = ModelListLoader(scope, dispatcherProvider, listSavedConnectionModelsInteractor)
 
     private val scriptsListViewModel =
         GroupedListViewModel<ScriptPackage>(onSelectedItemChange = {
@@ -222,7 +228,7 @@ class ScriptSelectionViewModel(
                     }
                 KoinJavaComponent.get(
                     ScriptConfigurationViewModel::class.java,
-                    parameters = { parametersOf(scope, selectedScript, initialInstance, option.variantId) },
+                    parameters = { parametersOf(scope, selectedScript, initialInstance, option.variantId, editing, modelList) },
                 )
             }
         scriptConfigurationViewModel = configViewModel
@@ -319,6 +325,7 @@ class ScriptSelectionViewModel(
         scriptLaunchLoadState.value = LoadState.Loading()
         val (mainConfiguration, childConfigurations) = configuredValues() ?: throw RuntimeException("No scriptConfigurationViewModel")
         val notificationOverrides = scriptConfigurationViewModel?.notificationOverridesForm?.toOverrides()
+        val model = scriptConfigurationViewModel?.model()
         val onResult: suspend (SuspendableResult<ScriptPackageInstance, Exception>) -> Unit = { result ->
             withContext(dispatcherProvider.main) {
                 when (result) {
@@ -349,6 +356,7 @@ class ScriptSelectionViewModel(
                             mainConfiguration = mainConfiguration,
                             childConfigurations = childConfigurations,
                             notificationOverrides = notificationOverrides,
+                            model = model,
                         ),
                         ignoreConcurrencyConflicts,
                     ),
@@ -367,6 +375,7 @@ class ScriptSelectionViewModel(
                             scriptConfigurationViewModel?.initialScriptPackageInstance?.numberOfConcurrentTasks ?: 1,
                         ignoreConcurrencyConflicts = ignoreConcurrencyConflicts,
                         notificationOverrides = notificationOverrides,
+                        model = model,
                     ),
                     onResult,
                 )

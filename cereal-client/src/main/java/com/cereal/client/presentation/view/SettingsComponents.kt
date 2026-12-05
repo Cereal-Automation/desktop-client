@@ -403,13 +403,15 @@ fun SettingsTextInput(
     placeholder: String = "",
     enabled: Boolean = true,
     isPassword: Boolean = false,
+    /** The message under the field; the state's own validation error unless the caller words it. */
+    error: String? = state.error,
 ) {
-    FormField(textError = state.error) {
+    FormField(textError = error) {
         CerealTextField(
             value = state.text,
             onValueChange = { state.onValueChange(it) },
             placeholder = placeholder.ifEmpty { null },
-            isError = state.showErrors(),
+            isError = error != null,
             enabled = enabled,
             visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
             // Validators run on focus change (see TextFieldState); without this they never fire.

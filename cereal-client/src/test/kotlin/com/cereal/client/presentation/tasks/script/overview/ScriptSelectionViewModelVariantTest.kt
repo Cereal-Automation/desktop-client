@@ -9,12 +9,17 @@ import com.cereal.client.application.interactor.script.GetScriptsInteractor
 import com.cereal.client.application.interactor.script.GetSdkVersionInteractor
 import com.cereal.client.application.interactor.script.StartScriptInteractor
 import com.cereal.client.application.interactor.settings.ai.HasLlmProviderConfigInteractor
+import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
 import com.cereal.client.application.script.ScriptInstanceFactory
 import com.cereal.client.application.script.ScriptLicenseChecker
 import com.cereal.client.application.script.TaskSetupLimits
 import com.cereal.client.domain.model.ScopeLinker
+import com.cereal.client.domain.model.llm.LlmConnection
+import com.cereal.client.domain.model.llm.LlmModel
+import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.domain.model.script.ScriptCapacity
 import com.cereal.client.domain.model.script.ScriptEntitlement
+import com.cereal.client.domain.model.script.ScriptFeature
 import com.cereal.client.domain.model.script.ScriptInstance
 import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.ScriptPackageInstance
@@ -30,8 +35,10 @@ import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryProxyRe
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptInstanceRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptRepository
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryAuthProvider
+import com.cereal.client.infrastructure.provider.inmemory.InMemoryLlmProvider
 import com.cereal.client.presentation.error.ErrorAction
 import com.cereal.client.presentation.error.ErrorResolver
+import com.cereal.client.presentation.settings.ai.ModelListLoader
 import com.cereal.client.presentation.tasks.script.overview.configuration.ScriptConfigurationViewModel
 import com.cereal.client.presentation.view.fields.state.StringTextFieldState
 import com.cereal.client.presentation.view.group.GroupedListViewModel
@@ -77,7 +84,13 @@ class ScriptSelectionViewModelVariantTest {
         aScriptPackageWithVariant(AGENT, variantId = "checkout", variantName = "Checkout")
             .let { it.copy(variants = it.variants + aScriptPackageWithVariant(AGENT, variantId = "monitor", variantName = "Monitor").variants) }
             .named("Agent")
-    private val plain = aScriptPackage(PLAIN).named("Plain")
+    private val plain =
+        aScriptPackage(PLAIN).named("Plain").let {
+            it.copy(manifest = it.manifest.copy(features = setOf(ScriptFeature.LLM), recommendedModels = listOf("plain-model")))
+        }
+    private val llmConfigRepository =
+        InMemoryLlmProviderConfigRepository(LlmConnection.of(LlmProviderType.OPENAI_COMPATIBLE, "https://openrouter.ai/api/v1", "key"))
+    private val llmProvider = InMemoryLlmProvider(models = listOf(LlmModel("plain-model"), LlmModel("other-model")))
 
     private val noOpScopeLinker =
         object : ScopeLinker {
@@ -108,6 +121,7 @@ class ScriptSelectionViewModelVariantTest {
                             readCustomDatasetFileInteractor = mockk(relaxed = true),
                             readProxyFileInteractor = mockk(relaxed = true),
                             readListFileInteractor = mockk(relaxed = true),
+                            modelList = params.get<ModelListLoader>(5),
                         )
                     }
                 },
@@ -144,8 +158,9 @@ class ScriptSelectionViewModelVariantTest {
             ),
         updateScriptPackageInstanceInteractor = mockk(relaxed = true),
         hasNotificationChannelsConfiguredInteractor = HasNotificationChannelsConfiguredInteractor(InMemoryNotificationSettingsRepository()),
-        hasLlmProviderConfigInteractor = HasLlmProviderConfigInteractor(InMemoryLlmProviderConfigRepository()),
+        hasLlmProviderConfigInteractor = HasLlmProviderConfigInteractor(llmConfigRepository),
         errorResolver = ErrorResolver(),
+        listSavedConnectionModelsInteractor = ListSavedConnectionModelsInteractor(llmConfigRepository, llmProvider),
     ).also { dispatcher.scheduler.advanceUntilIdle() }
 
     @Suppress("UNCHECKED_CAST")
@@ -323,6 +338,27 @@ class ScriptSelectionViewModelVariantTest {
             assertEquals(AGENT, instance.definition.manifest.packageName)
             assertEquals("checkout", instance.variantId)
         }
+
+    @Test
+    fun `starting an llm script saves the picked model on the task setup`() =
+        runTest {
+            val viewModel = createViewModel()
+            viewModel.selectRow("Plain")
+
+            viewModel.start()
+
+            assertEquals(ErrorAction.None, viewModel.errorAction.value)
+            assertEquals("plain-model", scriptInstanceRepository.getScriptPackageInstances().single().model)
+        }
+
+    @Test
+    fun `starting an llm script is blocked while the picked model isn't offered`() {
+        llmProvider.models = listOf(LlmModel("other-model"))
+        val viewModel = createViewModel()
+        viewModel.selectRow("Plain")
+
+        assertFalse(viewModel.validate())
+    }
 
     @Test
     fun `duplicating a variant instance preselects and locks its variant and creates a new instance with the same variant`() =

@@ -64,6 +64,7 @@ class StartScriptInteractor(
                 params.numberOfConcurrentTasks,
                 params.notificationOverrides,
                 params.variantId,
+                params.model,
             )
 
         val scriptInstance =
@@ -95,6 +96,8 @@ class StartScriptInteractor(
         val notificationOverrides: ScriptNotificationOverrides? = null,
         /** The [ScriptPackage.variants] id to start; null starts the default entry. */
         val variantId: String? = null,
+        /** The AI model id the task setup's LLM calls use; null when none was picked. */
+        val model: String? = null,
     )
 }
 

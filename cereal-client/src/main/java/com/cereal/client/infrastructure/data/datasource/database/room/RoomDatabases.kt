@@ -98,7 +98,7 @@ abstract class ApplicationRoomDatabase : RoomDatabase() {
         ArtifactEntity::class,
         RunTraceEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = true,
 )
 @TypeConverters(

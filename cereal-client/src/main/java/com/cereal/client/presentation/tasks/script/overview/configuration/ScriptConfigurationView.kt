@@ -39,6 +39,8 @@ import com.cereal.client.domain.model.script.configuration.ConfigurationItem
 import com.cereal.client.domain.model.script.configuration.ScriptConfigurationItemDefinition
 import com.cereal.client.domain.model.script.configuration.getScriptIdentifierValue
 import com.cereal.client.presentation.error.errorView
+import com.cereal.client.presentation.settings.ai.ModelFieldState
+import com.cereal.client.presentation.settings.ai.ModelPicker
 import com.cereal.client.presentation.tasks.dialog.ImportFromFileDialog
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CaptionText
@@ -76,6 +78,8 @@ import com.cereal_automation.cereal_client.generated.resources.remove_entry
 import com.cereal_automation.cereal_client.generated.resources.row_number
 import com.cereal_automation.cereal_client.generated.resources.rows_replace_confirmation_message
 import com.cereal_automation.cereal_client.generated.resources.rows_replace_confirmation_title
+import com.cereal_automation.cereal_client.generated.resources.script_model
+import com.cereal_automation.cereal_client.generated.resources.script_model_desc
 import com.cereal_automation.cereal_client.generated.resources.section_error_count
 import com.cereal_automation.cereal_client.generated.resources.select_script
 import com.cereal_automation.cereal_client.generated.resources.show_section_settings
@@ -121,6 +125,8 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
                 text = instructions,
             )
         }
+
+        viewModel.modelField?.let { ModelConfigField(it) }
 
         // Copy from existing script instance dropdown
         val existingInstances = viewModel.existingInstances.value
@@ -229,6 +235,13 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
         )
     }
 }
+
+/** The task setup's AI model, as a required configuration field; on the configure screen and the Home composer. */
+@Composable
+internal fun ModelConfigField(field: ModelFieldState) =
+    ConfigField(stringResource(Res.string.script_model), stringResource(Res.string.script_model_desc), isRequired = true) {
+        ModelPicker(field)
+    }
 
 /** A configuration field stacked as label, control, then hint — the label names the control, so it carries none itself. */
 @Composable
