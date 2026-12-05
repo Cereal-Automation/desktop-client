@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.Interactor
 import com.cereal.client.application.agent.isAiBrowserAgent
+import com.cereal.client.application.interactor.agent.GetPreviousRunModelsInteractor
 import com.cereal.client.application.interactor.agent.GoalRunFormPrefill
 import com.cereal.client.application.interactor.agent.NoNotificationChannelsException
 import com.cereal.client.application.interactor.agent.PrefillGoalRunFormInteractor
@@ -12,7 +13,9 @@ import com.cereal.client.application.interactor.agent.StartGoalRunInteractor
 import com.cereal.client.application.interactor.script.GetScriptConfigDefinitionInteractor
 import com.cereal.client.application.interactor.script.GetScriptsInteractor
 import com.cereal.client.application.interactor.script.GetSdkVersionInteractor
+import com.cereal.client.application.interactor.settings.ai.ListSavedConnectionModelsInteractor
 import com.cereal.client.application.interactor.task.StartAllTasksInScriptPackageInstanceInteractor
+import com.cereal.client.domain.model.llm.LlmModelId
 import com.cereal.client.domain.model.script.ScriptConfigurationValues
 import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.ScriptPackageInstance
@@ -25,6 +28,8 @@ import com.cereal.client.domain.model.script.entryName
 import com.cereal.client.domain.model.script.isClientUpdateRequired
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
+import com.cereal.client.presentation.settings.ai.ModelFieldState
+import com.cereal.client.presentation.settings.ai.ModelListLoader
 import com.cereal.client.presentation.tasks.script.overview.ScriptEntryOption
 import com.cereal.client.presentation.tasks.script.overview.configuration.RawScriptConfigValues
 import com.cereal.client.presentation.tasks.script.overview.configuration.model.ConfigurationItemsFormSection
@@ -125,6 +130,8 @@ class HomeViewModel(
     private val startGoalRunInteractor: StartGoalRunInteractor,
     private val startAllTasksInScriptPackageInstanceInteractor: StartAllTasksInScriptPackageInstanceInteractor,
     private val errorResolver: ErrorResolver,
+    listSavedConnectionModelsInteractor: ListSavedConnectionModelsInteractor,
+    private val getPreviousRunModelsInteractor: GetPreviousRunModelsInteractor,
 ) {
     private val _slot = mutableStateOf<HomeComposerSlot>(HomeComposerSlot.Loading)
     val slot: State<HomeComposerSlot> = _slot
@@ -139,6 +146,20 @@ class HomeViewModel(
 
     // One form per entry, so switching back keeps what was typed there; rebuilt when the agent updates.
     private val forms = mutableMapOf<String?, ConfigurationItemsFormSection>()
+
+    /** The selected entry's AI model field; null for an agent that doesn't declare `llm`. Kept across runs. */
+    private val _modelField = mutableStateOf<ModelFieldState?>(null)
+    val modelField: State<ModelFieldState?> = _modelField
+
+    // One per entry, like [forms]: each entry recommends its own models. All share one model list.
+    private val modelFields = mutableMapOf<String?, ModelFieldState>()
+    private val modelList = ModelListLoader(scope, dispatcherProvider, listSavedConnectionModelsInteractor)
+
+    // Each entry's previous run's model: a new field starts on it, as on Edit.
+    private var previousModels = emptyMap<String?, LlmModelId>()
+
+    /** The agent version [entryOptions], [forms] and [modelFields] were built for; null before the first. */
+    private var entriesVersionCode: Long? = null
 
     val dialog = mutableStateOf<HomeDialog?>(null)
     val isStarting = mutableStateOf(false)
@@ -162,22 +183,52 @@ class HomeViewModel(
             getSdkVersionInteractor(Interactor.None()) { result -> sdkVersion = (result as? SuspendableResult.Success)?.value }
             val clientSdk = sdkVersion ?: return@launch
             getScriptsInteractor(Interactor.None()).collectLatest { result ->
-                withContext(dispatcherProvider.main) {
-                    if (result is SuspendableResult.Success) {
-                        val installed = result.value.firstOrNull { it.isAiBrowserAgent }
-                        val updated = installed != null && installed.manifest.versionCode != agent?.manifest?.versionCode
-                        agent = installed
-                        if (updated) onAgentUpdated(installed)
-                        this@HomeViewModel.clientSdk = clientSdk
-                        updateSlot()
-                    }
-                }
+                if (result !is SuspendableResult.Success) return@collectLatest
+                val installed = result.value.firstOrNull { it.isAiBrowserAgent }
+                val rebuild = withContext(dispatcherProvider.main) { onScriptsLoaded(installed, clientSdk) }
+                if (installed == null || !rebuild) return@collectLatest
+                // Read here, off the main thread: a newer emission cancels a read that's gone stale.
+                val previousModels = previousRunModels(installed)
+                withContext(dispatcherProvider.main) { onAgentUpdated(installed, previousModels) }
             }
         }
     }
 
+    /**
+     * Shows [installed] in the slot; true when it's new or updated, so its entries need rebuilding. Its old forms are
+     * dropped now: until [onAgentUpdated] the composer is detached and Start has nothing to use.
+     */
+    private fun onScriptsLoaded(
+        installed: ScriptPackage?,
+        clientSdk: SemVer,
+    ): Boolean {
+        val rebuild = installed != null && installed.manifest.versionCode != entriesVersionCode
+        agent = installed
+        if (rebuild) {
+            forms.clear()
+            modelFields.clear()
+            modelList.detachAll()
+            _composerForm.value = null
+            _modelField.value = null
+        }
+        this.clientSdk = clientSdk
+        updateSlot()
+        return rebuild
+    }
+
+    /** Each entry's previous run's model; unreadable previous runs only cost the preselection. */
+    private suspend fun previousRunModels(agent: ScriptPackage): Map<String?, LlmModelId> {
+        var models = emptyMap<String?, LlmModelId>()
+        getPreviousRunModelsInteractor(GetPreviousRunModelsInteractor.Params(agent)) { result ->
+            (result as? SuspendableResult.Success)?.let { models = it.value }
+        }
+        return models
+    }
+
     /** Fed from Home's AI provider state: whether a provider is configured now. */
     fun onAiProviderChanged(configured: Boolean) {
+        // A connection set up or changed since the fields loaded: list its models.
+        if (configured && hasAiProvider != null) modelList.reload()
         hasAiProvider = configured
         updateSlot()
     }
@@ -188,10 +239,17 @@ class HomeViewModel(
         _slot.value = homeComposerSlot(agent, sdk, hasAiProvider)
     }
 
-    /** A newly installed or updated agent: rebuild its entries and forms, staying on the picked entry while it exists. */
-    private fun onAgentUpdated(agent: ScriptPackage) {
+    /**
+     * A newly installed or updated agent: rebuild its entries and forms, staying on the picked entry while it exists.
+     * The model fields start on [previousModels].
+     */
+    private fun onAgentUpdated(
+        agent: ScriptPackage,
+        previousModels: Map<String?, LlmModelId>,
+    ) {
         val options = agent.entryIds.map { ScriptEntryOption(it, agent.entryName(it)) }
-        forms.clear()
+        this.previousModels = previousModels
+        entriesVersionCode = agent.manifest.versionCode
         entryOptions.value = options
         selectEntry(options.firstOrNull { it.variantId == selectedEntry.value?.variantId } ?: options.first())
     }
@@ -201,6 +259,14 @@ class HomeViewModel(
         val agent = agent ?: return
         selectedEntry.value = option
         _composerForm.value = forms[option.variantId]
+        _modelField.value =
+            modelFields[option.variantId] ?: ModelFieldState
+                .forEntry(
+                    agent,
+                    option.variantId,
+                    savedModel = previousModels[option.variantId],
+                    modelList = modelList,
+                )?.also { modelFields[option.variantId] = it }
         if (_composerForm.value == null) loadComposerForm(agent, option.variantId)
     }
 
@@ -249,8 +315,9 @@ class HomeViewModel(
         if (agent == null || form == null || !canStart()) return
         val required = requiredFields()
         val rendered = required.filter { (item, _) -> item.definition.isRenderableOnHome }
-        // Validate every shown field (no short-circuit), so each one shows its own error.
-        if (!rendered.map { (_, state) -> state.validate() }.all { it }) return
+        // Validate every shown field and the model (no short-circuit), so each one shows its own error.
+        val modelValid = _modelField.value?.validate() ?: true
+        if (!(rendered.map { (_, state) -> state.validate() } + modelValid).all { it }) return
         // A required field Home can't render, or an invalid one it doesn't show: the generic form shows every
         // field, so let the user fix it there.
         val values = form.getScriptConfigurationValues()
@@ -301,7 +368,7 @@ class HomeViewModel(
     ) {
         val configuration = configuration() ?: return
         scope.launch(dispatcherProvider.io) {
-            prefillGoalRunFormInteractor(PrefillGoalRunFormInteractor.Params(agent, configuration, selectedEntry.value?.variantId)) { result ->
+            prefillGoalRunFormInteractor(PrefillGoalRunFormInteractor.Params(agent, configuration, selectedEntry.value?.variantId, model())) { result ->
                 withContext(dispatcherProvider.main) {
                     result.handleFailureOrElse(errorResolver) { prefill ->
                         dialog.value = HomeDialog.MoreOptions(prefill, startOnCreate)
@@ -319,7 +386,7 @@ class HomeViewModel(
         isStarting.value = true
         scope.launch(dispatcherProvider.io) {
             startGoalRunInteractor(
-                StartGoalRunInteractor.Params(agent, configuration, ignoreMissingNotificationChannels, selectedEntry.value?.variantId),
+                StartGoalRunInteractor.Params(agent, configuration, ignoreMissingNotificationChannels, selectedEntry.value?.variantId, model()),
             ) { result ->
                 withContext(dispatcherProvider.main) {
                     isStarting.value = false
@@ -335,4 +402,6 @@ class HomeViewModel(
 
     /** Every value of the form: what the composer shows plus the defaults it keeps. */
     private fun configuration(): ScriptConfigurationValues? = _composerForm.value?.getScriptConfigurationValues()
+
+    private fun model(): String? = _modelField.value?.model()
 }

@@ -67,7 +67,11 @@ object TaskScopeModule {
                     val task = getSource<Task>() ?: throw RuntimeException("Task is required")
                     ArtifactComponentImpl(get(), get(), task.id)
                 }
-                scoped<LlmComponent> { LlmComponentImpl(CompleteLlmRequestInteractor(get(), get()), get()) }
+                scoped<LlmComponent> {
+                    val task = getSource<Task>() ?: throw RuntimeException("Task is required")
+                    // The id, not the instance: the scope outlives an Edit, so the model is read fresh per call.
+                    LlmComponentImpl(CompleteLlmRequestInteractor(get(), get(), get()), get(), task.scriptInstance.getScriptPackageInstance().id)
+                }
             }
         }
 }

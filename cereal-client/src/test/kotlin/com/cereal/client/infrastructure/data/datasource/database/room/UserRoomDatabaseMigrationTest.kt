@@ -417,6 +417,27 @@ class UserRoomDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun `testMigration15To16 adds a nullable model and existing task setups have none`() {
+        val driver = BundledSQLiteDriver()
+        val connection = driver.open(":memory:")
+
+        try {
+            connection.execSQL("CREATE TABLE script_package (id TEXT NOT NULL PRIMARY KEY, package_name TEXT NOT NULL)")
+            connection.execSQL("INSERT INTO script_package (id, package_name) VALUES ('p1', 'com.example')")
+
+            DatabaseConnector.MIGRATION_15_16.migrate(connection)
+
+            connection.prepare("SELECT package_name, model FROM script_package WHERE id = 'p1'").use { stmt ->
+                assertTrue(stmt.step(), "Existing row should still be present after migration")
+                assertEquals("com.example", stmt.getText(0))
+                assertTrue(stmt.isNull(1), "model should be null for pre-migration rows")
+            }
+        } finally {
+            connection.close()
+        }
+    }
+
     /**
      * The version-12 shape of the three tables holding typed values, each seeded with one row per type
      * the migration touches plus a plain string row that must survive.

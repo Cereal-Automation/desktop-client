@@ -53,6 +53,7 @@ import com.cereal.client.presentation.tasks.script.overview.ScriptSelectionDialo
 import com.cereal.client.presentation.tasks.script.overview.configuration.ConfigField
 import com.cereal.client.presentation.tasks.script.overview.configuration.FormFieldContent
 import com.cereal.client.presentation.tasks.script.overview.configuration.ListField
+import com.cereal.client.presentation.tasks.script.overview.configuration.ModelConfigField
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonType
@@ -154,7 +155,7 @@ fun HomeScreen(
                     Intro(
                         ready = slot == HomeComposerSlot.Composer,
                         provider = provider?.takeUnless { connectedHere },
-                        onChangeModel = onNavigateToAiSettings,
+                        onChangeProvider = onNavigateToAiSettings,
                     )
                 }
                 when (slot) {
@@ -186,12 +187,12 @@ fun HomeScreen(
     }
 }
 
-/** The pitch, or with a [provider] the connected model in its place so the composer leads. */
+/** The pitch, or with a [provider] the connected provider in its place so the composer leads. */
 @Composable
 private fun Intro(
     ready: Boolean,
     provider: AiProviderUiModel?,
-    onChangeModel: () -> Unit,
+    onChangeProvider: () -> Unit,
 ) {
     Column(
         modifier = Modifier.padding(bottom = 6.dp),
@@ -203,7 +204,7 @@ private fun Intro(
             color = MaterialTheme.colorScheme.onBackground,
         )
         if (provider != null) {
-            ModelLine(provider, onChangeModel)
+            ProviderLine(provider, onChangeProvider)
         } else {
             CerealText(
                 text = stringResource(Res.string.home_pitch),
@@ -347,7 +348,7 @@ private fun ConnectStep(viewModel: HomeAiProviderViewModel) {
     }
 }
 
-/** Step 1 done, right after connecting: the provider and model, with Change opening Settings → AI. */
+/** Step 1 done, right after connecting: the provider, with Change opening Settings → AI. */
 @Composable
 private fun ConnectedStep(
     provider: AiProviderUiModel,
@@ -358,19 +359,12 @@ private fun ConnectedStep(
         badge = StepBadge.Done,
         title = stringResource(Res.string.home_ai_connected),
         subtitle = {
-            Row(
+            CerealText(
+                stringResource(provider.preset.label()),
                 modifier = Modifier.padding(top = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                CerealText(
-                    stringResource(provider.preset.label()),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Box(Modifier.size(3.dp).clip(CircleShape).background(CerealTheme.colorScheme.contentTertiary))
-                CerealText(provider.model, style = MaterialTheme.typography.bodyMedium, color = CerealTheme.colorScheme.contentSecondary)
-            }
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         },
         trailing = {
             CerealButton(onClick = onNavigateToAiSettings, text = stringResource(Res.string.home_ai_change), type = CerealButtonType.Surface)
@@ -378,11 +372,11 @@ private fun ConnectedStep(
     )
 }
 
-/** The connected provider and model, with Change opening Settings → AI. */
+/** The connected provider, with Change opening Settings → AI. */
 @Composable
-private fun ModelLine(
+private fun ProviderLine(
     provider: AiProviderUiModel,
-    onChangeModel: () -> Unit,
+    onChangeProvider: () -> Unit,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -393,9 +387,7 @@ private fun ModelLine(
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Box(Modifier.size(3.dp).clip(CircleShape).background(CerealTheme.colorScheme.contentTertiary))
-        CerealText(provider.model, style = MaterialTheme.typography.bodyMedium, color = CerealTheme.colorScheme.contentSecondary)
-        CerealButton(onClick = onChangeModel, text = stringResource(Res.string.home_ai_change), type = CerealButtonType.Surface)
+        CerealButton(onClick = onChangeProvider, text = stringResource(Res.string.home_ai_change), type = CerealButtonType.Surface)
     }
 }
 
@@ -445,6 +437,8 @@ private fun GoalStep(
                 // The picked script's own fields sit below a rule, as one form.
                 HorizontalDivider(thickness = 1.dp, color = CerealTheme.colorScheme.divider)
             }
+            // The AI model is the form's first field, as on the configure screen.
+            viewModel.modelField.value?.let { ModelConfigField(it) }
             Column(
                 modifier = Modifier.testTag(HomeTestTags.FIELDS),
                 verticalArrangement = Arrangement.spacedBy(18.dp),

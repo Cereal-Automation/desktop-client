@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.settings.ai.AI_API_KEY_TAG
 import com.cereal.client.presentation.settings.ai.AI_BASE_URL_TAG
 import com.cereal.client.presentation.settings.ai.LlmPreset
-import com.cereal.client.presentation.settings.ai.ModelPicker
 import com.cereal.client.presentation.settings.ai.label
 import com.cereal.client.presentation.settings.ai.spendLimitsHelp
 import com.cereal.client.presentation.theme.CerealTheme
@@ -48,7 +47,6 @@ import com.cereal_automation.cereal_client.generated.resources.ai_api_key
 import com.cereal_automation.cereal_client.generated.resources.ai_api_key_desc_optional
 import com.cereal_automation.cereal_client.generated.resources.ai_base_url
 import com.cereal_automation.cereal_client.generated.resources.ai_get_key
-import com.cereal_automation.cereal_client.generated.resources.ai_model
 import com.cereal_automation.cereal_client.generated.resources.ai_server
 import com.cereal_automation.cereal_client.generated.resources.ai_server_desc
 import com.cereal_automation.cereal_client.generated.resources.home_ai_checking
@@ -102,9 +100,6 @@ internal fun HomeConnectForm(viewModel: HomeAiProviderViewModel) {
                         modifier = Modifier.fillMaxWidth().testTag(AI_API_KEY_TAG),
                     )
                 }
-            }
-            StepField(stringResource(Res.string.ai_model)) {
-                ModelPicker(form)
             }
             preset.spendLimitsHelp()?.let { SpendNote(stringResource(it)) }
         }

@@ -4,7 +4,6 @@ import com.cereal.client.domain.model.llm.LlmCompletion
 import com.cereal.client.domain.model.llm.LlmCompletionRequest
 import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmModel
-import com.cereal.client.domain.model.llm.LlmProviderConfig
 
 /**
  * Network seam for one LLM API format. Implementations ([AnthropicLlmDataSource],
@@ -15,9 +14,10 @@ interface LlmDataSource {
     /** `GET {baseUrl}/models`. */
     suspend fun listModels(connection: LlmConnection): List<LlmModel>
 
-    /** Exactly one model call with [config]'s model; no output validation. */
+    /** Exactly one call to [model] over [connection]; no output validation. */
     suspend fun complete(
-        config: LlmProviderConfig,
+        connection: LlmConnection,
+        model: String,
         request: LlmCompletionRequest,
     ): LlmCompletion
 }

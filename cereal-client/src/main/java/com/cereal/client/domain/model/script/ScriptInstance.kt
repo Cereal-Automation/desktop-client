@@ -1,5 +1,6 @@
 package com.cereal.client.domain.model.script
 
+import com.cereal.client.domain.model.llm.LlmModelId
 import com.cereal.client.domain.model.notification.ScriptNotificationOverrides
 import com.cereal.client.domain.model.script.configuration.ConfigValue
 import com.cereal.client.domain.model.script.configuration.getScriptIdentifierValue
@@ -30,6 +31,10 @@ data class ScriptPackageInstance
         val notificationOverrides: ScriptNotificationOverrides? = null,
         /** The [ScriptPackage.variants] id this instance runs; null runs the default entry. Fixed once created. */
         val variantId: String? = null,
+        /** The AI model id every LLM call of this task setup uses; null when none was picked. */
+        val model: LlmModelId? = null,
+        /** When the setup was last saved (created, or changed through Edit). */
+        val updatedAt: Instant = createdAt,
     ) {
         /** The script this instance starts, configures and displays. Package-level concerns read [definition]. */
         val entryScript: MainScript get() = definition.entry(variantId)

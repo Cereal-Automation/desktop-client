@@ -4,7 +4,7 @@ import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.agent.AI_BROWSER_AGENT_PACKAGE
 import com.cereal.client.application.agent.GoalRunReporter
 import com.cereal.client.application.exception.CrashReporter
-import com.cereal.client.domain.model.llm.LlmProviderConfig
+import com.cereal.client.domain.model.llm.LlmConnection
 import com.cereal.client.domain.model.llm.LlmProviderType
 import com.cereal.client.domain.model.script.MainScript
 import com.cereal.client.domain.model.script.MainScriptInstance
@@ -62,7 +62,7 @@ class TaskManagerGoalRunReportTest {
     private val tasksRepository = InMemoryTasksRepository()
     private val reports = InMemoryGoalRunReportProvider()
     private val sharing = InMemoryDiagnosticsSharingRepository(installId = "install-1")
-    private val llm = InMemoryLlmProviderConfigRepository(LlmProviderConfig.of(LlmProviderType.ANTHROPIC, LlmProviderType.ANTHROPIC.defaultBaseUrl, "sk-test", "claude-test"))
+    private val llm = InMemoryLlmProviderConfigRepository(LlmConnection.of(LlmProviderType.ANTHROPIC, LlmProviderType.ANTHROPIC.defaultBaseUrl, "sk-test"))
 
     @BeforeEach
     fun setUp() {
@@ -110,7 +110,7 @@ class TaskManagerGoalRunReportTest {
             assertEquals(7L, start.agentVersion)
             assertEquals("2.0.0-test", start.clientVersion)
             assertEquals("ANTHROPIC", start.llmProvider)
-            assertEquals("claude-test", start.llmModel)
+            assertEquals("claude-task-model", start.llmModel)
             val finish = reports.finishes.single()
             assertEquals(start.runId, finish.runId)
             assertEquals(GoalRunOutcome.Succeeded, finish.outcome)
@@ -264,6 +264,7 @@ class TaskManagerGoalRunReportTest {
                 definition = scriptPackage,
                 createdAt = Clock.System.now(),
                 numberOfConcurrentTasks = 1,
+                model = "claude-task-model",
             )
         val scriptInstance =
             MainScriptInstance(

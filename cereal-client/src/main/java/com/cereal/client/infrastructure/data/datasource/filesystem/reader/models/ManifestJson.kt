@@ -26,6 +26,8 @@ data class ManifestJson(
     @SerialName("features") val features: List<String> = emptyList(),
     /** The manifest's `scripts`: the entry scripts users pick from, replacing [scriptPackageClass]. Missing means that is the only entry. */
     @SerialName("scripts") val variants: List<VariantJson> = emptyList(),
+    /** Ordered model ids the package recommends: the default entry's list, inherited by a variant without its own. */
+    @SerialName("recommended_models") val recommendedModels: List<String> = emptyList(),
 )
 
 /**
@@ -42,4 +44,6 @@ data class VariantJson(
     @SerialName("script") val scriptClass: String? = null,
     /** Optional instructions to display at the top of the variant's configuration screen. */
     @SerialName("instructions") val instructions: String? = null,
+    /** Replaces the package's recommended models; missing (null) inherits them, empty opts out. */
+    @SerialName("recommended_models") val recommendedModels: List<String>? = null,
 )

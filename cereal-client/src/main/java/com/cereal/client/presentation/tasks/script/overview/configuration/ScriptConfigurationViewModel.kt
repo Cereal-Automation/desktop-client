@@ -22,6 +22,8 @@ import com.cereal.client.domain.model.script.configuration.ScriptConfigurationIt
 import com.cereal.client.domain.model.script.entryInstructions
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
+import com.cereal.client.presentation.settings.ai.ModelFieldState
+import com.cereal.client.presentation.settings.ai.ModelListLoader
 import com.cereal.client.presentation.tasks.script.overview.configuration.model.ConfigurationItemsForm
 import com.cereal.client.presentation.tasks.script.overview.configuration.model.ConfigurationItemsFormSection
 import com.cereal.client.presentation.tasks.script.overview.configuration.model.FileImportConfig
@@ -42,6 +44,8 @@ class ScriptConfigurationViewModel(
     val initialScriptPackageInstance: ScriptPackageInstance?,
     /** The entry being configured; null is the package's default entry. */
     private val variantId: String? = null,
+    /** Saves [initialScriptPackageInstance] in place; only words the model field's no-provider warning. */
+    editing: Boolean = false,
     private val scope: CoroutineScope,
     private val errorResolver: ErrorResolver,
     private val dispatcherProvider: CoroutinesDispatcherProvider,
@@ -50,6 +54,8 @@ class ScriptConfigurationViewModel(
     private val readCustomDatasetFileInteractor: ReadCustomDatasetFileInteractor,
     private val readProxyFileInteractor: ReadProxyFileInteractor,
     private val readListFileInteractor: ReadListFileInteractor,
+    /** The model list, shared with the screen's other entries' forms. */
+    modelList: ModelListLoader,
 ) {
     val scriptConfigurationForm: MutableState<ConfigurationItemsForm?> = mutableStateOf(null)
     val notificationOverridesForm = NotificationOverridesForm()
@@ -59,6 +65,16 @@ class ScriptConfigurationViewModel(
     val listReplaceConfirmation = mutableStateOf<ListReplaceConfirmation?>(null)
     val scriptInstructions: String? = scriptPackage.entryInstructions(variantId)
     val existingInstances: MutableState<List<ScriptPackageInstance>> = mutableStateOf(emptyList())
+
+    /** The AI model field; null for a script that doesn't declare `llm`. */
+    val modelField: ModelFieldState? =
+        ModelFieldState.forEntry(
+            scriptPackage,
+            variantId,
+            savedModel = initialScriptPackageInstance?.model,
+            modelList = modelList,
+            editing = editing,
+        )
 
     // Not persisted: the view model is recreated per form open, so collapsed sections start closed every time.
     private val openedSections = mutableStateMapOf<String, Boolean>()
@@ -159,7 +175,11 @@ class ScriptConfigurationViewModel(
         listReplaceConfirmation.value = null
     }
 
-    fun validate(): Boolean = validateConfigurationForm() && validateNotificationOverrides()
+    // Every check runs, so each failing field is marked at once.
+    fun validate(): Boolean = listOf(modelField?.validate() ?: true, validateConfigurationForm(), validateNotificationOverrides()).all { it }
+
+    /** The AI model the task setup saves; null for a script without `llm` or when none is picked. */
+    fun model(): String? = modelField?.model()
 
     /** Unsectioned fields first, then each declared section in order; fields keep their definition order. */
     fun fieldSections(): List<FieldSection> =

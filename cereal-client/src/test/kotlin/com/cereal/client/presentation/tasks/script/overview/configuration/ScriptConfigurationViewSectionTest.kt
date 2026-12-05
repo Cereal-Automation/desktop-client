@@ -63,6 +63,7 @@ class ScriptConfigurationViewSectionTest {
             readCustomDatasetFileInteractor = mockk(relaxed = true),
             readProxyFileInteractor = mockk(relaxed = true),
             readListFileInteractor = mockk(relaxed = true),
+            modelList = mockk(relaxed = true),
         )
     }
 
