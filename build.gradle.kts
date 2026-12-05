@@ -1,7 +1,6 @@
 buildscript {
     repositories {
         mavenCentral()
-        maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
         google()
     }
 }
@@ -49,7 +48,6 @@ kover {
 allprojects {
     repositories {
         mavenCentral()
-        maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
         google()
         maven("https://oss.sonatype.org/content/repositories/snapshots")
         maven("https://maven.cereal-automation.com/releases")
