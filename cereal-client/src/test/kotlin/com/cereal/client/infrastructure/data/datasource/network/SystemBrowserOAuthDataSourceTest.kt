@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.net.HttpURLConnection
+import java.net.Socket
 import java.net.URI
 import java.net.URLDecoder
 import kotlin.time.Duration.Companion.seconds
@@ -44,9 +45,14 @@ class SystemBrowserOAuthDataSourceTest {
         redirect: String,
         query: String,
     ) {
+        // Bounded so a listener that never answers fails the test instead of hanging it.
         URI("$redirect?$query")
             .toURL()
-            .openStream()
+            .openConnection()
+            .apply {
+                connectTimeout = 3_000
+                readTimeout = 3_000
+            }.getInputStream()
             .bufferedReader()
             .use { it.readText() }
     }
@@ -141,6 +147,36 @@ class SystemBrowserOAuthDataSourceTest {
             val code = dataSource.obtainOneTimeCode(OAuthProvider.GOOGLE)
 
             assertEquals("real-code", code)
+        }
+
+    @Test
+    fun `a stalled partial request does not block a valid sign-in`() =
+        runBlocking {
+            var staller: Socket? = null
+            val dataSource =
+                SystemBrowserOAuthDataSource(config, timeout = 5.seconds, openBrowser = { url ->
+                    val q = queryOf(url)
+                    val port = URI(q.getValue("redirect")).port
+                    // A local peer sends one byte of a request line and then goes silent.
+                    staller =
+                        Socket("127.0.0.1", port).apply {
+                            getOutputStream().apply {
+                                write('G'.code)
+                                flush()
+                            }
+                        }
+                    Thread.sleep(200)
+                    deliver(q.getValue("redirect"), "code=real-code&state=${q.getValue("state")}")
+                    true
+                })
+
+            try {
+                val code = dataSource.obtainOneTimeCode(OAuthProvider.GOOGLE)
+
+                assertEquals("real-code", code)
+            } finally {
+                staller?.close()
+            }
         }
 
     @Test

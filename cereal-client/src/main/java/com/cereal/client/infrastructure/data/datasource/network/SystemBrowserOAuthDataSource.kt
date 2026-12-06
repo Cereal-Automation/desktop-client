@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.concurrent.Executors
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
@@ -44,8 +45,13 @@ class SystemBrowserOAuthDataSource(
         val state = generateState()
         val server = HttpServer.create(InetSocketAddress(InetAddress.getByName(LOOPBACK_HOST), 0), 0)
         val result = CompletableDeferred<String>()
+        // Without an executor the JDK reads each request inline on its single dispatcher thread, so
+        // one local peer that sends a partial request and stalls blocks the real callback until the
+        // timeout. A pool keeps a stalled connection on its own thread.
+        val executor = Executors.newCachedThreadPool { runnable -> Thread(runnable, "oauth-loopback").apply { isDaemon = true } }
 
         try {
+            server.executor = executor
             server.createContext("/") { exchange -> handleCallback(exchange, state, result) }
             server.start()
 
@@ -60,6 +66,7 @@ class SystemBrowserOAuthDataSource(
             throw OAuthAuthenticationException("Sign-in timed out. Please try again.", e)
         } finally {
             server.stop(0)
+            executor.shutdownNow()
         }
     }
 
