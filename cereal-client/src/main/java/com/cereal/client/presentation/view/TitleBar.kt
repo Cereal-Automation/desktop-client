@@ -25,6 +25,7 @@ private val logger = LoggerFactory.getLogger("com.cereal.client.presentation.vie
  *
  * Best effort: a platform that doesn't support a step keeps its default title bar.
  */
+@Suppress("TooGenericExceptionCaught") // JNA and AWT fail in many ways; any of them only costs the colour.
 internal fun applyDarkTitleBar(
     window: Window,
     color: Color,
@@ -72,11 +73,8 @@ private fun applyWindowsTitleBar(
 
 /** A Win32 COLORREF: 0x00BBGGRR, alpha dropped. */
 internal fun Color.toColorRef(): Int {
-    val argb = toArgb()
-    val red = (argb shr 16) and 0xFF
-    val green = (argb shr 8) and 0xFF
-    val blue = argb and 0xFF
-    return (blue shl 16) or (green shl 8) or red
+    val rgb = java.awt.Color(toArgb())
+    return (rgb.blue shl BLUE_SHIFT) or (rgb.green shl GREEN_SHIFT) or rgb.red
 }
 
 @Suppress("FunctionName")
@@ -98,3 +96,5 @@ private const val DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 = 19
 private const val DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 private const val DWMWA_CAPTION_COLOR = 35
 private const val DWMWA_TEXT_COLOR = 36
+private const val GREEN_SHIFT = 8
+private const val BLUE_SHIFT = 16
