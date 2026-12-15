@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -132,20 +131,11 @@ private fun AuthLogoSection(title: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .padding(bottom = 12.dp)
-                    .size(52.dp)
-                    .background(Color.White, MaterialTheme.shapes.large),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painter = painterResource(Res.drawable.application),
-                contentDescription = null,
-                modifier = Modifier.size(36.dp),
-            )
-        }
+        Image(
+            painter = painterResource(Res.drawable.application),
+            contentDescription = null,
+            modifier = Modifier.padding(bottom = 12.dp).size(56.dp),
+        )
         CerealText(
             text = title,
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),

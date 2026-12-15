@@ -197,21 +197,12 @@ private fun SidebarBrand(
 
 @Composable
 private fun AppIcon() {
-    Box(
-        modifier =
-            Modifier
-                .size(30.dp)
-                .clip(MaterialTheme.shapes.small)
-                .background(MaterialTheme.colorScheme.onBackground),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painter = painterResource(Res.drawable.application),
-            contentDescription = stringResource(Res.string.app_icon),
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(26.dp),
-        )
-    }
+    Image(
+        painter = painterResource(Res.drawable.application),
+        contentDescription = stringResource(Res.string.app_icon),
+        contentScale = ContentScale.Fit,
+        modifier = Modifier.size(30.dp),
+    )
 }
 
 @Composable
