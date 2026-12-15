@@ -1,0 +1,100 @@
+package com.cereal.client.presentation.view
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import com.sun.jna.Library
+import com.sun.jna.Native
+import com.sun.jna.Pointer
+import com.sun.jna.ptr.IntByReference
+import org.slf4j.LoggerFactory
+import java.awt.Window
+import javax.swing.RootPaneContainer
+
+private val logger = LoggerFactory.getLogger("com.cereal.client.presentation.view.TitleBar")
+
+/**
+ * Colours the native title bar of a decorated [window] to match the app instead of the system's light
+ * default, the way Discord and other dark desktop apps do. The window keeps its native title bar, so
+ * dragging, double-click to zoom, snapping and the window buttons keep working as the OS defines them.
+ *
+ * - macOS: a transparent title bar over the window's own [color] background, in the dark appearance so
+ *   the traffic lights and any sheet use dark styling. The title text is hidden.
+ * - Windows 11: the caption takes [color] and its text turns light. Windows 10 (20H1 and later) only
+ *   has the dark mode title bar, which is a near-black grey.
+ * - Linux: left alone; the window manager draws the title bar in the user's own theme.
+ *
+ * Best effort: a platform that doesn't support a step keeps its default title bar.
+ */
+internal fun applyDarkTitleBar(
+    window: Window,
+    color: Color,
+) {
+    val osName = System.getProperty("os.name", "").lowercase()
+    try {
+        when {
+            osName.startsWith("mac") -> applyMacTitleBar(window, color)
+            osName.startsWith("win") -> applyWindowsTitleBar(window, color)
+        }
+    } catch (e: Throwable) {
+        // Native look only; never fail the window over it.
+        logger.warn("Could not apply the dark title bar", e)
+    }
+}
+
+private fun applyMacTitleBar(
+    window: Window,
+    color: Color,
+) {
+    val rootPane = (window as? RootPaneContainer)?.rootPane ?: return
+    rootPane.putClientProperty("apple.awt.windowAppearance", "NSAppearanceNameDarkAqua")
+    rootPane.putClientProperty("apple.awt.transparentTitleBar", true)
+    rootPane.putClientProperty("apple.awt.windowTitleVisible", false)
+    // A transparent title bar shows the NSWindow background, which AWT takes from the window's.
+    window.background = java.awt.Color(color.toArgb(), true)
+}
+
+private fun applyWindowsTitleBar(
+    window: Window,
+    color: Color,
+) {
+    if (!window.isDisplayable) return
+    val hwnd = Native.getWindowPointer(window) ?: return
+    val dwm = Dwmapi.INSTANCE
+    val on = IntByReference(1)
+    // Windows 10 20H1+ and 11 use 20; Windows 10 builds before 20H1 used 19.
+    if (dwm.DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, on, Int.SIZE_BYTES) != S_OK) {
+        dwm.DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1, on, Int.SIZE_BYTES)
+    }
+    // Windows 11 only; older versions return an error and keep the dark mode grey.
+    dwm.DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, IntByReference(color.toColorRef()), Int.SIZE_BYTES)
+    dwm.DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, IntByReference(Color.White.toColorRef()), Int.SIZE_BYTES)
+}
+
+/** A Win32 COLORREF: 0x00BBGGRR, alpha dropped. */
+internal fun Color.toColorRef(): Int {
+    val argb = toArgb()
+    val red = (argb shr 16) and 0xFF
+    val green = (argb shr 8) and 0xFF
+    val blue = argb and 0xFF
+    return (blue shl 16) or (green shl 8) or red
+}
+
+@Suppress("FunctionName")
+private interface Dwmapi : Library {
+    fun DwmSetWindowAttribute(
+        hwnd: Pointer,
+        attribute: Int,
+        value: IntByReference,
+        size: Int,
+    ): Int
+
+    companion object {
+        val INSTANCE: Dwmapi by lazy { Native.load("dwmapi", Dwmapi::class.java) }
+    }
+}
+
+private const val S_OK = 0
+private const val DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 = 19
+private const val DWMWA_USE_IMMERSIVE_DARK_MODE = 20
+private const val DWMWA_CAPTION_COLOR = 35
+private const val DWMWA_TEXT_COLOR = 36
