@@ -1,5 +1,6 @@
 package com.cereal.client.infrastructure.provider
 
+import com.cereal.client.application.exception.CerealException
 import com.cereal.client.application.exception.InvalidLoginCredentialsException
 import com.cereal.client.application.exception.LoginValidationException
 import com.cereal.client.application.exception.OAuthAuthenticationException
@@ -49,6 +50,7 @@ class AuthProviderImpl(
             // failure, not a defect: surface it as a domain CerealException so it reaches the user with
             // the real message instead of being reported to Sentry as an unexpected error. Mirrors the
             // register() path below.
+            e.throwIfThrottled()
             e.validationErrors?.let { errors ->
                 if (errors.isNotEmpty()) {
                     throw LoginValidationException(errors.joinToString("\n"))
@@ -83,6 +85,7 @@ class AuthProviderImpl(
             val loginResponse = marketplaceDataSource.register(RegisterRequestBody(name, email, password, systemName()))
             return loginResponse.user.toDomain(loginResponse.token)
         } catch (e: ApiException) {
+            e.throwIfThrottled()
             e.validationErrors?.let { errors ->
                 if (errors.isNotEmpty()) {
                     throw RegistrationValidationException(errors.joinToString("\n"))
@@ -143,3 +146,16 @@ class AuthProviderImpl(
         accessToken: String,
     ): User = User(this.id, this.name, this.email, this.key, accessToken, this.isGuest)
 }
+
+/**
+ * The backend throttles the auth endpoints per IP/email and answers repeated attempts with a 429
+ * ("Too Many Attempts."). That is the user retrying, not a defect: surface it as a CerealException so
+ * it is shown plainly instead of reported to Sentry as an unexpected error.
+ */
+private fun ApiException.throwIfThrottled() {
+    if (httpStatus == HTTP_TOO_MANY_REQUESTS) {
+        throw CerealException("Too many attempts. Please wait a minute and try again.", this)
+    }
+}
+
+private const val HTTP_TOO_MANY_REQUESTS = 429

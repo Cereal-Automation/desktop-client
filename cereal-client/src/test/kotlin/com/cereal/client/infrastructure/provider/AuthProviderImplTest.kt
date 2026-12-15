@@ -1,5 +1,6 @@
 package com.cereal.client.infrastructure.provider
 
+import com.cereal.client.application.exception.CerealException
 import com.cereal.client.application.exception.InvalidLoginCredentialsException
 import com.cereal.client.application.exception.LoginValidationException
 import com.cereal.client.application.exception.OAuthAuthenticationException
@@ -313,6 +314,27 @@ class AuthProviderImplTest {
                     authProvider.authenticate("", "")
                 }
             assertEquals("The email field is required.\nThe password field is required.", exception.message)
+        }
+
+    @Test
+    fun `authenticate translates a 429 login throttle to a CerealException instead of an unexpected error`() =
+        runTest {
+            // MockK: inject external failure to verify translation
+            val failing = mockk<MarketplaceDataSource>(relaxed = true)
+            coEvery { failing.authenticate(any()) } throws ApiException("Too Many Attempts.", httpStatus = 429)
+            val authProvider =
+                AuthProviderImpl(
+                    marketplaceDataSource = failing,
+                    userSession = userSession,
+                    subscriptionDataSource = subscriptionDataSource,
+                    oauthDataSource = oauthDataSource,
+                )
+
+            val exception =
+                assertFailsWith<CerealException> {
+                    authProvider.authenticate("alice@example.com", "secret")
+                }
+            assertEquals("Too many attempts. Please wait a minute and try again.", exception.message)
         }
 
     @Test
