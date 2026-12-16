@@ -32,10 +32,19 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        # Dependabot signs off as <support@github.com> but authors as its noreply address, so its
+        # commits can never match. They are exempt only on a PR that GitHub itself says Dependabot
+        # opened: the PR author login can't be forged, a commit's author email can. Anyone else's
+        # commit pushed onto a Dependabot branch is still checked.
         run: |
           fail=0
           for c in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
             email=$(git show -s --format=%ae "$c")
+            if [ "$PR_AUTHOR" = "dependabot[bot]" ] && [ "$email" = "49699333+dependabot[bot]@users.noreply.github.com" ]; then
+              echo "Skipping Dependabot commit $(git show -s --format='%h' "$c")"
+              continue
+            fi
             if ! git show -s --format='%(trailers:key=Signed-off-by,valueonly)' "$c" | grep -qiF "<$email>"; then
               echo "::error::$(git show -s --format='%h %s' "$c") has no Signed-off-by for <$email>. Fix with: git rebase --signoff $BASE_SHA"
               fail=1
