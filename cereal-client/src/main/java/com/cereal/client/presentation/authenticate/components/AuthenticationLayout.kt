@@ -42,8 +42,6 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -232,7 +230,8 @@ fun AuthTextField(
             placeholder = placeholder,
             isError = isError,
             textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
-            visualTransformation = if (isPassword && !revealed) PasswordVisualTransformation() else VisualTransformation.None,
+            secure = isPassword,
+            revealed = revealed,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
             modifier = Modifier.fillMaxWidth(),

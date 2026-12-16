@@ -38,7 +38,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -377,10 +379,13 @@ private fun ConfigureStep(
                 FieldLabel(Icons.Outlined.Layers, stringResource(Res.string.proxies_sync_count_label))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StepButton(Icons.Outlined.Remove, stringResource(Res.string.proxies_sync_count_decrease)) { onCountChanged(state.count - COUNT_STEP) }
+                    val sliderState =
+                        remember { SliderState(state.count.toFloat(), 0, ProxySyncConfig.MIN_COUNT.toFloat()..ProxySyncConfig.MAX_COUNT.toFloat()) }
+                    // The step buttons change the count too; keep the thumb on it.
+                    SideEffect { sliderState.value = state.count.toFloat() }
                     Slider(
-                        value = state.count.toFloat(),
+                        state = sliderState,
                         onValueChange = { onCountChanged(it.toInt()) },
-                        valueRange = ProxySyncConfig.MIN_COUNT.toFloat()..ProxySyncConfig.MAX_COUNT.toFloat(),
                         colors =
                             SliderDefaults.colors(
                                 thumbColor = MaterialTheme.colorScheme.primary,

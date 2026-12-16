@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
@@ -53,7 +54,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cereal.client.domain.model.script.configuration.ScriptConfigurationItemDefinition
@@ -66,7 +66,8 @@ import com.cereal.client.presentation.view.CerealTextButton
 import com.cereal.client.presentation.view.ClickableUrlText
 import com.cereal.client.presentation.view.VerticalDivider
 import com.cereal.client.presentation.view.fields.DropdownTextField
-import com.cereal.client.presentation.view.fields.MaskedVisualTransformation
+import com.cereal.client.presentation.view.fields.MaskedOutputTransformation
+import com.cereal.client.presentation.view.fields.PlaintextCopy
 import com.cereal.client.presentation.view.fields.SECRET_FIELD_REVEAL_TOGGLE_TAG
 import com.cereal.client.presentation.view.fields.SwitchField
 import com.cereal.client.presentation.view.fields.state.DropDownFieldState
@@ -76,6 +77,7 @@ import com.cereal.client.presentation.view.fields.state.ListRowState
 import com.cereal.client.presentation.view.fields.state.SecretTextFieldState
 import com.cereal.client.presentation.view.fields.state.SwitchFieldState
 import com.cereal.client.presentation.view.fields.state.TextFieldState
+import com.cereal.client.presentation.view.rememberSyncedTextFieldState
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.add_row
 import com.cereal_automation.cereal_client.generated.resources.import_from_csv
@@ -305,7 +307,7 @@ private fun TableCell(
                     field,
                     state,
                     Modifier.weight(1f),
-                    if (isRevealed) VisualTransformation.None else MaskedVisualTransformation(),
+                    masked = !isRevealed,
                 )
                 if (state.text.isNotEmpty()) {
                     CerealIconButton(onClick = { state.toggleReveal() }, modifier = Modifier.size(35.dp).testTag(SECRET_FIELD_REVEAL_TOGGLE_TAG)) {
@@ -346,30 +348,33 @@ private fun CellTextInput(
     field: ScriptConfigurationItemDefinition,
     state: TextFieldState<*>,
     modifier: Modifier,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    masked: Boolean = false,
 ) {
     val textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
     val placeholder = state.placeholder.value
-    BasicTextField(
-        value = state.text,
-        onValueChange = { state.onValueChange(it) },
-        modifier =
-            modifier
-                .semantics { contentDescription = field.name }
-                .onFocusChanged { state.onFocusChange(it.isFocused) },
-        singleLine = true,
-        textStyle = textStyle,
-        visualTransformation = visualTransformation,
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-        decorationBox = { inner ->
-            Box(Modifier.padding(horizontal = 15.dp), contentAlignment = Alignment.CenterStart) {
-                if (state.text.isEmpty() && !placeholder.isNullOrBlank()) {
-                    CerealText(placeholder, style = textStyle, color = CerealTheme.colorScheme.contentTertiary, maxLines = 1)
+    val (textState, syncedInput) = rememberSyncedTextFieldState(state.text, { state.onValueChange(it) })
+    PlaintextCopy(textState, masked) {
+        BasicTextField(
+            state = textState,
+            modifier =
+                modifier
+                    .semantics { contentDescription = field.name }
+                    .onFocusChanged { state.onFocusChange(it.isFocused) },
+            inputTransformation = syncedInput,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            textStyle = textStyle,
+            outputTransformation = if (masked) MaskedOutputTransformation else null,
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+            decorator = { inner ->
+                Box(Modifier.padding(horizontal = 15.dp), contentAlignment = Alignment.CenterStart) {
+                    if (state.text.isEmpty() && !placeholder.isNullOrBlank()) {
+                        CerealText(placeholder, style = textStyle, color = CerealTheme.colorScheme.contentTertiary, maxLines = 1)
+                    }
+                    inner()
                 }
-                inner()
-            }
-        },
-    )
+            },
+        )
+    }
 }
 
 /**

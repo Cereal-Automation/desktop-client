@@ -13,7 +13,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealText
@@ -30,7 +29,8 @@ fun TextField(
     enabled: Boolean = true,
     singleLine: Boolean = true,
     imeAction: ImeAction = ImeAction.Next,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    // Dots on screen, plaintext on copy: see CerealTextField.
+    masked: Boolean = false,
     trailingIcon: @Composable (() -> Unit)? = null,
     onImeAction: () -> Unit = {},
     // False when the caller shows [title] above the box itself: the box then carries it only as its
@@ -47,7 +47,7 @@ fun TextField(
                 },
                 enabled = enabled,
                 singleLine = singleLine,
-                visualTransformation = visualTransformation,
+                masked = masked,
                 trailingIcon = trailingIcon,
                 placeholder = hintText.takeIf { it.isNotBlank() },
                 modifier =

@@ -1,8 +1,8 @@
 [versions]
 # Kotlin and Compose
 kotlin = "2.4.21"
-compose = "1.12.2"
-compose-material3 = "1.9.0"
+compose = "1.13.0"
+compose-material3 = "1.13.0"
 ksp = "2.3.15"
 jakarta-mail = "2.1.5"
 angus-mail = "2.0.5"
