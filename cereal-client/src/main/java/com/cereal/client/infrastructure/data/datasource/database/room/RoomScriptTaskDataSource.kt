@@ -83,6 +83,10 @@ class RoomScriptTaskDataSource(
         val userDatabase = roomDatabases.getUserDatabase(user)
         userDatabase.immediateWriteTransaction {
             val dao = userDatabase.scriptInstanceDao()
+            // A stopped task's job records its final status after the cancel returns, which can land after the task row
+            // was deleted (task, setup or group delete). There is nothing to record it against, and the insert would
+            // fail the task FOREIGN KEY.
+            if (dao.getTaskById(UUID.fromString(taskId)) == null) return@immediateWriteTransaction
             val now = Clock.System.now()
             val statusEntity =
                 TaskStatusEntity(
