@@ -1,6 +1,8 @@
 package com.cereal.client.presentation.view
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.window.FrameWindowScope
@@ -43,6 +45,11 @@ fun CerealWindow(
         onKeyEvent = onKeyEvent,
     ) {
         CerealTheme {
+            if (!undecorated) {
+                // The sidebar's colour, so the title bar reads as part of the app rather than a white strip.
+                val titleBarColor = MaterialTheme.colorScheme.surface
+                LaunchedEffect(window, titleBarColor) { applyDarkTitleBar(window, titleBarColor) }
+            }
             content()
         }
     }
