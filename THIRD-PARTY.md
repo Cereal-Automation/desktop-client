@@ -5,8 +5,8 @@ Notices that the licences require us to propagate are reproduced in
 [`NOTICE`](NOTICE); this file is the complete inventory behind them.
 
 **This file is maintained by hand.** Update it when a dependency is added,
-removed, or changes licence — a Dependabot bump that only moves a version does
-not need a change here.
+removed, or changes licence — a bump that only moves a version does not need a
+change here.
 
 Last verified against `runtimeClasspath`: 2026-09-03.
 
