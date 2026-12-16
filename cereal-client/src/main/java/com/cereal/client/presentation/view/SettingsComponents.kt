@@ -36,8 +36,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cereal.client.presentation.theme.CerealTheme
@@ -413,7 +411,7 @@ fun SettingsTextInput(
             placeholder = placeholder.ifEmpty { null },
             isError = error != null,
             enabled = enabled,
-            visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
+            secure = isPassword,
             // Validators run on focus change (see TextFieldState); without this they never fire.
             modifier = Modifier.fillMaxWidth().onFocusChanged { state.onFocusChange(it.isFocused) },
         )

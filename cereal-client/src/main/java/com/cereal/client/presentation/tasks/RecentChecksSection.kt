@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -114,7 +116,8 @@ private fun ReportWrongResultDialog(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 CerealTextField(
                     value = note,
-                    onValueChange = { note = it.take(noteMaxLength) },
+                    onValueChange = { note = it },
+                    inputTransformation = InputTransformation.maxLengthTrim(noteMaxLength),
                     modifier = Modifier.fillMaxWidth().testTag(REPORT_NOTE_TEST_TAG),
                     placeholder = stringResource(Res.string.report_wrong_result_note),
                     singleLine = false,

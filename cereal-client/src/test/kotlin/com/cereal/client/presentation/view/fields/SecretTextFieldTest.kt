@@ -1,15 +1,23 @@
 package com.cereal.client.presentation.view.fields
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.text.TextRange
 import com.cereal.client.domain.model.script.configuration.ConfigItemType
 import com.cereal.client.domain.model.script.configuration.ConfigValue
 import com.cereal.client.domain.model.script.configuration.ConfigurationItem
@@ -19,6 +27,8 @@ import com.cereal.client.presentation.tasks.script.overview.configuration.model.
 import com.cereal.client.presentation.view.fields.state.SecretTextFieldState
 import testutil.runScreenTest
 import testutil.setScreenContent
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.Transferable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -29,10 +39,9 @@ import kotlin.test.assertTrue
  * and the configuration item mapper test only asserts which field state is produced — not how it
  * behaves. Without this, the reveal toggle has no coverage at all.
  *
- * Note on what is assertable: Compose's `EditableText` semantics carry the *untransformed* text, so a
- * `onNodeWithText` assertion cannot tell masked from revealed. The observable consequences of the
- * toggle are the reveal state itself and the control's own label flipping between reveal and hide, so
- * those are what these tests assert. That the transformation masks at all is pinned separately below.
+ * The toggle tests assert the reveal state itself and the control's own label flipping between reveal and
+ * hide. What a hidden field draws (its `EditableText` semantics carry the drawn, masked text) and what it
+ * copies are pinned separately below.
  */
 @OptIn(ExperimentalTestApi::class)
 class SecretTextFieldTest {
@@ -147,41 +156,42 @@ class SecretTextFieldTest {
         }
 
     @Test
-    fun `the hidden transformation replaces every character, so nothing of the credential shows`() {
-        // Pins the masking itself, which the semantics-based assertions above cannot reach.
-        val masked =
-            MaskedVisualTransformation()
-                .filter(AnnotatedString(CREDENTIAL))
-                .text
-                .text
+    fun `a hidden field draws only the mask, so nothing of the credential shows`() =
+        runScreenTest {
+            setScreenContent { SecretTextField("API key", SecretTextFieldState(initialValue = CREDENTIAL)) }
 
-        assertEquals(CREDENTIAL.length, masked.length)
-        assertFalse(masked.contains("sk-live"))
-        assertEquals(1, masked.toSet().size, "expected a single repeated mask character, got '$masked'")
-    }
+            // A state-based field's semantics carry the drawn (output-transformed) text.
+            onNode(hasSetTextAction()).assertTextEquals(MASK_CHARACTER.toString().repeat(CREDENTIAL.length))
+        }
 
     @Test
-    fun `the mask keeps clipboard copy enabled by not being a PasswordVisualTransformation`() {
-        // Compose gates the clipboard on the transformation's *type*:
-        // `TextFieldSelectionManager.isCopyAllowed` is `hasSelection && !isPassword`, where
-        // `isPassword` is `visualTransformation is PasswordVisualTransformation`. Using the stock
-        // transformation would silently disable copy, which ticket 04 requires stay enabled — so the
-        // type check IS the guarantee, and this test is what stops a "simplification" back to it.
-        val transformation: VisualTransformation = MaskedVisualTransformation()
+    fun `copying from a hidden field puts the plaintext on the clipboard, not the mask`() =
+        runScreenTest {
+            // Compose copies the text it draws; without PlaintextCopy this would be a row of dots, and the
+            // user could not reuse the key in another script's configuration.
+            val clipboard = RecordingClipboard()
+            setScreenContent {
+                CompositionLocalProvider(LocalClipboard provides clipboard) {
+                    SecretTextField("API key", SecretTextFieldState(initialValue = CREDENTIAL))
+                }
+            }
 
-        assertFalse(
-            transformation is PasswordVisualTransformation,
-            "a PasswordVisualTransformation would make Compose disable clipboard copy on the field",
-        )
-    }
+            val field = onNode(hasSetTextAction())
+            field.performTextInputSelection(TextRange(0, CREDENTIAL.length))
+            field.performSemanticsAction(SemanticsActions.CopyText)
+            waitForIdle()
 
-    @Test
-    fun `the mask is the same glyph the stock password transformation uses`() {
-        // Not a behavioural requirement, but it keeps credential fields looking like every other
-        // masked field in the app rather than subtly different.
-        val ours = MaskedVisualTransformation().filter(AnnotatedString(CREDENTIAL)).text.text
-        val stock = PasswordVisualTransformation().filter(AnnotatedString(CREDENTIAL)).text.text
+            assertEquals(CREDENTIAL, clipboard.text)
+        }
 
-        assertEquals(stock, ours)
+    private class RecordingClipboard : Clipboard {
+        var text: String? = null
+
+        override suspend fun getClipEntry(): ClipEntry? = null
+
+        @OptIn(ExperimentalComposeUiApi::class)
+        override suspend fun setClipEntry(clipEntry: ClipEntry?) {
+            text = (clipEntry?.nativeClipEntry as? Transferable)?.getTransferData(DataFlavor.stringFlavor) as? String
+        }
     }
 }

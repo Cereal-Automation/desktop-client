@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.DropdownMenu
@@ -56,9 +57,10 @@ fun <T : Any> DropdownTextField(
                 FieldLabel(title, visible = labelVisible)
                 CerealTextField(
                     value = state.selectedValue?.toString().orEmpty(),
-                    onValueChange = {
-                        // No-op, dropdown selection handles this.
-                    },
+                    onValueChange = {},
+                    // The dropdown selection sets the value; typing must not. (Not readOnly: that would drop the
+                    // field's text-input semantics, which is how tests and accessibility find it.)
+                    inputTransformation = InputTransformation { revertAllChanges() },
                     enabled = enabled,
                     trailingIcon =
                         if (state.showClearButton()) {

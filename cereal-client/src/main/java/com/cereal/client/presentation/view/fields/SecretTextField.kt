@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.view.CerealIconButton
 import com.cereal.client.presentation.view.fields.state.SecretTextFieldState
@@ -28,10 +27,9 @@ const val SECRET_FIELD_REVEAL_TOGGLE_TAG: String = "secret_field_reveal_toggle"
  * The masking is purely visual. [SecretTextFieldState.text] always holds the plaintext, which is what
  * validators inspect and what is wrapped into a `Secret` on save.
  *
- * Clipboard copy is deliberately left enabled: suppressing it would block reusing a key in another
- * script's configuration, and anyone who can reach the clipboard can reach the reveal toggle anyway.
- * That is why the mask comes from [MaskedVisualTransformation] rather than the stock
- * `PasswordVisualTransformation`, which Compose treats as a signal to disable copy — see that type.
+ * Clipboard copy is deliberately left enabled, and copies the plaintext: suppressing it would block reusing
+ * a key in another script's configuration. That is why this masks rather than using a secure field, which
+ * blocks copy — see [PlaintextCopy].
  */
 @Composable
 fun SecretTextField(
@@ -47,12 +45,7 @@ fun SecretTextField(
         state = state,
         modifier = modifier,
         labelVisible = labelVisible,
-        visualTransformation =
-            if (isRevealed) {
-                VisualTransformation.None
-            } else {
-                MaskedVisualTransformation()
-            },
+        masked = !isRevealed,
         trailingIcon = {
             CerealIconButton(
                 onClick = { state.toggleReveal() },
