@@ -190,8 +190,9 @@ class AiSettingsViewModelTest {
 
         val vm = viewModel(provider)
 
-        await { vm.form.preset.value == LlmPreset.ANTHROPIC }
-        assertEquals("k", vm.form.apiKeyState.text)
+        // show() runs off the test thread and fills the key last, so wait for it rather than the preset.
+        await { vm.form.apiKeyState.text == "k" }
+        assertEquals(LlmPreset.ANTHROPIC, vm.form.preset.value)
         assertEquals(ConnectionStatus.Idle, vm.connectionStatus.value)
         assertEquals(emptyList<LlmConnection>(), provider.listModelsRequests)
     }
