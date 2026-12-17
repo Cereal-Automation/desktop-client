@@ -5,6 +5,7 @@ import com.cereal.client.application.script.ScriptSyncManager
 import com.cereal.client.application.script.SyncProgress
 import com.cereal.client.application.task.TaskManager
 import com.cereal.client.domain.model.auth.OAuthProvider
+import com.cereal.client.domain.model.auth.TwoFactorCode
 import com.cereal.client.domain.model.discord.rpc.DiscordPresenceBuilder
 import com.cereal.client.domain.model.user.User
 import com.cereal.client.domain.provider.AuthProvider
@@ -42,8 +43,9 @@ class UserAuthManager(
     suspend fun authenticate(
         email: String,
         password: String,
+        twoFactorCode: TwoFactorCode? = null,
     ): Flow<UserAuthenticatingState> {
-        val authenticatedUser = authProvider.authenticate(email, password)
+        val authenticatedUser = authProvider.authenticate(email, password, twoFactorCode)
 
         return onAuthenticated(authenticatedUser)
     }

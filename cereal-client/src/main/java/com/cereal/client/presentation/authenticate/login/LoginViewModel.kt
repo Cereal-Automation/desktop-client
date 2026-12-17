@@ -6,11 +6,13 @@ import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.Environment
 import com.cereal.client.application.Interactor
 import com.cereal.client.application.auth.UserAuthenticatingState
+import com.cereal.client.application.exception.TwoFactorRequiredException
 import com.cereal.client.application.interactor.auth.AuthenticateGuestInteractor
 import com.cereal.client.application.interactor.auth.AuthenticateInteractor
 import com.cereal.client.application.interactor.auth.AuthenticateWithOAuthInteractor
 import com.cereal.client.application.interactor.auth.GetAuthenticatedUserInteractor
 import com.cereal.client.domain.model.auth.OAuthProvider
+import com.cereal.client.domain.model.auth.TwoFactorCode
 import com.cereal.client.domain.model.user.User
 import com.cereal.client.presentation.model.AuthType
 import com.cereal.client.presentation.model.LoadState
@@ -47,6 +49,19 @@ class LoginViewModel(
 
     private val _password = mutableStateOf("")
     val password: State<String> = _password
+
+    private val _twoFactorRequired = mutableStateOf(false)
+
+    /** True once the password was accepted for an account with 2FA: the form then asks for the code. */
+    val twoFactorRequired: State<Boolean> = _twoFactorRequired
+
+    private val _useRecoveryCode = mutableStateOf(false)
+
+    /** Whether the two-factor step takes a recovery code instead of the authenticator app's code. */
+    val useRecoveryCode: State<Boolean> = _useRecoveryCode
+
+    private val _twoFactorCode = mutableStateOf("")
+    val twoFactorCode: State<String> = _twoFactorCode
 
     private val _loadingState = mutableStateOf<LoadState>(LoadState.NotLoading())
     val loadingState: State<LoadState> = _loadingState
@@ -100,6 +115,31 @@ class LoginViewModel(
         clearError()
     }
 
+    fun onTwoFactorCodeChanged(value: String) {
+        // An authenticator code is 6 digits; recovery codes are free-form.
+        _twoFactorCode.value = if (_useRecoveryCode.value) value.trim() else value.filter(Char::isDigit).take(TOTP_LENGTH)
+        clearError()
+    }
+
+    /** Switches the two-factor step between the authenticator code and a recovery code. */
+    fun toggleRecoveryCode() {
+        _useRecoveryCode.value = !_useRecoveryCode.value
+        _twoFactorCode.value = ""
+        clearError()
+    }
+
+    /** Leaves the two-factor step and returns to the email/password form. */
+    fun cancelTwoFactor() {
+        resetTwoFactor()
+        clearError()
+    }
+
+    private fun resetTwoFactor() {
+        _twoFactorRequired.value = false
+        _useRecoveryCode.value = false
+        _twoFactorCode.value = ""
+    }
+
     /** Editing either field dismisses a failed sign-in's error. */
     private fun clearError() {
         if (_loadingState.value is LoadState.Error) _loadingState.value = LoadState.NotLoading()
@@ -120,9 +160,16 @@ class LoginViewModel(
                 AuthenticateInteractor.Params(
                     username = _username.value,
                     password = _password.value,
+                    twoFactorCode = currentTwoFactorCode(),
                 ),
             )
         }
+    }
+
+    private fun currentTwoFactorCode(): TwoFactorCode? {
+        if (!_twoFactorRequired.value) return null
+        val code = _twoFactorCode.value
+        return if (_useRecoveryCode.value) TwoFactorCode.Recovery(code) else TwoFactorCode.Totp(code)
     }
 
     fun loginWithGoogle() {
@@ -179,7 +226,13 @@ class LoginViewModel(
                             failed = true
                             graceJob?.cancel()
                             _setupState.value = null
-                            _loadingState.value = LoadState.Error(result.error.localizedMessage)
+                            if (result.error is TwoFactorRequiredException && !_twoFactorRequired.value) {
+                                // Password accepted; move to the code step. Not an error to show yet.
+                                _twoFactorRequired.value = true
+                                _loadingState.value = LoadState.NotLoading()
+                            } else {
+                                _loadingState.value = LoadState.Error(result.error.localizedMessage)
+                            }
                         }
 
                         is SuspendableResult.Success -> {
@@ -207,6 +260,7 @@ class LoginViewModel(
             withContext(dispatcherProvider.main) {
                 if (!failed) {
                     graceJob?.cancel()
+                    resetTwoFactor()
                     _setupState.value = null
                     _loadingState.value = LoadState.NotLoading()
                     _isAuthenticated.value = true
@@ -246,5 +300,7 @@ class LoginViewModel(
     companion object {
         /** How long setup may run before the "Signing you in..." view is shown, to avoid a fast-login flash. */
         private const val SETUP_VIEW_GRACE_MILLIS = 300L
+
+        private const val TOTP_LENGTH = 6
     }
 }

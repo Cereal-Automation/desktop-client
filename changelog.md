@@ -18,6 +18,9 @@
   so you can answer from your phone. The first answer, in the window or on Telegram, wins; the message then says how
   it ended.
 
+* Signing in with email and password works for accounts with two-factor authentication: after the password, the
+  sign-in asks for the 6-digit code from your authenticator app, or one of your recovery codes.
+
 # Changed
 
 * CSV imports now accept semicolon- and tab-separated files; the separator is detected from the header row.
