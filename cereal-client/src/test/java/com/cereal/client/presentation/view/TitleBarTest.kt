@@ -14,4 +14,12 @@ class TitleBarTest {
     fun `toColorRef drops alpha`() {
         assertEquals(0x00FFFFFF, Color.White.copy(alpha = 0.5f).toColorRef())
     }
+
+    @Test
+    fun `parseDoubleClickAction follows the macOS setting and defaults to zoom`() {
+        assertEquals(TitleBarDoubleClickAction.Minimize, parseDoubleClickAction("Minimize\n"))
+        assertEquals(TitleBarDoubleClickAction.None, parseDoubleClickAction("None\n"))
+        assertEquals(TitleBarDoubleClickAction.Zoom, parseDoubleClickAction("Maximize\n"))
+        assertEquals(TitleBarDoubleClickAction.Zoom, parseDoubleClickAction("Fill\n"))
+    }
 }
