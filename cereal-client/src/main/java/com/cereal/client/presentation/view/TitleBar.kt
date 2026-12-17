@@ -144,7 +144,11 @@ internal fun performDoubleClickAction(
             val maximized = frame.extendedState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH
             frame.extendedState = if (maximized) Frame.NORMAL else Frame.MAXIMIZED_BOTH
         }
-        TitleBarDoubleClickAction.Minimize -> frame.extendedState = frame.extendedState or Frame.ICONIFIED
-        TitleBarDoubleClickAction.None -> Unit
+
+        TitleBarDoubleClickAction.Minimize -> {
+            frame.extendedState = frame.extendedState or Frame.ICONIFIED
+        }
+
+        TitleBarDoubleClickAction.None -> {}
     }
 }
