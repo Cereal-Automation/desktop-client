@@ -26,7 +26,7 @@ runs:
         # Deliberately no `set -e`: we run the launcher, then always surface its output and decide
         # pass/fail from its exit code ourselves — `set -e` + `wait` would abort before the report is
         # printed on a failing build, which is exactly when the per-probe breakdown is needed.
-        set -uo pipefail
+        set +e -uo pipefail  # GitHub runs this as `bash -e`; turn it off explicitly.
         APP_DIR="cereal-client/build/compose/binaries/main-release/app"
 
         case "$(echo "${{ inputs.target }}" | tr '[:upper:]' '[:lower:]')" in
