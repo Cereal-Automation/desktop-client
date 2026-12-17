@@ -231,8 +231,7 @@ class BootstrapViewModel(
             is BootstrapState.Interrupted -> "Waiting for your response…"
         }
 
-    private fun BootstrapState.SynchronizeScripts.countText(): String =
-        if (total > 0) "Updating scripts ($completed/$total)" else "Updating scripts"
+    private fun BootstrapState.SynchronizeScripts.countText(): String = if (total > 0) "Updating scripts ($completed/$total)" else "Updating scripts"
 
     companion object {
         const val LOADING_INDICATOR_DELAY: Long = 2500
