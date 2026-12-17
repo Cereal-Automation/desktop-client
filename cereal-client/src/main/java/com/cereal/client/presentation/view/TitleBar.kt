@@ -7,7 +7,9 @@ import com.sun.jna.Native
 import com.sun.jna.Pointer
 import com.sun.jna.ptr.IntByReference
 import org.slf4j.LoggerFactory
+import java.awt.Frame
 import java.awt.Window
+import java.io.IOException
 import javax.swing.RootPaneContainer
 
 internal val isMacOs: Boolean = System.getProperty("os.name", "").lowercase().startsWith("mac")
@@ -102,3 +104,47 @@ private const val DWMWA_CAPTION_COLOR = 35
 private const val DWMWA_TEXT_COLOR = 36
 private const val GREEN_SHIFT = 8
 private const val BLUE_SHIFT = 16
+
+/** What a double-click on the title bar does, as the user set it in macOS (Desktop & Dock). */
+internal enum class TitleBarDoubleClickAction { Zoom, Minimize, None }
+
+/**
+ * Reads the user's macOS setting for a title bar double-click (`AppleActionOnDoubleClick`). macOS leaves
+ * the key unset until it is changed, and its default is to zoom. Runs a short `defaults` process, so call
+ * it off the UI thread.
+ */
+internal fun readMacDoubleClickAction(): TitleBarDoubleClickAction =
+    try {
+        val process =
+            ProcessBuilder("defaults", "read", "-g", "AppleActionOnDoubleClick")
+                .redirectErrorStream(true)
+                .start()
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        if (process.waitFor() == 0) parseDoubleClickAction(output) else TitleBarDoubleClickAction.Zoom
+    } catch (e: IOException) {
+        logger.debug("Could not read the title bar double-click setting", e)
+        TitleBarDoubleClickAction.Zoom
+    }
+
+/** "Maximize" (Zoom) and "Fill" both enlarge the window; "Minimize" and "None" do what they say. */
+internal fun parseDoubleClickAction(value: String): TitleBarDoubleClickAction =
+    when (value.trim()) {
+        "Minimize" -> TitleBarDoubleClickAction.Minimize
+        "None" -> TitleBarDoubleClickAction.None
+        else -> TitleBarDoubleClickAction.Zoom
+    }
+
+/** Does [action] to [frame]: zoom toggles between maximized and the previous size. */
+internal fun performDoubleClickAction(
+    frame: Frame,
+    action: TitleBarDoubleClickAction,
+) {
+    when (action) {
+        TitleBarDoubleClickAction.Zoom -> {
+            val maximized = frame.extendedState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH
+            frame.extendedState = if (maximized) Frame.NORMAL else Frame.MAXIMIZED_BOTH
+        }
+        TitleBarDoubleClickAction.Minimize -> frame.extendedState = frame.extendedState or Frame.ICONIFIED
+        TitleBarDoubleClickAction.None -> Unit
+    }
+}

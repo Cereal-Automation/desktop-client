@@ -1,6 +1,7 @@
 package com.cereal.client.presentation.view
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,9 +11,11 @@ import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.Window
@@ -21,6 +24,9 @@ import androidx.compose.ui.window.rememberWindowState
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.application
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
@@ -65,8 +71,23 @@ fun CerealWindow(
                 // The window content runs up under the transparent title bar, so draw the bar ourselves in
                 // the exact colour; macOS would otherwise tint it lighter than the sidebar.
                 Column(Modifier.fillMaxSize()) {
+                    val scope = rememberCoroutineScope()
                     WindowDraggableArea {
-                        Box(Modifier.fillMaxWidth().height(MAC_TITLE_BAR_HEIGHT).background(titleBarColor))
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(MAC_TITLE_BAR_HEIGHT)
+                                .background(titleBarColor)
+                                .pointerInput(window) {
+                                    // Double-click does what the user chose in macOS, as on a native title bar.
+                                    detectTapGestures(onDoubleTap = {
+                                        scope.launch {
+                                            val action = withContext(Dispatchers.IO) { readMacDoubleClickAction() }
+                                            performDoubleClickAction(window, action)
+                                        }
+                                    })
+                                },
+                        )
                     }
                     Box(Modifier.weight(1f)) { content() }
                 }
