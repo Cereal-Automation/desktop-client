@@ -29,10 +29,10 @@ runs:
         set -uo pipefail
         APP_DIR="cereal-client/build/compose/binaries/main-release/app"
 
-        case "${{ inputs.target }}" in
-          Dmg)
+        case "$(echo "${{ inputs.target }}" | tr '[:upper:]' '[:lower:]')" in
+          dmg)
             LAUNCHER=$(find "$APP_DIR" -path "*.app/Contents/MacOS/*" -type f | head -1) ;;
-          Exe|Msi)
+          exe|msi)
             LAUNCHER=$(find "$APP_DIR" -maxdepth 2 -name "*.exe" -type f | head -1) ;;
           *)
             LAUNCHER=$(find "$APP_DIR" -path "*/bin/*" -type f -perm -u+x | head -1) ;;
