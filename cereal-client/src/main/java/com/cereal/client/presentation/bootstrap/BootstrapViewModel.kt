@@ -226,12 +226,13 @@ class BootstrapViewModel(
             BootstrapState.Finished -> "Ready"
             BootstrapState.RestoringTasks -> "Restoring tasks"
             BootstrapState.RestoreUser -> "Checking authentication"
-            is BootstrapState.SynchronizeScripts -> {
-                if (total > 0) "Updating scripts ($completed/$total)" else "Updating scripts"
-            }
+            is BootstrapState.SynchronizeScripts -> countText()
             BootstrapState.CheckingForUpdates -> "Checking for updates"
             is BootstrapState.Interrupted -> "Waiting for your response…"
         }
+
+    private fun BootstrapState.SynchronizeScripts.countText(): String =
+        if (total > 0) "Updating scripts ($completed/$total)" else "Updating scripts"
 
     companion object {
         const val LOADING_INDICATOR_DELAY: Long = 2500
