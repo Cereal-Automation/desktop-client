@@ -3,6 +3,10 @@ plugins {
 }
 
 kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     jvm()
     linuxX64 {
         binaries {
@@ -37,7 +41,7 @@ kotlin {
             api(libs.sekret)
         }
 
-        val jniNativeMain by creating {
+        create("jniNativeMain") {
             nativeMain.orNull?.let { dependsOn(it) } ?: dependsOn(commonMain.get())
             // androidNativeMain.orNull?.dependsOn(this)
             linuxMain.orNull?.dependsOn(this)
@@ -45,7 +49,7 @@ kotlin {
             macosMain.orNull?.dependsOn(this)
         }
 
-        val jniMain by creating {
+        create("jniMain") {
             dependsOn(commonMain.get())
             // androidMain.orNull?.dependsOn(this)
             jvmMain.orNull?.dependsOn(this)
