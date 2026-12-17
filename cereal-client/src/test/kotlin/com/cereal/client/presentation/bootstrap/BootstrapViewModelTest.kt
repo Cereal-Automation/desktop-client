@@ -84,6 +84,28 @@ class BootstrapViewModelTest {
     }
 
     @Test
+    fun `bootstrap shows how many scripts have been updated`() {
+        coEvery { bootstrapInteractor(any()) } returns
+            flowOf(SuspendableResult.Success(BootstrapProgress(BootstrapState.SynchronizeScripts(2, 7), 0.77f)))
+
+        val viewModel = createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("Updating scripts (2/7)", viewModel.progressStatus.value)
+    }
+
+    @Test
+    fun `bootstrap shows no count while the script list is still loading`() {
+        coEvery { bootstrapInteractor(any()) } returns
+            flowOf(SuspendableResult.Success(BootstrapProgress(BootstrapState.SynchronizeScripts(0, 0), 0.70f)))
+
+        val viewModel = createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("Updating scripts", viewModel.progressStatus.value)
+    }
+
+    @Test
     fun `bootstrap marks window closed when finished`() {
         coEvery { bootstrapInteractor(any()) } returns
             flowOf(SuspendableResult.Success(BootstrapProgress(BootstrapState.Finished, 1.0f)))

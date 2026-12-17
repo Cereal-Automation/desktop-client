@@ -226,7 +226,9 @@ class BootstrapViewModel(
             BootstrapState.Finished -> "Ready"
             BootstrapState.RestoringTasks -> "Restoring tasks"
             BootstrapState.RestoreUser -> "Checking authentication"
-            BootstrapState.SynchronizeScripts -> "Updating scripts"
+            is BootstrapState.SynchronizeScripts -> {
+                if (total > 0) "Updating scripts ($completed/$total)" else "Updating scripts"
+            }
             BootstrapState.CheckingForUpdates -> "Checking for updates"
             is BootstrapState.Interrupted -> "Waiting for your response…"
         }

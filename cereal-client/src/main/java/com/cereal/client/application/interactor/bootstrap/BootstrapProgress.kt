@@ -20,7 +20,14 @@ sealed class BootstrapState {
 
     object RestoreUser : BootstrapState()
 
-    object SynchronizeScripts : BootstrapState()
+    /**
+     * Subscribed scripts are being installed or updated. [total] is the number of scripts in the sync
+     * list (0 until the list has been resolved); [completed] advances to [total].
+     */
+    data class SynchronizeScripts(
+        val completed: Int = 0,
+        val total: Int = 0,
+    ) : BootstrapState()
 
     object ValidatingDirectories : BootstrapState()
 

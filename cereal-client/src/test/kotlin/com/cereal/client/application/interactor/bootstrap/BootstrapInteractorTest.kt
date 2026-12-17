@@ -4,6 +4,7 @@ import com.cereal.client.application.ApplicationConfig
 import com.cereal.client.application.app.UpdateCheckResult
 import com.cereal.client.application.app.VersionCheckService
 import com.cereal.client.application.auth.UserAuthManager
+import com.cereal.client.application.auth.UserAuthenticatingState
 import com.cereal.client.application.proxy.ProxyHealthSweepScheduler
 import com.cereal.client.application.script.PeriodicScriptSyncer
 import com.cereal.client.domain.model.app.Version
@@ -11,6 +12,7 @@ import com.cereal.client.domain.provider.SystemProvider
 import com.cereal.client.domain.repository.NotificationHistoryRepository
 import io.mockk.coEvery
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import net.swiftzer.semver.SemVer
@@ -86,5 +88,39 @@ class BootstrapInteractorTest {
                 listOf(BootstrapState.Finishing, BootstrapState.Finished),
                 results.map { it.state },
             )
+        }
+
+    @Test
+    fun `run reports how many scripts have been synced and moves the progress bar along`() =
+        runTest {
+            coEvery { userAuthManager.initialize() } returns
+                flowOf(
+                    UserAuthenticatingState.SyncScripts(completed = 0, total = 0),
+                    UserAuthenticatingState.SyncScripts(completed = 0, total = 4),
+                    UserAuthenticatingState.SyncScripts(completed = 2, total = 4),
+                    UserAuthenticatingState.SyncScripts(completed = 4, total = 4),
+                )
+
+            val results =
+                interactor
+                    .run(
+                        BootstrapInteractor.Params(
+                            startAt = BootstrapInteractor.BootstrapSequenceIdentifier.CheckingForUpdates,
+                        ),
+                    ).toList()
+                    .filter { it.state is BootstrapState.SynchronizeScripts }
+
+            assertEquals(
+                listOf(
+                    BootstrapState.SynchronizeScripts(0, 0),
+                    BootstrapState.SynchronizeScripts(0, 4),
+                    BootstrapState.SynchronizeScripts(2, 4),
+                    BootstrapState.SynchronizeScripts(4, 4),
+                ),
+                results.map { it.state },
+            )
+            listOf(0.70f, 0.70f, 0.825f, 0.95f).zip(results.map { it.progress }).forEach { (expected, actual) ->
+                assertEquals(expected, actual, 0.0001f)
+            }
         }
 }

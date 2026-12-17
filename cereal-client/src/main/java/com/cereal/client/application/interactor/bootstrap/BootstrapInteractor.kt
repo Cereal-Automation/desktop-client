@@ -82,8 +82,8 @@ class BootstrapInteractor(
 
                                 is UserAuthenticatingState.SyncScripts -> {
                                     BootstrapProgress(
-                                        state = BootstrapState.SynchronizeScripts,
-                                        progress = 0.70f,
+                                        state = BootstrapState.SynchronizeScripts(it.completed, it.total),
+                                        progress = syncProgress(it.completed, it.total),
                                     )
                                 }
 
@@ -127,6 +127,19 @@ class BootstrapInteractor(
     data class Params(
         val startAt: BootstrapSequenceIdentifier? = null,
     )
+
+    /**
+     * Spreads the script sync over the progress bar between [SYNC_PROGRESS_START] and
+     * [SYNC_PROGRESS_END], so the bar moves along with each synced script.
+     */
+    private fun syncProgress(
+        completed: Int,
+        total: Int,
+    ): Float {
+        if (total <= 0) return SYNC_PROGRESS_START
+        val fraction = completed.coerceIn(0, total).toFloat() / total
+        return SYNC_PROGRESS_START + (SYNC_PROGRESS_END - SYNC_PROGRESS_START) * fraction
+    }
 
     private suspend fun startup() {
         logger.info("Booting up application.")
@@ -184,5 +197,7 @@ class BootstrapInteractor(
     companion object {
         private const val FINISH_STATE_VISIBILITY_DELAY_MILLIS = 250L
         private const val NOTIFICATION_HISTORY_RETENTION_MILLIS = 30L * 24 * 60 * 60 * 1000
+        private const val SYNC_PROGRESS_START = 0.70f
+        private const val SYNC_PROGRESS_END = 0.95f
     }
 }
