@@ -79,7 +79,13 @@ runs:
         # AppImage metadata at the AppDir root.
         cp cereal-client/appimage/AppRun "$APPDIR/AppRun"
         chmod +x "$APPDIR/AppRun"
-        cp cereal-client/appimage/cereal.desktop "$APPDIR/cereal.desktop"
+        # AppStream wants reverse-DNS ids: the desktop file and metainfo share one, and appimagetool
+        # validates them (a failing validation fails the build).
+        DESKTOP_ID="com.cereal_automation.Cereal"
+        mkdir -p "$APPDIR/usr/share/applications" "$APPDIR/usr/share/metainfo"
+        cp "cereal-client/appimage/$DESKTOP_ID.desktop" "$APPDIR/$DESKTOP_ID.desktop"
+        cp "cereal-client/appimage/$DESKTOP_ID.desktop" "$APPDIR/usr/share/applications/"
+        cp "cereal-client/appimage/$DESKTOP_ID.appdata.xml" "$APPDIR/usr/share/metainfo/"
         cp cereal-client/icon-linux.png "$APPDIR/cereal.png"
 
         mkdir -p dist/client

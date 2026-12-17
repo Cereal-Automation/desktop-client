@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.cereal_automation.Cereal</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <name>Cereal</name>
+  <summary>AI browser automation</summary>
+  <description>
+    <p>Cereal is a desktop app that runs automation scripts in a real browser, so repetitive web tasks run on their own.</p>
+  </description>
+  <developer id="com.cereal-automation">
+    <name>Cereal Automation</name>
+  </developer>
+  <url type="homepage">https://cereal-automation.com</url>
+  <launchable type="desktop-id">com.cereal_automation.Cereal.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+</component>

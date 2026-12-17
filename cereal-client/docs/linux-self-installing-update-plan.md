@@ -20,7 +20,7 @@ Client (unit-tested, `:cereal-client:test` + `koverVerify` green):
   and `ApplicationSettingsViewModel.openInstallerFile` (exit on `Relaunching`).
 
 CI/packaging (needs a real run to validate):
-- AppDir assets `cereal-client/appimage/{AppRun,cereal.desktop}` + `icon-linux.png`.
+- AppDir assets `cereal-client/appimage/{AppRun,com.cereal_automation.Cereal.desktop}` + `icon-linux.png`.
 - `build-appimage` composite action: `createReleaseDistributable` → AppDir → `appimagetool`
   (`APPIMAGE_EXTRACT_AND_RUN=1` for FUSE-less runners).
 - `build-linux` job now produces `cereal-client-latest.AppImage` as the signed auto-update artifact
@@ -92,7 +92,7 @@ verify it, atomically replace the running file, relaunch. No package manager, **
   1. `gradlew cereal-client:createReleaseDistributable` → produces
      `build/compose/binaries/main-release/app/Cereal/`.
   2. Assemble an `AppDir`: the app-image contents + top-level `AppRun` (exec `bin/Cereal`),
-     `cereal.desktop`, and `cereal.png` (reuse `icon-linux.png`).
+     `com.cereal_automation.Cereal.desktop`, and `cereal.png` (reuse `icon-linux.png`).
   3. `appimagetool AppDir Cereal-x86_64.AppImage` → copy to
      `dist/client/cereal-client-latest.AppImage`.
 - Native libs: because the whole app-image is wrapped, `resources/linux-x64/libsekret.so` travels
@@ -234,7 +234,7 @@ shipping the privileged-install path first.
 
 ### Phase 1 — AppImage build in CI
 - Add a step to the `build-linux` job: `gradlew cereal-client:createReleaseDistributable` → assemble
-  an `AppDir` (app-image contents + top-level `AppRun`, `cereal.desktop`, `cereal.png` from
+  an `AppDir` (app-image contents + top-level `AppRun`, `com.cereal_automation.Cereal.desktop`, `cereal.png` from
   `icon-linux.png`) → `appimagetool` → `dist/client/cereal-client-latest.AppImage`.
 - Verify `resources/linux-x64/libsekret.so` (and arm64) lands inside the AppDir and loads at
   runtime; re-verify the glibc/SQLite locale workaround (`-Djava.locale.providers=COMPAT,SPI`).

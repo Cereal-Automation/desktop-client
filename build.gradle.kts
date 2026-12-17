@@ -126,11 +126,11 @@ sentry {
     // Generates a JVM (Java, Kotlin, etc.) source bundle and uploads your source code to Sentry.
     // This enables source context, allowing you to see your source
     // code as part of your stack traces in Sentry.
-    includeSourceContext.set(project.properties["sentry_auth_token"] != null)
+    includeSourceContext.set(project.findProperty("sentry_auth_token") != null)
 
     org.set("cereal")
     projectName.set("cereal-client")
-    authToken.set("${project.properties["sentry_auth_token"]}")
+    authToken.set("${project.findProperty("sentry_auth_token")}")
 }
 
 // Configure the gradle-versions-plugin to only show stable versions

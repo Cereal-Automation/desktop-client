@@ -48,8 +48,8 @@ fun brandAsset(relativePath: String): File {
 }
 
 buildConfig {
-    buildConfigField("APP_NAME", project.properties["name"].toString())
-    buildConfigField("APP_VERSION", project.properties["version"].toString())
+    buildConfigField("APP_NAME", project.name)
+    buildConfigField("APP_VERSION", project.version.toString())
 
     // Brand identity. BRAND_ID is empty for stock Cereal and acts as the runtime
     // "is this a branded build" signal (consumed by CerealConfiguration in Phase 1).
@@ -65,16 +65,16 @@ buildConfig {
         libs.versions.cereal.sdk
             .get(),
     )
-    buildConfigField("IS_DEBUG", project.properties["debug"].toString().toBoolean())
-    buildConfigField("IS_STORE_BUILD", project.properties["store_build"].toString().toBoolean())
-    buildConfigField("FLAVOR", project.properties["flavor"].toString())
-    buildConfigField("SENTRY_DSN", project.properties["sentry_dsn"].toString())
+    buildConfigField("IS_DEBUG", project.findProperty("debug").toString().toBoolean())
+    buildConfigField("IS_STORE_BUILD", project.findProperty("store_build").toString().toBoolean())
+    buildConfigField("FLAVOR", project.findProperty("flavor").toString())
+    buildConfigField("SENTRY_DSN", project.findProperty("sentry_dsn").toString())
     buildConfigField("DOWNLOADS_BASE_URL", "https://downloads.cereal-automation.com/")
-    buildConfigField("SEKRET_KEY", project.properties["sekret_key"].toString())
+    buildConfigField("SEKRET_KEY", project.findProperty("sekret_key").toString())
     buildConfigField(
         "com.cereal.client.application.Environment",
         "ENVIRONMENT",
-        "Environment.fromValue(\"${project.properties["environment"]}\")",
+        "Environment.fromValue(\"${project.findProperty("environment")}\")",
     )
 
     // Copied from jetbrains compose "currentOS" (org.jetbrains.compose.internal.utils.osUtils.kt).
@@ -93,7 +93,7 @@ sekret {
     properties {
         enabled.set(true)
         packageName.set("com.cereal.client")
-        encryptionKey.set(project.properties["sekret_key"].toString())
+        encryptionKey.set(project.findProperty("sekret_key").toString())
         propertiesFile.set(project.layout.projectDirectory.file("sekret.properties"))
 
         nativeCopy {
@@ -190,7 +190,7 @@ tasks.withType<Test> {
 // Assumes the LOCAL environment, where script JARs are read as plaintext. This wiring lives inside
 // the flavor gate, so production builds (-Pflavor=prod) never copy any of it. Bundled into
 // resources only (not the compile classpath) so each script keeps its own isolated classloader.
-if (project.properties["flavor"] == "mock") {
+if (project.findProperty("flavor") == "mock") {
     tasks.named<ProcessResources>("processResources") {
         from(project(":cereal-script-sample").tasks.named("jar")) {
             into("sandbox-scripts")
@@ -233,7 +233,7 @@ compose.desktop {
         nativeDistributions {
             // Brand-driven (see top-of-file `brand()`); defaults to stock Cereal when unbranded.
             packageName = brand("brand.packageName", "Cereal")
-            packageVersion = "${project.properties["version"]}"
+            packageVersion = project.version.toString()
             description = brand("brand.name", "Cereal") + " - AI browser automation"
             vendor = "Cereal Automation"
             copyright = "Cereal Automation"
@@ -262,7 +262,7 @@ compose.desktop {
             macOS {
                 iconFile.set(brandAsset("icon-mac.icns"))
                 // Mac requires version to be atleast 1.0.0 so force it as long as we have pre releases.
-                if (project.properties["version"].toString().first() == '0') {
+                if (project.version.toString().first() == '0') {
                     packageVersion = "1.0.0"
                 }
 
@@ -321,7 +321,7 @@ compose.desktop {
         jvmArgs("-Djava.locale.providers=COMPAT,SPI")
 
         // Set log level for Logback based on build type.
-        val isDebugBuild = project.properties["debug"].toString().toBoolean()
+        val isDebugBuild = project.findProperty("debug").toString().toBoolean()
         if (isDebugBuild) {
             jvmArgs("-DLOG_LEVEL=trace")
         } else {
@@ -332,7 +332,7 @@ compose.desktop {
         // correct environment-specific folder (e.g. ~/Cereal-Local/Logs, ~/Cereal-Acc/Logs,
         // ~/Cereal/Logs) — mirrors the suffix applied in CerealConfiguration.
         val homeSuffix =
-            when (project.properties["environment"].toString()) {
+            when (project.findProperty("environment").toString()) {
                 "acceptance" -> "-Acc"
                 "local" -> "-Local"
                 else -> ""
@@ -370,9 +370,9 @@ tasks.register<Exec>("smokeTest") {
 
     environment("CEREAL_SMOKE_TEST", "1")
     doFirst {
-        if (project.properties["flavor"].toString() != "prod") {
+        if (project.findProperty("flavor").toString() != "prod") {
             logger.warn(
-                "smokeTest is running with flavor='${project.properties["flavor"]}'. The obfuscation gate " +
+                "smokeTest is running with flavor='${project.findProperty("flavor")}'. The obfuscation gate " +
                     "is only meaningful against the prod flavor — re-run with -Pflavor=prod -Pdebug=false.",
             )
         }
