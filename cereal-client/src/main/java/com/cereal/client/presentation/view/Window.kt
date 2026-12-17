@@ -1,10 +1,19 @@
 package com.cereal.client.presentation.view
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowState
@@ -45,12 +54,28 @@ fun CerealWindow(
         onKeyEvent = onKeyEvent,
     ) {
         CerealTheme {
-            if (!undecorated) {
-                // The sidebar's colour, so the title bar reads as part of the app rather than a white strip.
-                val titleBarColor = MaterialTheme.colorScheme.surface
-                LaunchedEffect(window, titleBarColor) { applyDarkTitleBar(window, titleBarColor) }
+            if (undecorated) {
+                content()
+                return@CerealTheme
             }
-            content()
+            // The sidebar's colour, so the title bar reads as part of the app rather than a light strip.
+            val titleBarColor = MaterialTheme.colorScheme.surface
+            LaunchedEffect(window, titleBarColor) { applyDarkTitleBar(window, titleBarColor) }
+            if (isMacOs) {
+                // The window content runs up under the transparent title bar, so draw the bar ourselves in
+                // the exact colour; macOS would otherwise tint it lighter than the sidebar.
+                Column(Modifier.fillMaxSize()) {
+                    WindowDraggableArea {
+                        Box(Modifier.fillMaxWidth().height(MAC_TITLE_BAR_HEIGHT).background(titleBarColor))
+                    }
+                    Box(Modifier.weight(1f)) { content() }
+                }
+            } else {
+                content()
+            }
         }
     }
 }
+
+/** The standard macOS title bar height, which the traffic lights sit in. */
+private val MAC_TITLE_BAR_HEIGHT = 28.dp
