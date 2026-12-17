@@ -4,13 +4,21 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import com.cereal.client.application.exception.TwoFactorRequiredException
+import com.cereal.client.domain.model.auth.TwoFactorCode
+import com.cereal.client.domain.model.user.User
+import com.cereal.client.domain.provider.AuthProvider
+import com.cereal.client.infrastructure.provider.inmemory.InMemoryAuthProvider
 import org.koin.core.parameter.parametersOf
+import org.koin.dsl.module
 import org.koin.java.KoinJavaComponent
 import testutil.runScreenTest
 import testutil.setScreenContent
@@ -86,6 +94,36 @@ class LoginScreenTest {
 
             onNodeWithText("Forgot password?").assertExists()
         }
+
+    @Test
+    fun twoFactorAccountIsAskedForTheCodeAndCanSwitchToARecoveryCodeOrGoBack() =
+        runScreenTest(overrides = listOf(module { single<AuthProvider> { TwoFactorAuthProvider() } })) {
+            setScreenContent { LoginScreenUnderTest() }
+
+            onNodeWithText("Sign in").performClick()
+            awaitText("Authentication code")
+            onNodeWithText("Enter the 6-digit code from your authenticator app.").assertIsDisplayed()
+            onNodeWithText("Verify").assertIsDisplayed()
+
+            onNodeWithText("Use a recovery code").performClick()
+            onNodeWithText("Recovery code").assertIsDisplayed()
+
+            onNodeWithText("Back to sign in").performClick()
+            onNodeWithText("Password").assertIsDisplayed()
+        }
+
+    private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+}
+
+/** Accepts the password only together with a second factor, like the server does for an account with 2FA. */
+private class TwoFactorAuthProvider(
+    private val delegate: InMemoryAuthProvider = InMemoryAuthProvider(),
+) : AuthProvider by delegate {
+    override suspend fun authenticate(
+        email: String,
+        password: String,
+        twoFactorCode: TwoFactorCode?,
+    ): User = twoFactorCode?.let { delegate.authenticate(email, password, it) } ?: throw TwoFactorRequiredException("Two-factor authentication code required.")
 }
 
 @Composable

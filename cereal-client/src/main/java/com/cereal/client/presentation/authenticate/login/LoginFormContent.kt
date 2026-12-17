@@ -3,6 +3,7 @@ package com.cereal.client.presentation.authenticate.login
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -15,11 +16,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,12 +38,14 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.cereal.client.domain.model.featureflag.FeatureFlag
 import com.cereal.client.domain.repository.FeatureFlagRepository
 import com.cereal.client.presentation.authenticate.components.AuthErrorMessage
+import com.cereal.client.presentation.authenticate.components.AuthLink
 import com.cereal.client.presentation.authenticate.components.AuthTextField
 import com.cereal.client.presentation.model.AuthType
 import com.cereal.client.presentation.model.LoadState
@@ -63,6 +69,14 @@ import com.cereal_automation.cereal_client.generated.resources.login_guest_hint
 import com.cereal_automation.cereal_client.generated.resources.login_or
 import com.cereal_automation.cereal_client.generated.resources.password
 import com.cereal_automation.cereal_client.generated.resources.signing_in
+import com.cereal_automation.cereal_client.generated.resources.two_factor_back
+import com.cereal_automation.cereal_client.generated.resources.two_factor_code
+import com.cereal_automation.cereal_client.generated.resources.two_factor_description
+import com.cereal_automation.cereal_client.generated.resources.two_factor_recovery_code
+import com.cereal_automation.cereal_client.generated.resources.two_factor_recovery_description
+import com.cereal_automation.cereal_client.generated.resources.two_factor_use_authenticator_code
+import com.cereal_automation.cereal_client.generated.resources.two_factor_use_recovery_code
+import com.cereal_automation.cereal_client.generated.resources.two_factor_verify
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -86,6 +100,11 @@ fun LoginFormContent(
     val flags = koinInject<FeatureFlagRepository>()
     val google = flags.isEnabled(FeatureFlag.GOOGLE_SIGN_IN)
     val discord = flags.isEnabled(FeatureFlag.DISCORD_SIGN_IN)
+
+    if (loginViewModel.twoFactorRequired.value) {
+        TwoFactorFormContent(loginViewModel)
+        return
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (google || discord) {
@@ -153,6 +172,73 @@ fun LoginFormContent(
                     CerealText(text = stringResource(Res.string.login))
                 }
             }
+        }
+    }
+}
+
+/** The second step of a password login for an account with two-factor authentication on. */
+@Composable
+private fun TwoFactorFormContent(loginViewModel: LoginViewModel) {
+    val loadingState = loginViewModel.loadingState.value
+    val useRecoveryCode = loginViewModel.useRecoveryCode.value
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(useRecoveryCode) { focusRequester.requestFocus() }
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        CerealText(
+            text =
+                stringResource(
+                    if (useRecoveryCode) Res.string.two_factor_recovery_description else Res.string.two_factor_description,
+                ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = CerealTheme.colorScheme.contentSecondary,
+        )
+
+        if (loadingState is LoadState.Error) {
+            AuthErrorMessage(errorMessage = loadingState.message)
+        }
+
+        AuthTextField(
+            label = stringResource(if (useRecoveryCode) Res.string.two_factor_recovery_code else Res.string.two_factor_code),
+            labelAction =
+                stringResource(
+                    if (useRecoveryCode) Res.string.two_factor_use_authenticator_code else Res.string.two_factor_use_recovery_code,
+                ),
+            onLabelActionClick = { loginViewModel.toggleRecoveryCode() },
+            value = loginViewModel.twoFactorCode.value,
+            onValueChange = { loginViewModel.onTwoFactorCodeChanged(it) },
+            placeholder = if (useRecoveryCode) "" else "123456",
+            icon = Icons.Outlined.Key,
+            isError = loadingState is LoadState.Error,
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = if (useRecoveryCode) KeyboardType.Text else KeyboardType.NumberPassword,
+                    imeAction = ImeAction.Done,
+                ),
+            keyboardActions = KeyboardActions(onDone = { loginViewModel.login() }),
+            modifier = Modifier.focusRequester(focusRequester),
+        )
+
+        CerealButton(
+            onClick = { loginViewModel.login() },
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp).height(40.dp),
+            type = CerealButtonType.Primary,
+            size = CerealButtonSize.Large,
+        ) {
+            if (loadingState.isLoading(AuthType.REGULAR)) {
+                CerealCircularProgressIndicator(
+                    modifier = Modifier.size(13.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp,
+                )
+                CerealText(text = stringResource(Res.string.signing_in), modifier = Modifier.padding(start = 8.dp))
+            } else {
+                CerealText(text = stringResource(Res.string.two_factor_verify))
+            }
+        }
+
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            AuthLink(text = stringResource(Res.string.two_factor_back), onClick = { loginViewModel.cancelTwoFactor() })
         }
     }
 }

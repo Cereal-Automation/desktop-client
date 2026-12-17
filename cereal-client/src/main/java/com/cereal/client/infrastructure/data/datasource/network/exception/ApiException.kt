@@ -19,6 +19,8 @@ class ApiException(
     val httpStatus: Int? = null,
     val url: String? = null,
     val edgeHeaders: Map<String, String> = emptyMap(),
+    /** The login needs a second factor (see [com.cereal.client.application.exception.TwoFactorRequiredException]). */
+    val twoFactorRequired: Boolean = false,
 ) : Exception(message),
     SentryDiagnostics {
     override val sentryContextKey = "api_error"

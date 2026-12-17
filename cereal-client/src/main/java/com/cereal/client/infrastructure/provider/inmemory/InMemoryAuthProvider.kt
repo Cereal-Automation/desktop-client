@@ -1,6 +1,7 @@
 package com.cereal.client.infrastructure.provider.inmemory
 
 import com.cereal.client.domain.model.auth.OAuthProvider
+import com.cereal.client.domain.model.auth.TwoFactorCode
 import com.cereal.client.domain.model.script.ScriptEntitlement
 import com.cereal.client.domain.model.user.Subscription
 import com.cereal.client.domain.model.user.User
@@ -22,6 +23,7 @@ class InMemoryAuthProvider(
     override suspend fun authenticate(
         email: String,
         password: String,
+        twoFactorCode: TwoFactorCode?,
     ): User = user
 
     override suspend fun register(

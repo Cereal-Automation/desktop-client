@@ -5,7 +5,9 @@ import com.cereal.client.application.exception.InvalidLoginCredentialsException
 import com.cereal.client.application.exception.LoginValidationException
 import com.cereal.client.application.exception.OAuthAuthenticationException
 import com.cereal.client.application.exception.RegistrationValidationException
+import com.cereal.client.application.exception.TwoFactorRequiredException
 import com.cereal.client.domain.model.auth.OAuthProvider
+import com.cereal.client.domain.model.auth.TwoFactorCode
 import com.cereal.client.domain.model.script.Release
 import com.cereal.client.domain.model.script.ScriptCapacity
 import com.cereal.client.domain.model.script.ScriptEntitlement
@@ -39,9 +41,19 @@ class AuthProviderImpl(
     override suspend fun authenticate(
         email: String,
         password: String,
+        twoFactorCode: TwoFactorCode?,
     ): User {
         try {
-            val loginResponse = marketplaceDataSource.authenticate(LoginRequestBody(email, password, systemName()))
+            val loginResponse =
+                marketplaceDataSource.authenticate(
+                    LoginRequestBody(
+                        email = email,
+                        password = password,
+                        deviceName = systemName(),
+                        code = (twoFactorCode as? TwoFactorCode.Totp)?.value,
+                        recoveryCode = (twoFactorCode as? TwoFactorCode.Recovery)?.value,
+                    ),
+                )
             return loginResponse.user.toDomain(loginResponse.token)
         } catch (_: AuthenticationException) {
             throw InvalidLoginCredentialsException()
@@ -51,6 +63,10 @@ class AuthProviderImpl(
             // the real message instead of being reported to Sentry as an unexpected error. Mirrors the
             // register() path below.
             e.throwIfThrottled()
+            if (e.twoFactorRequired) {
+                // Password accepted, second factor missing or wrong: the UI asks for the code and retries.
+                throw TwoFactorRequiredException(e.message, e)
+            }
             e.validationErrors?.let { errors ->
                 if (errors.isNotEmpty()) {
                     throw LoginValidationException(errors.joinToString("\n"))

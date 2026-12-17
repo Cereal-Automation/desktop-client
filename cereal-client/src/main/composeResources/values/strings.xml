@@ -173,6 +173,14 @@
     <string name="password_hide">Hide</string>
     <string name="login_google">Google</string>
     <string name="login_discord">Discord</string>
+    <string name="two_factor_description">Enter the 6-digit code from your authenticator app.</string>
+    <string name="two_factor_recovery_description">Enter one of your recovery codes.</string>
+    <string name="two_factor_code">Authentication code</string>
+    <string name="two_factor_recovery_code">Recovery code</string>
+    <string name="two_factor_verify">Verify</string>
+    <string name="two_factor_use_recovery_code">Use a recovery code</string>
+    <string name="two_factor_use_authenticator_code">Use your authenticator code</string>
+    <string name="two_factor_back">Back to sign in</string>
     <string name="signing_you_in">Signing you in…</string>
     <string name="syncing_scripts_progress">Syncing scripts… %1$d of %2$d</string>
     <string name="log_filter_all">ALL</string>

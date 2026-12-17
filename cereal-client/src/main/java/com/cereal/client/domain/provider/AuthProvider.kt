@@ -1,6 +1,7 @@
 package com.cereal.client.domain.provider
 
 import com.cereal.client.domain.model.auth.OAuthProvider
+import com.cereal.client.domain.model.auth.TwoFactorCode
 import com.cereal.client.domain.model.script.ScriptEntitlement
 import com.cereal.client.domain.model.user.Subscription
 import com.cereal.client.domain.model.user.User
@@ -12,9 +13,15 @@ import com.cereal.client.domain.model.user.User
  * [com.cereal.client.domain.repository.SessionRepository], which owns the local session/token.
  */
 interface AuthProvider {
+    /**
+     * Signs in with email and password. For an account with two-factor authentication on, the first
+     * call (without [twoFactorCode]) throws
+     * [com.cereal.client.application.exception.TwoFactorRequiredException]; repeat it with the code.
+     */
     suspend fun authenticate(
         email: String,
         password: String,
+        twoFactorCode: TwoFactorCode? = null,
     ): User
 
     suspend fun register(

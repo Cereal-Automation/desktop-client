@@ -675,7 +675,7 @@ class MarketplaceApiClient(
                     }
                 }
 
-            throw apiException(response, errorResponse?.message, errorResponse?.errors)
+            throw apiException(response, errorResponse?.message, errorResponse?.errors, errorResponse?.twoFactorRequired == true)
         }
     }
 
@@ -690,12 +690,14 @@ class MarketplaceApiClient(
         response: Response,
         message: String?,
         validationErrors: List<String>? = null,
+        twoFactorRequired: Boolean = false,
     ) = ApiException(
         message = message ?: "Request failed with HTTP ${response.code}.",
         validationErrors = validationErrors,
         httpStatus = response.code,
         url = response.request.url.toString(),
         edgeHeaders = response.diagnosticHeaders(),
+        twoFactorRequired = twoFactorRequired,
     )
 
     private companion object {

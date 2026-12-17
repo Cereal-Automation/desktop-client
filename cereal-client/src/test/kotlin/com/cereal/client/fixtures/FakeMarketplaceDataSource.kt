@@ -81,7 +81,13 @@ class FakeMarketplaceDataSource : MarketplaceDataSource {
     /** Emails passed to [forgotPassword], in call order. */
     val forgotPasswordEmails: MutableList<String> = mutableListOf()
 
-    override suspend fun authenticate(loginRequestBody: LoginRequestBody): LoginResponse = loginResponse
+    /** The last body sent to [authenticate]. */
+    var lastLoginRequest: LoginRequestBody? = null
+
+    override suspend fun authenticate(loginRequestBody: LoginRequestBody): LoginResponse {
+        lastLoginRequest = loginRequestBody
+        return loginResponse
+    }
 
     override suspend fun authenticateGuest(guestLoginRequestBody: GuestLoginRequestBody): LoginResponse = loginResponse
 

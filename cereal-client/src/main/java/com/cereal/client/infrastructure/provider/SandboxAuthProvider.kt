@@ -1,6 +1,7 @@
 package com.cereal.client.infrastructure.provider
 
 import com.cereal.client.domain.model.auth.OAuthProvider
+import com.cereal.client.domain.model.auth.TwoFactorCode
 import com.cereal.client.domain.model.script.Release
 import com.cereal.client.domain.model.script.ScriptCapacity
 import com.cereal.client.domain.model.script.ScriptEntitlement
@@ -47,6 +48,7 @@ class SandboxAuthProvider(
     override suspend fun authenticate(
         email: String,
         password: String,
+        twoFactorCode: TwoFactorCode?,
     ): User = mockUser
 
     override suspend fun authenticateGuest(): User = mockUser

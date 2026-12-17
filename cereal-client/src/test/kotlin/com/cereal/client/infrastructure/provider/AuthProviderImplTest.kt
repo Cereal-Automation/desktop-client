@@ -5,7 +5,9 @@ import com.cereal.client.application.exception.InvalidLoginCredentialsException
 import com.cereal.client.application.exception.LoginValidationException
 import com.cereal.client.application.exception.OAuthAuthenticationException
 import com.cereal.client.application.exception.RegistrationValidationException
+import com.cereal.client.application.exception.TwoFactorRequiredException
 import com.cereal.client.domain.model.auth.OAuthProvider
+import com.cereal.client.domain.model.auth.TwoFactorCode
 import com.cereal.client.domain.model.script.ScriptCapacity
 import com.cereal.client.domain.model.script.ScriptEntitlement
 import com.cereal.client.domain.model.user.Subscription
@@ -292,6 +294,57 @@ class AuthProviderImplTest {
             assertFailsWith<InvalidLoginCredentialsException> {
                 authProvider.authenticate("alice@example.com", "wrong")
             }
+        }
+
+    @Test
+    fun `authenticate sends no second factor by default`() =
+        runTest {
+            provider.authenticate("alice@example.com", "secret")
+
+            val body = marketplaceDataSource.lastLoginRequest!!
+            assertNull(body.code)
+            assertNull(body.recoveryCode)
+        }
+
+    @Test
+    fun `authenticate sends an authenticator code as code`() =
+        runTest {
+            provider.authenticate("alice@example.com", "secret", TwoFactorCode.Totp("123456"))
+
+            val body = marketplaceDataSource.lastLoginRequest!!
+            assertEquals("123456", body.code)
+            assertNull(body.recoveryCode)
+        }
+
+    @Test
+    fun `authenticate sends a recovery code as recovery_code`() =
+        runTest {
+            provider.authenticate("alice@example.com", "secret", TwoFactorCode.Recovery("aaaa-bbbb"))
+
+            val body = marketplaceDataSource.lastLoginRequest!!
+            assertNull(body.code)
+            assertEquals("aaaa-bbbb", body.recoveryCode)
+        }
+
+    @Test
+    fun `authenticate translates a two-factor 422 to TwoFactorRequiredException with the server message`() =
+        runTest {
+            val failing = mockk<MarketplaceDataSource>(relaxed = true)
+            coEvery { failing.authenticate(any()) } throws
+                ApiException("The two-factor authentication code is invalid.", httpStatus = 422, twoFactorRequired = true)
+            val authProvider =
+                AuthProviderImpl(
+                    marketplaceDataSource = failing,
+                    userSession = userSession,
+                    subscriptionDataSource = subscriptionDataSource,
+                    oauthDataSource = oauthDataSource,
+                )
+
+            val exception =
+                assertFailsWith<TwoFactorRequiredException> {
+                    authProvider.authenticate("alice@example.com", "secret", TwoFactorCode.Totp("000000"))
+                }
+            assertEquals("The two-factor authentication code is invalid.", exception.message)
         }
 
     @Test
