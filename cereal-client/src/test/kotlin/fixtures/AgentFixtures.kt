@@ -12,6 +12,7 @@ import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.script.ScriptVariant
 import com.cereal.client.domain.model.script.configuration.ConfigItemType
+import com.cereal.client.domain.model.script.configuration.ConfigSection
 import com.cereal.client.domain.model.script.configuration.ConfigValue
 import com.cereal.client.domain.model.script.configuration.ScriptConfigurationDefinition
 import com.cereal.client.domain.model.script.configuration.ScriptConfigurationItemDefinition
@@ -92,9 +93,13 @@ fun anAgentItem(
 @Suppress("UNCHECKED_CAST")
 val fakeRunModeType = ConfigItemType.EnumConfigItem(FakeRunMode::class as KClass<Enum<*>>)
 
+/** The agent's collapsed "Advanced" section, where its caps live. */
+val agentAdvancedSection = ConfigSection("advanced", "Advanced", collapsed = true, order = 2)
+
 /**
  * The agent's definition as the client sees it: what Home shows (goal, start URL, run mode, and in Repeat check every
- * and vary by) plus one nullable item that stays behind More options.
+ * and vary by) plus Max steps, which like the real caps is non-nullable with a default but sits in the collapsed
+ * Advanced section, so it stays behind More options.
  */
 fun agentConfigurationItems(): List<ScriptConfigurationItemDefinition> =
     listOf(
@@ -103,7 +108,7 @@ fun agentConfigurationItems(): List<ScriptConfigurationItemDefinition> =
         anAgentItem("runMode", fakeRunModeType, 2, defaultValue = ConfigValue.EnumValue(FakeRunMode.Once), stateModifier = AlwaysRequired),
         anAgentItem("repeatInterval", ConfigItemType.IntConfigItem, 3, defaultValue = ConfigValue.IntValue(300), stateModifier = RepeatOnly),
         anAgentItem("repeatJitter", ConfigItemType.IntConfigItem, 4, defaultValue = ConfigValue.IntValue(20), stateModifier = RepeatOnly),
-        anAgentItem("maxSteps", ConfigItemType.IntConfigItem, 31, defaultValue = ConfigValue.IntValue(40)).copy(isNullable = true),
+        anAgentItem("maxSteps", ConfigItemType.IntConfigItem, 31, defaultValue = ConfigValue.IntValue(40)).copy(section = agentAdvancedSection),
     )
 
 /** An installed AI browser agent whose definition has the given [items] ([agentConfigurationItems] by default). */
