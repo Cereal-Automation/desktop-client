@@ -161,6 +161,23 @@ class LlmProviderListModelsTest {
         }
 
     @Test
+    fun `a model whose id names speech, embedding, image or live use is hidden`() =
+        runTest {
+            listOf(
+                "models/gemini-2.5-flash-preview-tts",
+                "gemini-2.5-flash-native-audio-preview",
+                "gemini-embedding-001",
+                "imagen-4.0-generate-001",
+                "gemini-2.0-flash-live-001",
+                "whisper-1",
+                "gpt-4o-mini-transcribe",
+                "dall-e-3",
+            ).forEach { assertEquals(emptyList<LlmModel>(), listOne("""{"id":"$it"}"""), it) }
+            assertEquals(listOf("gemini-flash-latest"), listOne("""{"id":"gemini-flash-latest"}""").map { it.id })
+            assertEquals(listOf("gemma-4-31b-it"), listOne("""{"id":"gemma-4-31b-it"}""").map { it.id })
+        }
+
+    @Test
     fun `a model that doesn't support tools is hidden`() =
         runTest {
             assertEquals(emptyList<LlmModel>(), listOne("""{"id":"m","supported_parameters":["temperature"]}"""))
