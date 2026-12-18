@@ -1,6 +1,5 @@
 package com.cereal.client.infrastructure.bootstrap
 
-import com.cereal.client.application.Environment
 import com.cereal_automation.cereal_client.BuildConfig
 import java.io.File
 
@@ -19,15 +18,12 @@ import java.io.File
  */
 object ApplicationHome {
     /**
-     * Environment differentiator appended to the directory name. Production is unsuffixed because it
-     * is the name users see; the other environments are developer-facing.
+     * Environment differentiator appended to the directory name, computed at build time (see
+     * `homeSuffix` in cereal-client.gradle.kts). Production built by CI is unsuffixed because it is
+     * the name users see; a production build made locally gets `-LocalProd` so its debug keys never
+     * meet the installed app's data. The other environments are developer-facing.
      */
-    val environmentSuffix: String =
-        when (BuildConfig.ENVIRONMENT) {
-            Environment.ACCEPTANCE -> "-Acc"
-            Environment.LOCAL -> "-Local"
-            Environment.PRODUCTION -> ""
-        }
+    val environmentSuffix: String = BuildConfig.HOME_SUFFIX
 
     private val brandDirectoryName: String =
         BuildConfig.BRAND_ID.ifBlank { null }?.let { BuildConfig.BRAND_HOME_DIR } ?: "Cereal"
