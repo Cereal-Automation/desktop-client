@@ -193,6 +193,11 @@ tasks {
 tasks.withType<Test> {
     useJUnitPlatform() // This is required for JUnit 5
     maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+    // CI keeps no test reports: print a failure's message (expected/actual) and stack in the log.
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
 }
 
 // The sandboxed `mock` flavor bundles script JARs so runnable scripts are available out-of-the-box
