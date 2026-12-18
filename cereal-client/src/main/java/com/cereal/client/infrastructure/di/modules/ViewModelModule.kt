@@ -81,6 +81,8 @@ object ViewModelModule {
                     getReleasesRequiringClientUpdateInteractor = get(),
                     getMarketplaceListingsInteractor = get(),
                     removeMarketplaceScriptInteractor = get(),
+                    observeMyScriptsIntroDismissedInteractor = get(),
+                    setMyScriptsIntroDismissedInteractor = get(),
                     errorResolver = get(),
                     onStartNewInstance = onStartNewInstance,
                 )

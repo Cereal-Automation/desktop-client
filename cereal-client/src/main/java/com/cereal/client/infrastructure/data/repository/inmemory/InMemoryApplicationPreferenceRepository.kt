@@ -15,6 +15,7 @@ class InMemoryApplicationPreferenceRepository : ApplicationPreferenceRepository 
     private val discordActivityStatusEnabled = MutableStateFlow(true)
     private val showDebugLogs = MutableStateFlow(false)
     private val sidebarCollapsed = MutableStateFlow(false)
+    private val myScriptsIntroDismissed = MutableStateFlow(false)
     private val proxyHealthCheckInterval = MutableStateFlow(ProxyHealthCheckInterval.Default)
     private val taskSetupSort = MutableStateFlow(TaskSetupSort.Default)
 
@@ -41,6 +42,12 @@ class InMemoryApplicationPreferenceRepository : ApplicationPreferenceRepository 
     }
 
     override suspend fun isSidebarCollapsed(): Flow<Boolean> = sidebarCollapsed
+
+    override suspend fun setMyScriptsIntroDismissed(dismissed: Boolean) {
+        myScriptsIntroDismissed.value = dismissed
+    }
+
+    override suspend fun isMyScriptsIntroDismissed(): Flow<Boolean> = myScriptsIntroDismissed
 
     override suspend fun setProxyHealthCheckInterval(interval: ProxyHealthCheckInterval) {
         proxyHealthCheckInterval.value = interval

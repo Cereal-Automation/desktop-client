@@ -69,6 +69,20 @@ class ApplicationPreferenceRepositoryImpl(
         }
     }
 
+    override suspend fun setMyScriptsIntroDismissed(dismissed: Boolean) {
+        val key = ApplicationPreferenceKey.MyScriptsIntroDismissed.key
+        keyValueDataSource.setBooleanByKey(key, dismissed, userSession.requireUser())
+    }
+
+    override suspend fun isMyScriptsIntroDismissed(): Flow<Boolean> {
+        val key = ApplicationPreferenceKey.MyScriptsIntroDismissed.key
+        val defaultValue = ApplicationPreferenceKey.MyScriptsIntroDismissed.defaultValue
+
+        return keyValueDataSource.getBooleanByKey(key, userSession.requireUser()).map {
+            it ?: defaultValue
+        }
+    }
+
     override suspend fun setProxyHealthCheckInterval(interval: ProxyHealthCheckInterval) {
         val key = ApplicationPreferenceKey.ProxyHealthCheckInterval.key
         keyValueDataSource.setStringByKey(key, interval.storageValue, userSession.requireUser())

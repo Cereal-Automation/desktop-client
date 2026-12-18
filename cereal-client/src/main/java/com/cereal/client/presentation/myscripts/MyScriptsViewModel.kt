@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.Interactor
 import com.cereal.client.application.agent.canUninstall
+import com.cereal.client.application.interactor.app.ObserveMyScriptsIntroDismissedInteractor
+import com.cereal.client.application.interactor.app.SetMyScriptsIntroDismissedInteractor
 import com.cereal.client.application.interactor.marketplace.GetMarketplaceListingsInteractor
 import com.cereal.client.application.interactor.marketplace.GetPackagesWithRunningTasksInteractor
 import com.cereal.client.application.interactor.marketplace.RemoveMarketplaceScriptInteractor
@@ -13,6 +15,7 @@ import com.cereal.client.application.interactor.script.GetReleasesRequiringClien
 import com.cereal.client.application.interactor.script.GetScriptsInteractor
 import com.cereal.client.application.interactor.script.GetSdkVersionInteractor
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
+import com.cereal.client.domain.model.script.ScriptFeature
 import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.entryIds
 import com.cereal.client.domain.model.script.entryName
@@ -38,6 +41,8 @@ class MyScriptsViewModel(
     private val getReleasesRequiringClientUpdateInteractor: GetReleasesRequiringClientUpdateInteractor,
     private val getMarketplaceListingsInteractor: GetMarketplaceListingsInteractor,
     private val removeMarketplaceScriptInteractor: RemoveMarketplaceScriptInteractor,
+    private val observeMyScriptsIntroDismissedInteractor: ObserveMyScriptsIntroDismissedInteractor,
+    private val setMyScriptsIntroDismissedInteractor: SetMyScriptsIntroDismissedInteractor,
     private val errorResolver: ErrorResolver,
     private val onStartNewInstance: (ScriptRequest) -> Unit = {},
 ) {
@@ -46,6 +51,13 @@ class MyScriptsViewModel(
         CLIENT_UPDATE_REQUIRED,
         UPDATE_AVAILABLE,
         RUNNING_TASKS,
+    }
+
+    /** The quick filters above the grid. */
+    enum class Filter {
+        ALL,
+        UPDATES,
+        RUNNING,
     }
 
     data class InstalledScriptRow(
@@ -58,7 +70,29 @@ class MyScriptsViewModel(
         val isListingLoading: Boolean,
         /** The variant this row stands for; null for the package's default entry. */
         val variantId: String? = null,
+        /** The marketplace lookup for this script failed (e.g. offline), so it is unknown whether it has a listing. */
+        val isListingUnknown: Boolean = false,
     ) {
+        /**
+         * The marketplace has no listing for this script: a team or development script, or one taken off the
+         * marketplace. Not decided while the lookup is pending or failed, so an offline client doesn't move every row.
+         */
+        val isUnlisted: Boolean get() = listing == null && !isListingLoading && !isListingUnknown
+
+        val hasUpdate: Boolean
+            get() = status == InstalledScriptStatus.UPDATE_AVAILABLE || status == InstalledScriptStatus.CLIENT_UPDATE_REQUIRED
+
+        /** The script asks for the user's AI model (manifest feature `llm`). */
+        val usesAiModel: Boolean get() = scriptPackage.manifest.declares(ScriptFeature.LLM)
+
+        /** The text a search matches against: the name, the description, the developer and the tags. */
+        internal val searchText: String
+            get() =
+                listOfNotNull(name, listing?.shortDescription, listing?.developer?.name, scriptPackage.manifest.name)
+                    .plus(listing?.tags.orEmpty())
+                    .joinToString(" ")
+                    .lowercase()
+
         /** Only rows with a marketplace listing can open the script detail dialog. */
         val isClickable: Boolean get() = listing != null
 
@@ -76,6 +110,11 @@ class MyScriptsViewModel(
     private val sdkVersion = mutableStateOf<SemVer?>(null)
     private val removingPackages = mutableStateOf<Set<String>>(emptySet())
     private val pendingListingLookups = mutableStateOf<Set<String>>(emptySet())
+    private val failedListingLookups = mutableStateOf<Set<String>>(emptySet())
+    private val introDismissed = mutableStateOf<Boolean?>(null)
+
+    val searchQuery = mutableStateOf("")
+    val filter = mutableStateOf(Filter.ALL)
 
     // Package names already sent to the marketplace, so each is looked up at most once.
     private var requestedPackageNames = emptySet<String>()
@@ -96,9 +135,35 @@ class MyScriptsViewModel(
                         isRemoving = packageName in removingPackages.value,
                         isListingLoading = packageName in pendingListingLookups.value,
                         variantId = variantId,
+                        isListingUnknown = packageName in failedListingLookups.value,
                     )
                 }.sortedBy { it.name.lowercase() }
         }
+
+    /** Rows that match the search, before the quick filter: the counts on the filter buttons come from these. */
+    private val searchedRows: State<List<InstalledScriptRow>> =
+        derivedStateOf {
+            val query = searchQuery.value.trim().lowercase()
+            if (query.isEmpty()) rows.value else rows.value.filter { query in it.searchText }
+        }
+
+    private val filteredRows: State<List<InstalledScriptRow>> =
+        derivedStateOf { searchedRows.value.filter { it.matches(filter.value) } }
+
+    /** The cards in the main grid: every script with a listing, or whose listing is still loading or unknown. */
+    val marketplaceRows: State<List<InstalledScriptRow>> = derivedStateOf { filteredRows.value.filterNot { it.isUnlisted } }
+
+    /** Scripts without a marketplace listing, shown in their own group under the grid. */
+    val unlistedRows: State<List<InstalledScriptRow>> = derivedStateOf { filteredRows.value.filter { it.isUnlisted } }
+
+    /** How many searched rows each quick filter would show. */
+    val filterCounts: State<Map<Filter, Int>> =
+        derivedStateOf { Filter.entries.associateWith { f -> searchedRows.value.count { it.matches(f) } } }
+
+    /** The intro stays hidden until the stored choice is known, so it doesn't flash for users who closed it. */
+    val showIntro: State<Boolean> = derivedStateOf { introDismissed.value == false }
+
+    val isUnlistedGroupExpanded = mutableStateOf(true)
 
     val selectedScript = mutableStateOf<MarketplaceScript?>(null)
 
@@ -108,6 +173,13 @@ class MyScriptsViewModel(
     val errorAction = errorResolver.errorAction
 
     init {
+        scope.launch(dispatcherProvider.io) {
+            observeMyScriptsIntroDismissedInteractor(Interactor.None()).collectLatest { result ->
+                withContext(dispatcherProvider.main) {
+                    introDismissed.value = if (result is SuspendableResult.Success) result.value else false
+                }
+            }
+        }
         scope.launch(dispatcherProvider.io) {
             getSdkVersionInteractor(Interactor.None()) { result ->
                 withContext(dispatcherProvider.main) {
@@ -174,9 +246,12 @@ class MyScriptsViewModel(
         scope.launch(dispatcherProvider.io) {
             getMarketplaceListingsInteractor(GetMarketplaceListingsInteractor.Params(missing)) { result ->
                 withContext(dispatcherProvider.main) {
-                    // A failure is deliberately not surfaced: rows simply stay manifest-only (e.g. offline).
+                    // A failure is deliberately not surfaced: rows simply stay manifest-only (e.g. offline), but are
+                    // marked unknown so they aren't mistaken for scripts without a listing.
                     if (result is SuspendableResult.Success) {
                         listings.value = listings.value + result.value
+                    } else {
+                        failedListingLookups.value = failedListingLookups.value + missing
                     }
                     pendingListingLookups.value = pendingListingLookups.value - missing
                 }
@@ -187,6 +262,30 @@ class MyScriptsViewModel(
     fun onRowClicked(row: InstalledScriptRow) {
         selectedScript.value = row.listing ?: return
         selectedVariantId = row.variantId
+    }
+
+    fun onSearchQueryChanged(query: String) {
+        searchQuery.value = query
+    }
+
+    fun onFilterChanged(newFilter: Filter) {
+        filter.value = newFilter
+    }
+
+    fun onToggleUnlistedGroup() {
+        isUnlistedGroupExpanded.value = !isUnlistedGroupExpanded.value
+    }
+
+    fun onDismissIntro() {
+        introDismissed.value = true
+        scope.launch(dispatcherProvider.io) {
+            setMyScriptsIntroDismissedInteractor(SetMyScriptsIntroDismissedInteractor.Params(dismissed = true))
+        }
+    }
+
+    /** Opens the new-task flow for this row's entry straight from its card. */
+    fun onCreateTask(row: InstalledScriptRow) {
+        onStartNewInstance.invoke(ScriptRequest(row.scriptPackage.manifest.packageName, row.variantId))
     }
 
     fun onDismissDetail() {
@@ -226,3 +325,10 @@ class MyScriptsViewModel(
         }
     }
 }
+
+private fun MyScriptsViewModel.InstalledScriptRow.matches(filter: MyScriptsViewModel.Filter): Boolean =
+    when (filter) {
+        MyScriptsViewModel.Filter.ALL -> true
+        MyScriptsViewModel.Filter.UPDATES -> hasUpdate
+        MyScriptsViewModel.Filter.RUNNING -> hasRunningTasks
+    }

@@ -79,10 +79,23 @@ internal fun scriptColorFor(name: String): Color = scriptColors[name.hashCode().
 internal fun ScriptIcon(
     script: MarketplaceScript,
     size: Dp = 40.dp,
+) = ScriptIcon(title = script.title, colorKey = script.id, size = size)
+
+/**
+ * The same letter icon for a script that may have no marketplace listing.
+ *
+ * @param title    The name whose first letter is shown.
+ * @param colorKey Picks the color; pass the listing id when there is one, so the icon matches the marketplace.
+ */
+@Composable
+internal fun ScriptIcon(
+    title: String,
+    colorKey: String,
+    size: Dp = 40.dp,
 ) {
-    val iconColor = scriptColorFor(script.id)
+    val iconColor = scriptColorFor(colorKey)
     val letter =
-        script.title
+        title
             .firstOrNull { it.isLetter() }
             ?.uppercaseChar()
             ?.toString() ?: "#"
