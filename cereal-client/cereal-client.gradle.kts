@@ -47,7 +47,19 @@ fun brandAsset(relativePath: String): File {
     return if (branded != null && branded.exists()) branded else project.file(relativePath)
 }
 
+// Home-directory suffix: ~/Cereal<suffix>. Read by ApplicationHome (data) and Logback (logs).
+// A production build made outside CI carries the local debug Sekret keys, so it can't decrypt
+// what the installed app stored in ~/Cereal, and the installed app can't decrypt what it writes
+// (each one logs the other out). It gets its own folder instead.
+val homeSuffix =
+    when (project.findProperty("environment").toString()) {
+        "acceptance" -> "-Acc"
+        "local" -> "-Local"
+        else -> if (providers.environmentVariable("GITHUB_ACTIONS").orNull == "true") "" else "-LocalProd"
+    }
+
 buildConfig {
+    buildConfigField("HOME_SUFFIX", homeSuffix)
     buildConfigField("APP_NAME", project.name)
     buildConfigField("APP_VERSION", project.version.toString())
 
@@ -328,15 +340,8 @@ compose.desktop {
             jvmArgs("-DLOG_LEVEL=info")
         }
 
-        // Pass the environment home-directory suffix so Logback writes logs to the
-        // correct environment-specific folder (e.g. ~/Cereal-Local/Logs, ~/Cereal-Acc/Logs,
-        // ~/Cereal/Logs) — mirrors the suffix applied in CerealConfiguration.
-        val homeSuffix =
-            when (project.findProperty("environment").toString()) {
-                "acceptance" -> "-Acc"
-                "local" -> "-Local"
-                else -> ""
-            }
+        // Pass the home-directory suffix so Logback writes logs to the same folder the app
+        // uses for its data (see [homeSuffix]).
         jvmArgs("-DCEREAL_HOME_SUFFIX=$homeSuffix")
     }
 }
