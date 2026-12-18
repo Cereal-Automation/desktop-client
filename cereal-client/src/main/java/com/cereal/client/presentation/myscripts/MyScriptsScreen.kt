@@ -108,6 +108,7 @@ import com.cereal_automation.cereal_client.generated.resources.my_scripts_unlist
 import com.cereal_automation.cereal_client.generated.resources.my_scripts_update_available
 import com.cereal_automation.cereal_client.generated.resources.my_scripts_uses_ai_model
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.parameter.parametersOf
 import org.koin.java.KoinJavaComponent
@@ -234,7 +235,7 @@ private fun GridHeader(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(CerealTheme.spacing.md)) {
         CerealText(
-            text = stringResource(Res.string.my_scripts_subtitle, installedCount),
+            text = pluralStringResource(Res.plurals.my_scripts_subtitle, installedCount, installedCount),
             style = MaterialTheme.typography.bodyMedium,
             color = CerealTheme.colorScheme.contentSecondary,
         )

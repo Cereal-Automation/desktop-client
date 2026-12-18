@@ -580,7 +580,10 @@
     <string name="my_scripts_empty_action_browse">Browse marketplace</string>
     <string name="my_scripts_update_available">Update available</string>
     <string name="my_scripts_running_tasks">Running tasks</string>
-    <string name="my_scripts_subtitle">%1$d scripts installed. Pick one and create a task to start it.</string>
+    <plurals name="my_scripts_subtitle">
+        <item quantity="one">%1$d script installed. Pick it and create a task to start it.</item>
+        <item quantity="other">%1$d scripts installed. Pick one and create a task to start it.</item>
+    </plurals>
     <string name="my_scripts_search_placeholder">Search scripts, developers or sites</string>
     <string name="my_scripts_filter_all">All</string>
     <string name="my_scripts_filter_updates">Updates</string>
