@@ -3,6 +3,7 @@ package com.cereal.client.application
 import com.cereal.client.application.exception.CerealException
 import com.cereal.client.application.exception.CorruptDownloadException
 import com.cereal.client.application.exception.InvalidSignatureException
+import com.cereal.client.infrastructure.data.datasource.network.exception.AuthenticationException
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import io.mockk.every
 import io.mockk.mockk
@@ -182,6 +183,26 @@ class InteractorTest {
             // Then
             verify(exactly = 0) { Sentry.captureException(any<Throwable>(), any<ScopeCallback>()) }
             assertEquals(true, caughtException is CerealException)
+        }
+
+    @Test
+    fun `invoke should not report a signed-out AuthenticationException to Sentry`() =
+        runTest {
+            // Given: no token, or one the server rejects with a 401 — the user must sign in, not a bug.
+            val interactor =
+                object : Interactor<String, Interactor.None>() {
+                    override suspend fun run(params: Interactor.None): String = throw AuthenticationException()
+                }
+            var caughtException: Exception? = null
+
+            // When
+            interactor(Interactor.None()) { result ->
+                result.fold({}, { caughtException = it })
+            }
+
+            // Then
+            verify(exactly = 0) { Sentry.captureException(any<Throwable>(), any<ScopeCallback>()) }
+            assertEquals("User is not authenticated, please login.", caughtException?.message)
         }
 
     @Test
