@@ -111,14 +111,16 @@ class LlmHttp(
     }
 
     /**
-     * One `/models` entry as an [LlmModel], or null when the entry says the model can't chat or has no string
-     * `id` (it's skipped, not fatal). Any other field of the wrong shape counts as missing.
+     * One `/models` entry as an [LlmModel], or null when the entry says the model can't chat, its id names a
+     * non-chat model ([NON_CHAT_ID_WORDS]), or it has no string `id` (it's skipped, not fatal). Any other field of
+     * the wrong shape counts as missing.
      */
     private fun JsonObject.toChatModel(): LlmModel? {
         val id = string("id")?.removePrefix("models/")?.takeIf { it.isNotBlank() } ?: return null
         val outputs = (this["architecture"] as? JsonObject)?.strings("output_modalities")
         val hidden =
-            (outputs != null && outputs != listOf("text")) ||
+            id.split(ID_WORD_SEPARATORS).any { it in NON_CHAT_ID_WORDS } ||
+                (outputs != null && outputs != listOf("text")) ||
                 strings("endpoints")?.contains(CHAT_COMPLETIONS_ENDPOINT) == false ||
                 strings("supported_parameters")?.contains("tools") == false
         if (hidden) return null
@@ -258,6 +260,31 @@ class LlmHttp(
         const val PROVIDER_SWITCHED_MESSAGE =
             "This conversation has a reply from a different AI provider. Start a new conversation after changing the provider in Settings → AI."
         private const val CHAT_COMPLETIONS_ENDPOINT = "/api/v1/chat/completions"
+
+        /**
+         * OpenAI's and Gemini's `/models` say nothing about what a model does, so speech, embedding, image, video
+         * and live-only models are told apart by a word in their id (e.g. `gemini-2.5-flash-preview-tts`, `whisper-1`).
+         * ponytail: id heuristic, a new non-chat family slips through until its word is added here.
+         */
+        private val NON_CHAT_ID_WORDS =
+            setOf(
+                "tts",
+                "whisper",
+                "transcribe",
+                "audio",
+                "realtime",
+                "live",
+                "embedding",
+                "moderation",
+                "image",
+                "imagen",
+                "dall",
+                "veo",
+                "sora",
+                "lyria",
+                "aqa",
+            )
+        private val ID_WORD_SEPARATORS = Regex("[-./:_]")
         private const val HTTP_TOO_MANY_REQUESTS = 429
         private val SERVER_ERRORS = 500..599
         private val JSON = "application/json".toMediaType()
