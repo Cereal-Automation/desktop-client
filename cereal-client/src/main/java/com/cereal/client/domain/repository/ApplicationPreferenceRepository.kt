@@ -25,6 +25,10 @@ interface ApplicationPreferenceRepository {
 
     suspend fun isSidebarCollapsed(): Flow<Boolean>
 
+    suspend fun setMyScriptsIntroDismissed(dismissed: Boolean)
+
+    suspend fun isMyScriptsIntroDismissed(): Flow<Boolean>
+
     suspend fun setProxyHealthCheckInterval(interval: ProxyHealthCheckInterval)
 
     suspend fun getProxyHealthCheckInterval(): Flow<ProxyHealthCheckInterval>
