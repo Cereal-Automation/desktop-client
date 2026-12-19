@@ -121,6 +121,10 @@ _Avoid_: affiliate ID (that is the earner's account, not the URL part), tracking
 The client adding Cereal's affiliate tag to an untagged merchant URL as it leaves the client (notifications, confirmation URL). Applies only on a direct match of the URL's host to a program's merchant domain; short links and other redirects are never expanded. The result is a **rewritten link**; notification history keeps the original.
 _Avoid_: link replacement, link injection, monetisation
 
+**Affiliate program**:
+Cereal's membership of one merchant's program on one network: the merchant domains it covers and how a link to that merchant becomes a **rewritten link**. A URL to one of those domains that carries no **affiliate tag** gets an **affiliate rewrite**; when several programs match, the most specific domain and path wins.
+_Avoid_: rewrite rule, merchant program, offer, campaign
+
 **Affiliate links** (setting):
 The one switch in *Settings → Privacy* that turns **affiliate rewrite** on or off for every outgoing link. On by default. Off means no link is rewritten, so no disclosure appears.
 _Avoid_: affiliate mode, monetisation setting
