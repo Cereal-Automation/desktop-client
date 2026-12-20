@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 
 @OptIn(FlowPreview::class)
+@Suppress("LongParameterList")
 class BootstrapInteractor(
     private val config: ApplicationConfig,
     private val systemRepository: SystemProvider,
