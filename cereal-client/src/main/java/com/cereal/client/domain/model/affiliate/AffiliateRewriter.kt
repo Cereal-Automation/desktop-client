@@ -2,6 +2,7 @@ package com.cereal.client.domain.model.affiliate
 
 import com.cereal.client.domain.model.notification.DiscordEmbed
 import com.cereal.client.domain.model.notification.DiscordNotificationData
+import com.cereal.client.domain.model.notification.EmailNotificationData
 import com.cereal.client.domain.model.notification.Notification
 import java.net.URI
 import java.net.URLEncoder
@@ -29,6 +30,7 @@ object AffiliateRewriter {
         return try {
             when (notification) {
                 is DiscordNotificationData -> notification.rewritten(links)
+                is EmailNotificationData -> notification.rewritten(links)
                 else -> notification
             }.takeIf { links.changed } ?: notification
         } catch (
@@ -53,6 +55,11 @@ object AffiliateRewriter {
             embeds = embeds,
             content = if (links.changed) listOfNotNull(content, "-# $DISCLOSURE").joinToString("\n") else content,
         )
+    }
+
+    private fun EmailNotificationData.rewritten(links: LinkRewriter): EmailNotificationData {
+        val body = links.text(body)
+        return copy(body = if (links.changed) "$body\n\n$DISCLOSURE" else body)
     }
 
     private fun DiscordEmbed.rewritten(links: LinkRewriter): DiscordEmbed =
