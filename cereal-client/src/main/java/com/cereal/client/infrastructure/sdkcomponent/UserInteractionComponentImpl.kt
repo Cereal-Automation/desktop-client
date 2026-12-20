@@ -3,10 +3,12 @@ package com.cereal.client.infrastructure.sdkcomponent
 import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.exception.CrashReporter
 import com.cereal.client.application.interactor.notification.SendNotificationFromScriptInstanceInteractor
+import com.cereal.client.domain.model.affiliate.AffiliateRewriter
 import com.cereal.client.domain.model.notification.NotificationDeliveryStatus
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.task.TaskStatus
 import com.cereal.client.domain.model.task.UserInteraction
+import com.cereal.client.domain.provider.AffiliateConfigProvider
 import com.cereal.client.domain.provider.RemoteApprovalProvider
 import com.cereal.client.domain.repository.TasksRepository
 import com.cereal.sdk.component.userinteraction.ConfirmationResult
@@ -31,6 +33,7 @@ class UserInteractionComponentImpl(
     private val sendNotification: SendNotificationFromScriptInstanceInteractor,
     private val scriptPackageInstance: ScriptPackageInstance?,
     private val remoteApproval: RemoteApprovalProvider,
+    private val affiliateConfigProvider: AffiliateConfigProvider,
 ) : UserInteractionComponent {
     override suspend fun showUrl(
         title: String,
@@ -96,15 +99,17 @@ class UserInteractionComponentImpl(
         declineLabel: String,
         timeout: Duration,
     ): ConfirmationResult {
+        val shownUrl = url?.let { affiliateUrl(it) }
         val confirmation =
             UserInteraction.Confirmation(
                 title = title,
                 question = question,
                 details = details,
-                url = url,
+                url = shownUrl,
                 confirmLabel = confirmLabel,
                 declineLabel = declineLabel,
                 expiresAt = if (timeout.isFinite()) Clock.System.now() + timeout else null,
+                affiliateDisclosure = shownUrl != url,
             )
         tasksRepository.setUserInteraction(taskId, confirmation)
         // Fire and forget: the answer never waits on a send. Not the task's scope, so the buttons sent are
@@ -137,6 +142,12 @@ class UserInteractionComponentImpl(
                 priorAttempts = listOfNotNull(remote),
             ),
         )
+    }
+
+    /** [url] as a rewritten link, once: the heads-up and remote approval carry it, and the click-host veto stops a second rewrite. */
+    private suspend fun affiliateUrl(url: String): String {
+        val subId = scriptPackageInstance?.definition?.manifest?.packageName ?: return url
+        return AffiliateRewriter.rewriteUrl(url, affiliateConfigProvider.getConfig(), subId)
     }
 
     private suspend fun updateStatus(message: String) {

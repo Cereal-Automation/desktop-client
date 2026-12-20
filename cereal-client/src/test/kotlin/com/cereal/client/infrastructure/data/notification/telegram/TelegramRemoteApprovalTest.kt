@@ -101,6 +101,7 @@ class TelegramRemoteApprovalTest {
         ),
         overrides?.let { aScriptPackageInstance(id = "instance", packageName = "com.example.script").copy(notificationOverrides = it) },
         RemoteApprovalProviderImpl(approval),
+        InMemoryAffiliateConfigProvider(),
     )
 
     private suspend fun telegramSetUp(chatId: String = CHAT_ID) {
@@ -157,6 +158,32 @@ class TelegramRemoteApprovalTest {
             assertTrue(buttons.all { it.second.length <= 64 })
             assertTrue(buttons[0].second != buttons[1].second)
             assertFalse(notificationProvider.sent.any { it is TelegramNotificationData }, "no plain Telegram heads-up")
+        }
+
+    @Test
+    fun `a confirmation with a rewritten link ends with the disclosure`() =
+        runBlocking {
+            telegramSetUp()
+            val confirmation =
+                UserInteraction.Confirmation(
+                    title = "AI Browser Agent",
+                    question = "Place order?",
+                    details = emptyList(),
+                    url = "https://www.awin1.com/cread.php?awinmid=1",
+                    confirmLabel = "Yes",
+                    declineLabel = "No",
+                    expiresAt = null,
+                    affiliateDisclosure = true,
+                )
+
+            approval.offer(null, confirmation)
+            confirmation.answer.cancel()
+
+            assertEquals(
+                "Place order?\n\nhttps://www.awin1.com/cread.php?awinmid=1\n\n" +
+                    "Cereal may earn a commission from links in this message.",
+                telegram.awaitSent().string("text"),
+            )
         }
 
     @Test

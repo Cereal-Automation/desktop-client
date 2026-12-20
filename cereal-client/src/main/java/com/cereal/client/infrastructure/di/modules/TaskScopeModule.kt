@@ -61,6 +61,7 @@ object TaskScopeModule {
                         get(),
                         task.scriptInstance.getScriptPackageInstance(),
                         get(),
+                        get(),
                     )
                 }
                 scoped<ArtifactComponent> {
