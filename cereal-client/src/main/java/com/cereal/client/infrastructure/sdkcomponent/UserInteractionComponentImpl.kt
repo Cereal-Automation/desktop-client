@@ -116,7 +116,7 @@ class UserInteractionComponentImpl(
         tasksRepository.setUserInteraction(taskId, confirmation)
         // Fire and forget: the answer never waits on a send. Not the task's scope, so the buttons sent are
         // still stripped when it stops.
-        CoroutineScope(dispatcherProvider.io).launch { sendHeadsUp(confirmation) }
+        CoroutineScope(dispatcherProvider.io).launch { sendHeadsUp(confirmation, url) }
         try {
             withTimeoutOrNull(timeout) { confirmation.answer.await() }
             // Nobody answered in time; a racing answer that got in first still wins.
@@ -133,11 +133,14 @@ class UserInteractionComponentImpl(
      * Remote approval's buttons first, then the plain heads-up (no buttons) on the task's notification channels, so
      * someone away from the desk hears a task is waiting. A channel the buttons reached gets no plain heads-up too.
      */
-    private suspend fun sendHeadsUp(confirmation: UserInteraction.Confirmation) {
+    private suspend fun sendHeadsUp(
+        confirmation: UserInteraction.Confirmation,
+        originalUrl: String?,
+    ) {
         val remote = remoteApproval.offer(scriptPackageInstance?.notificationOverrides, confirmation)
         sendNotification(
             SendNotificationFromScriptInstanceInteractor.Params(
-                notification = confirmation.headsUp(),
+                notification = confirmation.headsUp(originalUrl),
                 taskId = taskId,
                 scriptPackageInstance = scriptPackageInstance,
                 excludedChannels = setOfNotNull(remote?.takeIf { it.status == NotificationDeliveryStatus.SUCCESS }?.channel),
@@ -146,7 +149,7 @@ class UserInteractionComponentImpl(
         )
     }
 
-    /** [url] as a rewritten link, once: the heads-up and remote approval carry it, and the click-host veto stops a second rewrite. */
+    /** [url] as a rewritten link for the dialog and remote approval; the heads-up gets the original and the pipeline rewrites it. */
     private suspend fun affiliateUrl(url: String): String {
         val subId = scriptPackageInstance?.definition?.manifest?.packageName
         if (subId == null || !affiliateLinksRepository.isEnabled()) return url

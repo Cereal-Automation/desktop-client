@@ -11,6 +11,7 @@ import com.cereal.client.domain.model.notification.DiscordNotificationData
 import com.cereal.client.domain.model.notification.Notification
 import com.cereal.client.domain.model.notification.NotificationResolver
 import com.cereal.client.domain.model.notification.ScriptNotificationOverrides
+import com.cereal.client.domain.model.notification.SystemNotificationData
 import com.cereal.client.domain.model.script.ScriptInstance
 import com.cereal.client.domain.model.task.JobTask
 import com.cereal.client.domain.model.task.UserInteraction
@@ -479,6 +480,29 @@ class UserInteractionComponentImplTest {
                     .single()
                     .content,
             )
+        }
+
+    @Test
+    fun `the desktop heads-up and history keep the original link without the disclosure`() =
+        runTest {
+            val tasksRepository = InMemoryTasksRepository()
+            val task = aStoredTask(tasksRepository)
+            val sent = InMemoryNotificationProvider()
+
+            val result = async { component(tasksRepository, task.id, sent, affiliateConfig = affiliateConfig).askToPlaceOrder(url = cartUrl) }
+            tasksRepository.confirmation(task.id)
+            val history = notificationHistory.observeByTaskId(task.id).first { it.isNotEmpty() }.single()
+            result.cancelAndJoin()
+
+            val original = "$cartUrl\nWaiting for your answer in Cereal."
+            assertEquals(
+                original,
+                sent.sent
+                    .filterIsInstance<SystemNotificationData>()
+                    .single()
+                    .message,
+            )
+            assertEquals(original, history.message)
         }
 
     @Test

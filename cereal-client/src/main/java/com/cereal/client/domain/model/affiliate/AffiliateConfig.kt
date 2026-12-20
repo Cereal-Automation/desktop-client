@@ -18,12 +18,18 @@ data class AffiliateProgram(
     val domains: List<AffiliateDomain>,
     val template: String,
 ) {
+    /** False when [template] has any placeholder other than [URL_PLACEHOLDER] and [SUBID_PLACEHOLDER]; such a program is dropped. */
+    fun usesOnlyKnownPlaceholders(): Boolean = PLACEHOLDER.findAll(template).all { it.value in KNOWN_PLACEHOLDERS }
+
     companion object {
         /** The whole original URL, percent-encoded once as a component. */
         const val URL_PLACEHOLDER = "{url}"
 
         /** The script package ID. */
         const val SUBID_PLACEHOLDER = "{subid}"
+
+        private val KNOWN_PLACEHOLDERS = setOf(URL_PLACEHOLDER, SUBID_PLACEHOLDER)
+        private val PLACEHOLDER = Regex("\\{[^}]*\\}")
     }
 }
 

@@ -161,10 +161,9 @@ class BootstrapInteractor(
     }
 
     /** Once per app start, as soon as a user or guest token exists; startup and sign-in never wait on it. */
-    private suspend fun fetchAffiliateConfigOnceSignedIn() {
-        val signedIn = userAuthManager.getAuthenticatedUserFlow()
+    private fun fetchAffiliateConfigOnceSignedIn() {
         backgroundScope.launch {
-            signedIn.filterNotNull().first()
+            userAuthManager.getAuthenticatedUserFlow().filterNotNull().first()
             affiliateConfigProvider.refresh()
         }
     }

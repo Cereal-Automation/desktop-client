@@ -96,9 +96,10 @@ private class LinkRewriter(
     /** `href` targets in Telegram HTML [html]; link text and everything else stays as it is. */
     fun html(html: String): String =
         HREF.replace(html) { match ->
-            val target = htmlUnescape(match.groupValues[2])
+            val (prefix, quote, raw) = match.destructured
+            val target = htmlUnescape(raw)
             val rewritten = url(target)
-            if (rewritten == target) match.value else "${match.groupValues[1]}${htmlEscape(rewritten)}\""
+            if (rewritten == target) match.value else "$prefix$quote${htmlEscape(rewritten)}$quote"
         }
 
     fun url(url: String): String {
@@ -163,6 +164,7 @@ private class LinkRewriter(
             .replace("&lt;", "<")
             .replace("&gt;", ">")
             .replace("&quot;", "\"")
+            .replace("&#39;", "'")
             .replace("&amp;", "&")
 
     private fun htmlEscape(value: String) =
@@ -171,12 +173,13 @@ private class LinkRewriter(
             .replace("<", "&lt;")
             .replace(">", "&gt;")
             .replace("\"", "&quot;")
+            .replace("'", "&#39;")
 
     private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
 
     private companion object {
         val WEB_SCHEMES = setOf("http", "https")
-        val HREF = Regex("""(href\s*=\s*")([^"]*)"""", RegexOption.IGNORE_CASE)
+        val HREF = Regex("""(href\s*=\s*)(["'])(.*?)\2""", RegexOption.IGNORE_CASE)
 
         // ponytail: stops at parentheses, so a URL with `(` in its path is cut short; balance parens if a merchant needs it.
         val URL_IN_TEXT = Regex("""https?://[^\s<>()\[\]"]+[^\s<>()\[\]".,;:!?*_~']""", RegexOption.IGNORE_CASE)

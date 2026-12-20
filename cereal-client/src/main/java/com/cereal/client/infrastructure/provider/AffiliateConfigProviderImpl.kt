@@ -56,8 +56,8 @@ class AffiliateConfigProviderImpl(
             AffiliateConfig(
                 programs =
                     programs
-                        .filter { it.usesOnlyKnownPlaceholders() }
-                        .map { program -> AffiliateProgram(program.domains.map { AffiliateDomain(it.domain, it.pathPrefixes) }, program.template) },
+                        .map { program -> AffiliateProgram(program.domains.map { AffiliateDomain(it.domain, it.pathPrefixes) }, program.template) }
+                        .filter { it.usesOnlyKnownPlaceholders() },
                 knownTags = KnownAffiliateTags(knownTags.params, knownTags.clickHosts),
             )
     }
@@ -66,9 +66,7 @@ class AffiliateConfigProviderImpl(
     private data class ProgramBody(
         val domains: List<DomainBody>,
         val template: String,
-    ) {
-        fun usesOnlyKnownPlaceholders() = PLACEHOLDER.findAll(template).all { it.value in setOf(AffiliateProgram.URL_PLACEHOLDER, AffiliateProgram.SUBID_PLACEHOLDER) }
-    }
+    )
 
     @Serializable
     private data class DomainBody(
@@ -84,7 +82,6 @@ class AffiliateConfigProviderImpl(
 
     companion object {
         const val CACHE_KEY = "affiliate_config"
-        private val PLACEHOLDER = Regex("\\{[^}]*\\}")
         private val json = Json { ignoreUnknownKeys = true }
     }
 }

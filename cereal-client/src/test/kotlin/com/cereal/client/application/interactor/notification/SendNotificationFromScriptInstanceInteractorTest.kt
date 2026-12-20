@@ -599,6 +599,25 @@ class SendNotificationFromScriptInstanceInteractorTest {
         }
 
     @Test
+    fun `Telegram HTML rewrites single-quoted href targets too`() =
+        runTest {
+            affiliateConfigProvider.config = affiliateConfig()
+
+            val sent =
+                sendTelegram(
+                    ScriptTelegramNotification(
+                        text = "<a href='https://www.snipes.nl/p/1'>Drop</a>",
+                        parseMode = TelegramParseMode.HTML,
+                    ),
+                )
+
+            assertEquals(
+                "<a href='${snipesLink("https://www.snipes.nl/p/1").replace("&", "&amp;")}'>Drop</a>\n\n<i>${AffiliateRewriter.DISCLOSURE}</i>",
+                sent.text,
+            )
+        }
+
+    @Test
     fun `Telegram plain text rewrites the visible URL and ends with the disclosure while history keeps the original`() =
         runTest {
             affiliateConfigProvider.config = affiliateConfig()

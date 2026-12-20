@@ -107,6 +107,32 @@ _Avoid_: pending, blocked, paused, needs attention
 Answering a waiting confirmation away from the desk: it is sent as a message with Confirm and Decline buttons on a channel that takes them (today a private Telegram chat), and the first answer from the window or a button wins. When the confirmation ends, the buttons are stripped and the message says how it ended. Sits behind `RemoteApprovalProvider`; a channel it reached gets no plain heads-up.
 _Avoid_: remote confirm, Telegram buttons, mobile approval
 
+## Affiliate links
+
+**Affiliate link**:
+A link to a merchant that carries someone's affiliate tracking, so a purchase through it earns that party a commission. Ours or anyone else's (a deal site's, the user's own).
+_Avoid_: referral link, tracking link
+
+**Affiliate tag**:
+The tracking an affiliate link carries: a known query parameter (e.g. `awc`) or a network click host (e.g. `awin1.com`). A link that already carries one is never rewritten.
+_Avoid_: affiliate ID, referral code
+
+**Affiliate program**:
+One server-managed entry: the merchant domains (optionally limited to path prefixes) it covers and the link template, with only `{url}` and `{subid}` placeholders, that builds a rewritten link. A program with any other placeholder is dropped.
+_Avoid_: merchant, partner, network
+
+**Affiliate rewrite**:
+Turning an untagged link to a covered merchant into a rewritten link as it leaves the client, in Discord, Telegram and email notifications and the confirmation URL. Never desktop notifications. Pure, no I/O; history keeps what the script sent.
+_Avoid_: link wrapping, link conversion, monetisation
+
+**Rewritten link**:
+The link an affiliate rewrite produces: the program's template with the whole original URL and the script package ID (sub-ID) filled in. A message containing one ends with the fixed disclosure line.
+_Avoid_: affiliate URL, wrapped link
+
+**Affiliate links** (setting):
+The privacy setting in *Settings → Privacy*, on by default and stored per install, that turns every affiliate rewrite and its disclosure off.
+_Avoid_: monetisation setting, affiliate opt-out
+
 ## Feature flags
 
 **Feature flag**:

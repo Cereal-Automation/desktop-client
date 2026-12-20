@@ -107,8 +107,8 @@ class ApplicationSettingsViewModel(
     private val _shareDiagnosticsEnabled = mutableStateOf(true)
     val shareDiagnosticsEnabled: State<Boolean> = _shareDiagnosticsEnabled
 
-    // Bootstrap store too, so it is per install like Share diagnostics.
-    private val _affiliateLinksEnabled = mutableStateOf(true)
+    // Off until the stored value loads, so the default lives only in the repository.
+    private val _affiliateLinksEnabled = mutableStateOf(false)
     val affiliateLinksEnabled: State<Boolean> = _affiliateLinksEnabled
 
     private val _discordWebhookEnabledState = mutableStateOf(false)
@@ -179,7 +179,7 @@ class ApplicationSettingsViewModel(
         getApplicationSettings()
         getCrashReportingEnabled()
         getShareDiagnosticsEnabled()
-        interactorRunner.launch(getAffiliateLinksEnabledInteractor, Interactor.None()) { _affiliateLinksEnabled.value = it }
+        getAffiliateLinksEnabled()
         scope.launch(dispatcherProvider.io) {
             checkForUpdatesInteractor(Interactor.None()) { result ->
                 if (result is SuspendableResult.Success) {
@@ -215,6 +215,12 @@ class ApplicationSettingsViewModel(
     private fun getShareDiagnosticsEnabled() {
         interactorRunner.launch(getShareDiagnosticsEnabledInteractor, Interactor.None()) { enabled ->
             _shareDiagnosticsEnabled.value = enabled
+        }
+    }
+
+    private fun getAffiliateLinksEnabled() {
+        interactorRunner.launch(getAffiliateLinksEnabledInteractor, Interactor.None()) { enabled ->
+            _affiliateLinksEnabled.value = enabled
         }
     }
 
