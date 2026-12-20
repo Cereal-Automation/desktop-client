@@ -3,6 +3,7 @@ package com.cereal.client.application.interactor.notification
 import com.cereal.client.domain.model.affiliate.AffiliateConfig
 import com.cereal.client.domain.model.affiliate.AffiliateDomain
 import com.cereal.client.domain.model.affiliate.AffiliateProgram
+import com.cereal.client.domain.model.affiliate.AffiliateRewriter
 import com.cereal.client.domain.model.affiliate.KnownAffiliateTags
 import com.cereal.client.domain.model.notification.AuthorEmbed
 import com.cereal.client.domain.model.notification.DiscordEmbed
@@ -20,9 +21,11 @@ import com.cereal.client.domain.model.notification.NotificationResolver
 import com.cereal.client.domain.model.notification.ScriptDiscordNotification
 import com.cereal.client.domain.model.notification.ScriptNotification
 import com.cereal.client.domain.model.notification.ScriptNotificationOverrides
+import com.cereal.client.domain.model.notification.ScriptTelegramNotification
 import com.cereal.client.domain.model.notification.SystemNotificationData
 import com.cereal.client.domain.model.notification.TelegramNotificationData
 import com.cereal.client.domain.model.notification.TelegramOverrides
+import com.cereal.client.domain.model.notification.TelegramParseMode
 import com.cereal.client.domain.model.notification.ThumbnailEmbed
 import com.cereal.client.domain.model.notification.VideoEmbed
 import com.cereal.client.domain.model.script.ScriptPackageInstance
@@ -472,6 +475,46 @@ class SendNotificationFromScriptInstanceInteractorTest {
             assertTrue((notificationRepository.sent.single() as DiscordNotificationData).content!!.endsWith(DISCLOSURE))
         }
 
+    private suspend fun sendEmail(message: String): EmailNotificationData {
+        configureDefaults()
+        applicationPreferenceRepository.setEmailEnabled(true)
+        interactor.run(params(ScriptNotification(title = "Drop", message = message), script))
+        return notificationRepository.sent.single() as EmailNotificationData
+    }
+
+    @Test
+    fun `a bare link in an email body is rewritten and the disclosure is the last paragraph`() =
+        runTest {
+            affiliateConfigProvider.config = affiliateConfig()
+
+            val sent = sendEmail("Restock:\nhttps://www.snipes.nl/p/1")
+
+            assertEquals(
+                "Restock:\n${snipesLink("https://www.snipes.nl/p/1")}\n\nCereal may earn a commission from links in this message.",
+                sent.body,
+            )
+        }
+
+    @Test
+    fun `an email without a covered link gets no disclosure`() =
+        runTest {
+            affiliateConfigProvider.config = affiliateConfig()
+
+            assertEquals("https://notsnipes.nl/p/1", sendEmail("https://notsnipes.nl/p/1").body)
+        }
+
+    @Test
+    fun `email history keeps the original body`() =
+        runTest {
+            affiliateConfigProvider.config = affiliateConfig()
+
+            sendEmail("https://www.snipes.nl/p/1")
+
+            val history = notificationHistoryRepository.observeByTaskId("test-task-id").first().single()
+            assertEquals("https://www.snipes.nl/p/1", history.message)
+            assertEquals("Drop\nhttps://www.snipes.nl/p/1", attemptsFor("test-task-id").single().payload)
+        }
+
     @Test
     fun `desktop notifications are never rewritten`() =
         runTest {
@@ -510,6 +553,54 @@ class SendNotificationFromScriptInstanceInteractorTest {
             val sent = sendDiscord(ScriptDiscordNotification(content = content))
 
             assertEquals(content, sent.content)
+        }
+
+    private suspend fun sendTelegram(telegram: ScriptTelegramNotification): TelegramNotificationData {
+        configureDefaults()
+        applicationPreferenceRepository.setTelegramEnabled(true)
+        interactor.run(params(ScriptNotification(title = "Title", message = "Message", telegramMessage = telegram), script))
+        return notificationRepository.sent.single() as TelegramNotificationData
+    }
+
+    @Test
+    fun `Telegram HTML rewrites only href targets and ends with an italic disclosure`() =
+        runTest {
+            affiliateConfigProvider.config = affiliateConfig()
+            val link = "https://www.snipes.nl/p/1?a=1&b=2"
+
+            val sent =
+                sendTelegram(
+                    ScriptTelegramNotification(
+                        text = "<b>Drop</b> <a href=\"https://www.snipes.nl/p/1?a=1&amp;b=2\">https://www.snipes.nl/p/1</a>",
+                        parseMode = TelegramParseMode.HTML,
+                    ),
+                )
+
+            assertEquals(
+                "<b>Drop</b> <a href=\"${snipesLink(link).replace("&", "&amp;")}\">https://www.snipes.nl/p/1</a>" +
+                    "\n\n<i>${AffiliateRewriter.DISCLOSURE}</i>",
+                sent.text,
+            )
+        }
+
+    @Test
+    fun `Telegram plain text rewrites the visible URL and ends with the disclosure while history keeps the original`() =
+        runTest {
+            affiliateConfigProvider.config = affiliateConfig()
+
+            val sent = sendTelegram(ScriptTelegramNotification(text = "Drop: https://www.snipes.nl/p/1"))
+
+            assertEquals("Drop: ${snipesLink("https://www.snipes.nl/p/1")}\n\n${AffiliateRewriter.DISCLOSURE}", sent.text)
+            assertEquals("Drop: https://www.snipes.nl/p/1", attemptsFor("test-task-id").single().payload)
+        }
+
+    @Test
+    fun `Telegram HTML without a rewritten href gets no disclosure`() =
+        runTest {
+            affiliateConfigProvider.config = affiliateConfig()
+            val html = "<a href=\"https://notsnipes.nl/p\">https://www.snipes.nl/p/1</a>"
+
+            assertEquals(html, sendTelegram(ScriptTelegramNotification(text = html, parseMode = TelegramParseMode.HTML)).text)
         }
 
     // endregion

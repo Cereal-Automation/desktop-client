@@ -2,7 +2,10 @@ package com.cereal.client.domain.model.affiliate
 
 import com.cereal.client.domain.model.notification.DiscordEmbed
 import com.cereal.client.domain.model.notification.DiscordNotificationData
+import com.cereal.client.domain.model.notification.EmailNotificationData
 import com.cereal.client.domain.model.notification.Notification
+import com.cereal.client.domain.model.notification.TelegramNotificationData
+import com.cereal.client.domain.model.notification.TelegramParseMode
 import java.net.URI
 import java.net.URLEncoder
 
@@ -17,7 +20,7 @@ object AffiliateRewriter {
 
     /**
      * [notification] with its link targets rewritten and the disclosure appended when at least one link
-     * changed; otherwise [notification] itself. Only Discord is rewritten for now; other channels pass through.
+     * changed; otherwise [notification] itself. Discord, Telegram and email are rewritten; other channels pass through.
      */
     fun rewrite(
         notification: Notification,
@@ -29,6 +32,8 @@ object AffiliateRewriter {
         return try {
             when (notification) {
                 is DiscordNotificationData -> notification.rewritten(links)
+                is TelegramNotificationData -> notification.rewritten(links)
+                is EmailNotificationData -> notification.rewritten(links)
                 else -> notification
             }.takeIf { links.changed } ?: notification
         } catch (
@@ -55,6 +60,19 @@ object AffiliateRewriter {
         )
     }
 
+    /** HTML: only `href` targets, italic disclosure. Plain: visible URLs. Markdown modes pass through. */
+    private fun TelegramNotificationData.rewritten(links: LinkRewriter): TelegramNotificationData =
+        when (parseMode) {
+            TelegramParseMode.HTML -> copy(text = links.html(text) + "\n\n<i>$DISCLOSURE</i>")
+            null -> copy(text = links.text(text) + "\n\n$DISCLOSURE")
+            else -> this
+        }
+
+    private fun EmailNotificationData.rewritten(links: LinkRewriter): EmailNotificationData {
+        val body = links.text(body)
+        return copy(body = if (links.changed) "$body\n\n$DISCLOSURE" else body)
+    }
+
     private fun DiscordEmbed.rewritten(links: LinkRewriter): DiscordEmbed =
         copy(
             url = url?.let(links::url),
@@ -74,6 +92,14 @@ private class LinkRewriter(
 
     /** Bare URLs and masked `[text](url)` targets in markdown [text]. */
     fun text(text: String): String = URL_IN_TEXT.replace(text) { url(it.value) }
+
+    /** `href` targets in Telegram HTML [html]; link text and everything else stays as it is. */
+    fun html(html: String): String =
+        HREF.replace(html) { match ->
+            val target = htmlUnescape(match.groupValues[2])
+            val rewritten = url(target)
+            if (rewritten == target) match.value else "${match.groupValues[1]}${htmlEscape(rewritten)}\""
+        }
 
     fun url(url: String): String {
         val rewritten = rewrite(url) ?: return url
@@ -132,10 +158,25 @@ private class LinkRewriter(
         return this == d || endsWith(".$d")
     }
 
+    private fun htmlUnescape(value: String) =
+        value
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&amp;", "&")
+
+    private fun htmlEscape(value: String) =
+        value
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+
     private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
 
     private companion object {
         val WEB_SCHEMES = setOf("http", "https")
+        val HREF = Regex("""(href\s*=\s*")([^"]*)"""", RegexOption.IGNORE_CASE)
 
         // ponytail: stops at parentheses, so a URL with `(` in its path is cut short; balance parens if a merchant needs it.
         val URL_IN_TEXT = Regex("""https?://[^\s<>()\[\]"]+[^\s<>()\[\]".,;:!?*_~']""", RegexOption.IGNORE_CASE)
