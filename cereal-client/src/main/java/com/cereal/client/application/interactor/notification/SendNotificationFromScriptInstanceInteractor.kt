@@ -1,6 +1,7 @@
 package com.cereal.client.application.interactor.notification
 
 import com.cereal.client.application.Interactor
+import com.cereal.client.domain.model.affiliate.AffiliateRewriter
 import com.cereal.client.domain.model.notification.ChannelAttempt
 import com.cereal.client.domain.model.notification.ChannelResolution
 import com.cereal.client.domain.model.notification.GlobalNotificationConfig
@@ -9,6 +10,7 @@ import com.cereal.client.domain.model.notification.NotificationDeliveryStatus
 import com.cereal.client.domain.model.notification.NotificationResolver
 import com.cereal.client.domain.model.notification.ScriptNotification
 import com.cereal.client.domain.model.script.ScriptPackageInstance
+import com.cereal.client.domain.provider.AffiliateConfigProvider
 import com.cereal.client.domain.provider.NotificationProvider
 import com.cereal.client.domain.repository.NotificationHistoryRepository
 import com.cereal.client.domain.repository.NotificationSettingsRepository
@@ -19,13 +21,15 @@ import kotlin.coroutines.cancellation.CancellationException
  * Imperative shell around [NotificationResolver]: reads the global settings snapshot, asks the
  * resolver which channels to send and how, then sends each and records every attempt. The decision
  * of *what* to send on each channel — selection, priority, validation — lives in the resolver; this
- * interactor only performs I/O and bookkeeping.
+ * interactor only performs I/O and bookkeeping. Each resolved payload goes through the [AffiliateRewriter]
+ * just before it is sent.
  */
 class SendNotificationFromScriptInstanceInteractor(
     private val notificationRepository: NotificationProvider,
     private val notificationSettingsRepository: NotificationSettingsRepository,
     private val notificationHistoryRepository: NotificationHistoryRepository,
     private val notificationResolver: NotificationResolver,
+    private val affiliateConfigProvider: AffiliateConfigProvider,
 ) : Interactor<Unit, SendNotificationFromScriptInstanceInteractor.Params>() {
     override suspend fun run(params: Params) {
         val resolutions =
@@ -36,6 +40,14 @@ class SendNotificationFromScriptInstanceInteractor(
                 excluded = params.excludedChannels,
             )
 
+        val affiliateConfig = affiliateConfigProvider.getConfig()
+        // The sub-ID is the script package ID; with no script there is nothing to attribute, so nothing is rewritten.
+        val subId =
+            params.scriptPackageInstance
+                ?.definition
+                ?.manifest
+                ?.packageName
+
         val attempts = params.priorAttempts.toMutableList()
         try {
             for (resolution in resolutions) {
@@ -43,7 +55,10 @@ class SendNotificationFromScriptInstanceInteractor(
                     when (resolution) {
                         is ChannelResolution.Resolved -> {
                             sendAndCapture(resolution.channel) {
-                                notificationRepository.sendNotification(resolution.data)
+                                // History keeps the original: the preview stays the pre-rewrite text.
+                                val data =
+                                    subId?.let { AffiliateRewriter.rewrite(resolution.data, affiliateConfig, it) } ?: resolution.data
+                                notificationRepository.sendNotification(data)
                                 resolution.payloadPreview
                             }
                         }

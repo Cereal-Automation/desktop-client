@@ -12,6 +12,7 @@ import com.cereal.client.domain.provider.NotificationProvider
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationHistoryRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationSettingsRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryTasksRepository
+import com.cereal.client.infrastructure.provider.inmemory.InMemoryAffiliateConfigProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryNotificationProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryRemoteApprovalProvider
 import com.cereal.client.infrastructure.sdkcomponent.UserInteractionComponentImpl
@@ -63,6 +64,7 @@ class UserInteractionComponentImplTest {
                 settings,
                 notificationHistory,
                 NotificationResolver(),
+                InMemoryAffiliateConfigProvider(),
             ),
             scriptPackageInstance = null,
             // No remote approval here; TelegramRemoteApprovalTest covers it.
