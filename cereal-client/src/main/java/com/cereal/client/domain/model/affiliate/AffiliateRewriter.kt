@@ -2,6 +2,7 @@ package com.cereal.client.domain.model.affiliate
 
 import com.cereal.client.domain.model.notification.DiscordEmbed
 import com.cereal.client.domain.model.notification.DiscordNotificationData
+import com.cereal.client.domain.model.notification.EmailNotificationData
 import com.cereal.client.domain.model.notification.Notification
 import com.cereal.client.domain.model.notification.TelegramNotificationData
 import com.cereal.client.domain.model.notification.TelegramParseMode
@@ -19,7 +20,7 @@ object AffiliateRewriter {
 
     /**
      * [notification] with its link targets rewritten and the disclosure appended when at least one link
-     * changed; otherwise [notification] itself. Discord and Telegram are rewritten; other channels pass through.
+     * changed; otherwise [notification] itself. Discord, Telegram and email are rewritten; other channels pass through.
      */
     fun rewrite(
         notification: Notification,
@@ -32,6 +33,7 @@ object AffiliateRewriter {
             when (notification) {
                 is DiscordNotificationData -> notification.rewritten(links)
                 is TelegramNotificationData -> notification.rewritten(links)
+                is EmailNotificationData -> notification.rewritten(links)
                 else -> notification
             }.takeIf { links.changed } ?: notification
         } catch (
@@ -65,6 +67,11 @@ object AffiliateRewriter {
             null -> copy(text = links.text(text) + "\n\n$DISCLOSURE")
             else -> this
         }
+
+    private fun EmailNotificationData.rewritten(links: LinkRewriter): EmailNotificationData {
+        val body = links.text(body)
+        return copy(body = if (links.changed) "$body\n\n$DISCLOSURE" else body)
+    }
 
     private fun DiscordEmbed.rewritten(links: LinkRewriter): DiscordEmbed =
         copy(

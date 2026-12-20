@@ -475,6 +475,46 @@ class SendNotificationFromScriptInstanceInteractorTest {
             assertTrue((notificationRepository.sent.single() as DiscordNotificationData).content!!.endsWith(DISCLOSURE))
         }
 
+    private suspend fun sendEmail(message: String): EmailNotificationData {
+        configureDefaults()
+        applicationPreferenceRepository.setEmailEnabled(true)
+        interactor.run(params(ScriptNotification(title = "Drop", message = message), script))
+        return notificationRepository.sent.single() as EmailNotificationData
+    }
+
+    @Test
+    fun `a bare link in an email body is rewritten and the disclosure is the last paragraph`() =
+        runTest {
+            affiliateConfigProvider.config = affiliateConfig()
+
+            val sent = sendEmail("Restock:\nhttps://www.snipes.nl/p/1")
+
+            assertEquals(
+                "Restock:\n${snipesLink("https://www.snipes.nl/p/1")}\n\nCereal may earn a commission from links in this message.",
+                sent.body,
+            )
+        }
+
+    @Test
+    fun `an email without a covered link gets no disclosure`() =
+        runTest {
+            affiliateConfigProvider.config = affiliateConfig()
+
+            assertEquals("https://notsnipes.nl/p/1", sendEmail("https://notsnipes.nl/p/1").body)
+        }
+
+    @Test
+    fun `email history keeps the original body`() =
+        runTest {
+            affiliateConfigProvider.config = affiliateConfig()
+
+            sendEmail("https://www.snipes.nl/p/1")
+
+            val history = notificationHistoryRepository.observeByTaskId("test-task-id").first().single()
+            assertEquals("https://www.snipes.nl/p/1", history.message)
+            assertEquals("Drop\nhttps://www.snipes.nl/p/1", attemptsFor("test-task-id").single().payload)
+        }
+
     @Test
     fun `desktop notifications are never rewritten`() =
         runTest {
