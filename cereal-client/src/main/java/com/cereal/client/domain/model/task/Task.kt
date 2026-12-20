@@ -2,6 +2,7 @@
 
 package com.cereal.client.domain.model.task
 
+import com.cereal.client.domain.model.affiliate.AffiliateRewriter
 import com.cereal.client.domain.model.notification.ScriptDiscordNotification
 import com.cereal.client.domain.model.notification.ScriptNotification
 import com.cereal.client.domain.model.notification.discordLink
@@ -51,12 +52,16 @@ sealed class UserInteraction {
         /** When it counts as Expired, or null when it never expires. */
         val expiresAt: Instant?,
         val answer: CompletableDeferred<ConfirmationResult> = CompletableDeferred(),
+        /** [url] is a rewritten link, so messages that carry it end with the affiliate disclosure. */
+        val affiliateDisclosure: Boolean = false,
     ) : UserInteraction() {
         /** The plain heads-up sent on the user's notification channels when this starts waiting. */
         fun headsUp(): ScriptNotification =
             ScriptNotification(
                 title = question,
-                message = listOfNotNull(url, ConfirmationText.WAITING_IN_CEREAL).joinToString("\n"),
+                message =
+                    listOfNotNull(url, ConfirmationText.WAITING_IN_CEREAL).joinToString("\n") +
+                        if (affiliateDisclosure) "\n\n${AffiliateRewriter.DISCLOSURE}" else "",
                 discordMessage =
                     ScriptDiscordNotification(
                         content =
@@ -64,6 +69,7 @@ sealed class UserInteraction {
                                 "**${discordPlainText(question)}**",
                                 url?.let(::discordLink),
                                 ConfirmationText.WAITING_IN_CEREAL,
+                                "-# ${AffiliateRewriter.DISCLOSURE}".takeIf { affiliateDisclosure },
                             ).joinToString("\n"),
                     ),
             )

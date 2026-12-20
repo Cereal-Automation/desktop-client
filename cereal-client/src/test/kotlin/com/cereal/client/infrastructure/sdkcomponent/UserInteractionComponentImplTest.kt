@@ -2,13 +2,20 @@ package com.cereal.client.infrastructure.sdkcomponent
 
 import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.interactor.notification.SendNotificationFromScriptInstanceInteractor
+import com.cereal.client.domain.model.affiliate.AffiliateConfig
+import com.cereal.client.domain.model.affiliate.AffiliateDomain
+import com.cereal.client.domain.model.affiliate.AffiliateProgram
+import com.cereal.client.domain.model.affiliate.KnownAffiliateTags
+import com.cereal.client.domain.model.notification.ChannelAttempt
 import com.cereal.client.domain.model.notification.DiscordNotificationData
 import com.cereal.client.domain.model.notification.Notification
 import com.cereal.client.domain.model.notification.NotificationResolver
+import com.cereal.client.domain.model.notification.ScriptNotificationOverrides
 import com.cereal.client.domain.model.script.ScriptInstance
 import com.cereal.client.domain.model.task.JobTask
 import com.cereal.client.domain.model.task.UserInteraction
 import com.cereal.client.domain.provider.NotificationProvider
+import com.cereal.client.domain.provider.RemoteApprovalProvider
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryAffiliateLinksRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationHistoryRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationSettingsRepository
@@ -20,9 +27,11 @@ import com.cereal.client.infrastructure.sdkcomponent.UserInteractionComponentImp
 import com.cereal.sdk.component.userinteraction.ConfirmationResult
 import com.cereal.sdk.component.userinteraction.UserInteractionComponent
 import com.cereal.sdk.component.userinteraction.WebResourceRequest
+import fixtures.aScriptPackageInstance
 import fixtures.aTask
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -55,6 +64,9 @@ class UserInteractionComponentImplTest {
         taskId: String,
         notificationProvider: NotificationProvider = InMemoryNotificationProvider(),
         settings: InMemoryNotificationSettingsRepository = InMemoryNotificationSettingsRepository(),
+        affiliateConfig: AffiliateConfig? = null,
+        remoteApproval: RemoteApprovalProvider = InMemoryRemoteApprovalProvider(),
+        affiliateLinks: InMemoryAffiliateLinksRepository = InMemoryAffiliateLinksRepository(),
     ): UserInteractionComponent =
         UserInteractionComponentImpl(
             tasksRepository,
@@ -65,13 +77,21 @@ class UserInteractionComponentImplTest {
                 settings,
                 notificationHistory,
                 NotificationResolver(),
-                InMemoryAffiliateConfigProvider(),
-                InMemoryAffiliateLinksRepository(),
+                InMemoryAffiliateConfigProvider(affiliateConfig),
+                affiliateLinks,
             ),
-            scriptPackageInstance = null,
-            // No remote approval here; TelegramRemoteApprovalTest covers it.
-            InMemoryRemoteApprovalProvider(),
+            scriptPackageInstance = affiliateConfig?.let { aScriptPackageInstance(id = "instance", packageName = "com.example.script") },
+            // No remote approval by default; TelegramRemoteApprovalTest covers it.
+            remoteApproval,
+            InMemoryAffiliateConfigProvider(affiliateConfig),
+            affiliateLinks,
         )
+
+    private suspend fun discordSettings() =
+        InMemoryNotificationSettingsRepository().apply {
+            setDiscordWebhookEnabled(true)
+            setDiscordWebhookUrl("https://discord.com/api/webhooks/1/abc")
+        }
 
     private suspend fun aStoredTask(tasksRepository: InMemoryTasksRepository): JobTask {
         val task = aTask(id = "confirm-task", packageName = "com.example.script", running = true)
@@ -85,16 +105,18 @@ class UserInteractionComponentImplTest {
             .filterIsInstance<UserInteraction.Confirmation>()
             .first()
 
-    private suspend fun UserInteractionComponent.askToPlaceOrder(timeout: Duration = 15.minutes) =
-        requestConfirmation(
-            title = "AI Browser Agent",
-            question = "Place order on amazon.com?",
-            details = listOf("Clicks <b>Place your order</b>.", "The cart total is under the max."),
-            url = "https://www.amazon.com/checkout",
-            confirmLabel = "Yes, place order",
-            declineLabel = "No, stop here",
-            timeout = timeout,
-        )
+    private suspend fun UserInteractionComponent.askToPlaceOrder(
+        timeout: Duration = 15.minutes,
+        url: String = "https://www.amazon.com/checkout",
+    ) = requestConfirmation(
+        title = "AI Browser Agent",
+        question = "Place order on amazon.com?",
+        details = listOf("Clicks <b>Place your order</b>.", "The cart total is under the max."),
+        url = url,
+        confirmLabel = "Yes, place order",
+        declineLabel = "No, stop here",
+        timeout = timeout,
+    )
 
     @Test
     fun `requestConfirmation shows the confirmation and returns the answer given`() =
@@ -193,11 +215,7 @@ class UserInteractionComponentImplTest {
         runTest {
             val tasksRepository = InMemoryTasksRepository()
             val task = aStoredTask(tasksRepository)
-            val settings =
-                InMemoryNotificationSettingsRepository().apply {
-                    setDiscordWebhookEnabled(true)
-                    setDiscordWebhookUrl("https://discord.com/api/webhooks/1/abc")
-                }
+            val settings = discordSettings()
             val sent = InMemoryNotificationProvider()
 
             val result =
@@ -407,4 +425,132 @@ class UserInteractionComponentImplTest {
             assertEquals("Input Title", textInput.title)
             assertEquals("Input Description", textInput.description)
         }
+
+    // region Affiliate rewrite
+
+    private val affiliateConfig =
+        AffiliateConfig(
+            programs =
+                listOf(
+                    AffiliateProgram(
+                        domains = listOf(AffiliateDomain("snipes.nl", emptyList())),
+                        template = "https://www.awin1.com/cread.php?awinmid=1&clickref={subid}&ued={url}",
+                    ),
+                ),
+            knownTags = KnownAffiliateTags(params = listOf("awc"), clickHosts = listOf("awin1.com")),
+        )
+
+    private val cartUrl = "https://www.snipes.nl/cart"
+    private val rewrittenCartUrl = "https://www.awin1.com/cread.php?awinmid=1&clickref=com.example.script&ued=https%3A%2F%2Fwww.snipes.nl%2Fcart"
+
+    @Test
+    fun `the confirmation shows the confirmation URL as a rewritten link`() =
+        runTest {
+            val tasksRepository = InMemoryTasksRepository()
+            val task = aStoredTask(tasksRepository)
+
+            val result = async { component(tasksRepository, task.id, affiliateConfig = affiliateConfig).askToPlaceOrder(url = cartUrl) }
+            val shown = tasksRepository.confirmation(task.id)
+            result.cancelAndJoin()
+
+            assertEquals(rewrittenCartUrl, shown.url)
+        }
+
+    @Test
+    fun `the Discord heads-up carries the rewritten link once and the disclosure`() =
+        runTest {
+            val tasksRepository = InMemoryTasksRepository()
+            val task = aStoredTask(tasksRepository)
+            val sent = InMemoryNotificationProvider()
+
+            val result =
+                async {
+                    component(tasksRepository, task.id, sent, discordSettings(), affiliateConfig).askToPlaceOrder(url = cartUrl)
+                }
+            tasksRepository.confirmation(task.id)
+            notificationHistory.observeByTaskId(task.id).first { it.isNotEmpty() }
+            result.cancelAndJoin()
+
+            assertEquals(
+                "**Place order on amazon.com?**\n<$rewrittenCartUrl>\nWaiting for your answer in Cereal.\n" +
+                    "-# Cereal may earn a commission from links in this message.",
+                sent.sent
+                    .filterIsInstance<DiscordNotificationData>()
+                    .single()
+                    .content,
+            )
+        }
+
+    @Test
+    fun `the remote approval is offered the rewritten link`() =
+        runTest {
+            val tasksRepository = InMemoryTasksRepository()
+            val task = aStoredTask(tasksRepository)
+            val offered = CompletableDeferred<UserInteraction.Confirmation>()
+            val remoteApproval =
+                object : RemoteApprovalProvider {
+                    override suspend fun offer(
+                        overrides: ScriptNotificationOverrides?,
+                        confirmation: UserInteraction.Confirmation,
+                    ): ChannelAttempt? {
+                        offered.complete(confirmation)
+                        return null
+                    }
+
+                    override fun stripAll() = Unit
+                }
+
+            val result =
+                async {
+                    component(tasksRepository, task.id, affiliateConfig = affiliateConfig, remoteApproval = remoteApproval)
+                        .askToPlaceOrder(url = cartUrl)
+                }
+
+            assertEquals(rewrittenCartUrl, offered.await().url)
+            result.cancelAndJoin()
+        }
+
+    @Test
+    fun `a non-matching or already tagged confirmation URL is left unchanged`() =
+        runTest {
+            for (url in listOf("https://www.amazon.com/checkout", rewrittenCartUrl, "$cartUrl?AWC=1")) {
+                val tasksRepository = InMemoryTasksRepository()
+                val task = aStoredTask(tasksRepository)
+
+                val result = async { component(tasksRepository, task.id, affiliateConfig = affiliateConfig).askToPlaceOrder(url = url) }
+                val shown = tasksRepository.confirmation(task.id)
+                result.cancelAndJoin()
+
+                assertEquals(url, shown.url)
+            }
+        }
+
+    @Test
+    fun `with the Affiliate links setting off the confirmation URL and heads-up are unchanged`() =
+        runTest {
+            val tasksRepository = InMemoryTasksRepository()
+            val task = aStoredTask(tasksRepository)
+            val sent = InMemoryNotificationProvider()
+            val off = InMemoryAffiliateLinksRepository(enabled = false)
+
+            val result =
+                async {
+                    component(tasksRepository, task.id, sent, discordSettings(), affiliateConfig, affiliateLinks = off)
+                        .askToPlaceOrder(url = cartUrl)
+                }
+            val shown = tasksRepository.confirmation(task.id)
+            notificationHistory.observeByTaskId(task.id).first { it.isNotEmpty() }
+            result.cancelAndJoin()
+
+            assertEquals(cartUrl, shown.url)
+            assertEquals(
+                "**Place order on amazon.com?**\n<$cartUrl>\nWaiting for your answer in Cereal.",
+                sent.sent
+                    .filterIsInstance<DiscordNotificationData>()
+                    .single()
+                    .content,
+            )
+        }
+
+    // endregion
 }
