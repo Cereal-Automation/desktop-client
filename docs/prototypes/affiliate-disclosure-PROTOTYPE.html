@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Answers wayfinder ticket #368: how does affiliate disclosure look per channel,
+     and which URLs get rewritten. Open in a browser; switch variants with the bottom bar (?variant=a|b|c). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE · affiliate disclosure per channel</title>
+<style>
+  body { font: 14px/1.45 system-ui, sans-serif; margin: 0; padding: 20px 20px 90px; background: #f3f3f5; color: #222; }
+  h1 { font-size: 18px; margin: 0 0 4px; } h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #666; margin: 0 0 8px; }
+  .note { color: #555; max-width: 900px; margin: 0 0 16px; }
+  .controls { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .controls label { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+  .card { background: #fff; border-radius: 8px; padding: 14px; border: 1px solid #e2e2e2; }
+  /* Discord */
+  .discord { background: #313338; color: #dbdee1; border-radius: 6px; padding: 12px 14px; }
+  .discord .user { color: #f2f3f5; font-weight: 600; } .discord .bot { background: #5865f2; color: #fff; font-size: 10px; padding: 1px 4px; border-radius: 3px; margin-left: 4px; }
+  .discord a { color: #00a8fc; text-decoration: none; }
+  .embed { border-left: 4px solid #f5a623; background: #2b2d31; border-radius: 4px; padding: 10px 12px; margin-top: 6px; max-width: 420px; display: grid; grid-template-columns: 1fr 64px; gap: 8px; }
+  .embed .t { color: #00a8fc; font-weight: 600; } .embed .f { font-size: 12px; color: #b5bac1; margin-top: 6px; }
+  .embed .field b { display: block; color: #f2f3f5; font-size: 12px; margin-top: 6px; }
+  .thumb { width: 64px; height: 64px; background: #555; border-radius: 4px; font-size: 10px; color: #aaa; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .sub { font-size: 12px; color: #949ba4; }
+  /* Telegram */
+  .tg { background: #c8dfc2; padding: 12px; border-radius: 6px; } .tg .bubble { background: #fff; border-radius: 10px; padding: 8px 10px; max-width: 420px; }
+  .tg a { color: #168acd; } .tg i { color: #777; }
+  /* Email */
+  .mail { font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all; background: #fafafa; border: 1px solid #ddd; padding: 10px; border-radius: 4px; }
+  /* Desktop */
+  .os { background: rgba(240,240,240,.95); border-radius: 12px; padding: 10px 12px; box-shadow: 0 4px 16px rgba(0,0,0,.15); max-width: 360px; font-size: 13px; }
+  .rw { background: #fff3b0; outline: 1px dashed #d4a000; } .keep { background: #dff3ff; outline: 1px dashed #4aa3d8; }
+  .discord .rw, .discord .keep { color: #222; }
+  .legend span { padding: 1px 6px; margin-right: 8px; }
+  .why { font-size: 12px; color: #555; margin-top: 8px; border-top: 1px solid #eee; padding-top: 6px; }
+  .why li { margin: 2px 0; }
+  .bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: #111; color: #fff; border-radius: 999px; padding: 6px; display: flex; gap: 4px; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+  .bar button { background: transparent; color: #ccc; border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; font: inherit; }
+  .bar button.on { background: #fff; color: #111; }
+  .hide-hl .rw, .hide-hl .keep { background: none; outline: none; }
+</style>
+</head>
+<body>
+<h1>PROTOTYPE · affiliate disclosure per channel</h1>
+<p class="note" id="vdesc"></p>
+<div class="controls">
+  <label><input type="checkbox" id="on" checked> Affiliate links toggle on</label>
+  <label><input type="checkbox" id="tagged"> Second link already carries a tag (Impact click host)</label>
+  <label><input type="checkbox" id="nolink"> Message has no merchant link</label>
+  <label><input type="checkbox" id="hl" checked> Highlight URLs</label>
+  <span class="legend"><span class="rw">rewritten</span><span class="keep">left as is</span></span>
+</div>
+<div class="grid" id="grid"></div>
+<div class="bar" id="bar"></div>
+
+<script>
+const VARIANTS = {
+  a: { name: "A · Closing line", desc: "One plain line at the end of every message that has a rewritten link. Same words everywhere; on Discord it goes in the message content (not the embed footer, which scripts own); on Telegram and email it's the last line." },
+  b: { name: "B · Marker next to each link", desc: "Every rewritten link gets a short “(ad)” / “(affiliate link)” marker right next to it, plus a one-line pointer to Settings. Closest to “next to the link”, but busiest; Discord embed title/url can't carry a marker, so the embed footer gets it." },
+  c: { name: "C · Channel-native", desc: "Disclosure lives where each channel puts meta info: Discord embed footer (prepended to the script's own footer text), Telegram italic last line, email signature block under “-- ”. Desktop: nothing (not clickable)." },
+};
+const LONG = "Cereal may earn a commission from links in this message. Turn off in Cereal Settings → Privacy.";
+const SHORT = "Cereal may earn a commission from this link";
+
+const nike = "https://www.nike.com/nl/t/air-max-90-schoen-6n3vKB/CN8490-002";
+const zalando = "https://www.zalando.nl/nike-sportswear-air-max-90-sneakers-laag-ni112o0y7-a11.html";
+const zalandoTagged = "https://zalando.prf.hn/click/camref:1101lPx5/destination:" + encodeURIComponent(zalando);
+const imgUrl = "https://static.nike.com/a/images/air-max-90.png";
+const tpl = u => "https://www.awin1.com/cread.php?awinmid=16327&awinaffid=1234567&clickref=ai-browser-agent&ued=" + encodeURIComponent(u);
+
+let variant = new URLSearchParams(location.search).get("variant") || "a";
+
+function render() {
+  const on = $("on").checked, tagged = $("tagged").checked, nolink = $("nolink").checked;
+  document.body.classList.toggle("hide-hl", !$("hl").checked);
+  $("vdesc").textContent = VARIANTS[variant].desc;
+  const second = tagged ? zalandoTagged : zalando;
+  // rewritten? (prototype: every direct merchant-domain match is in a program; tagged/click-host URLs are skipped)
+  const rw = u => on && !u.includes("prf.hn") && !u.includes("awin1.com");
+  const out = u => rw(u) ? tpl(u) : u;
+  const any = !nolink && (rw(nike) || rw(second));
+  const cls = u => rw(u) ? "rw" : "keep";
+  const A = variant === "a", B = variant === "b", C = variant === "c";
+  const mk = u => (B && rw(u)) ? " <span class='sub'>(ad)</span>" : "";
+
+  const title = nolink ? "Monitor started" : "Price drop: Nike Air Max 90 €99";
+  const plainMsg = nolink ? "Watching 2 products every 60s." : null;
+
+  // ---------- Discord (embed, as AI Browser Agent / rich scripts send) ----------
+  const footerScript = "nike.com · AI Browser Agent";
+  let discordContent = "", embedFooter = footerScript;
+  if (any && A) discordContent = `<div class="sub" style="margin-top:6px">${LONG}</div>`;
+  if (any && B) embedFooter = "Contains affiliate links (ad) · " + footerScript;
+  if (any && C) embedFooter = "Cereal may earn a commission · turn off in Settings → Privacy · " + footerScript;
+  const discordEmbed = nolink
+    ? `<div class="discord"><span class="user">Cereal</span><span class="bot">APP</span><div>**${title}**<br>${plainMsg}</div></div>`
+    : `<div class="discord"><span class="user">Cereal</span><span class="bot">APP</span>
+      <div class="embed"><div>
+        <div class="t"><a class="${cls(nike)}" title="${out(nike)}">${title}</a></div>
+        <div style="margin-top:4px">Was €139. Also at <a class="${cls(second)}" title="${out(second)}">Zalando</a>${mk(second)} for €104.</div>
+        <div class="field"><b>Product</b><a class="${cls(nike)}" title="${out(nike)}">nike.com/nl/t/air-max-90…</a>${mk(nike)}</div>
+        <div class="f">${embedFooter}</div></div>
+        <div class="thumb keep" title="${imgUrl}">thumbnail<br>(image URL)</div>
+      </div>${discordContent}</div>`;
+
+  // ---------- Discord (plain, no embeds: resolver's default **title**\nmessage) ----------
+  const discordPlain = nolink
+    ? `<div class="discord"><span class="user">Cereal</span><span class="bot">APP</span><div><b>${title}</b><br>${plainMsg}</div></div>`
+    : `<div class="discord"><span class="user">Cereal</span><span class="bot">APP</span><div><b>${title}</b><br>
+       Buy here: <a class="${cls(nike)}" title="${out(nike)}">${esc(out(nike))}</a>${mk(nike)}<br>
+       or [Zalando](…) → <a class="${cls(second)}" title="${out(second)}">Zalando</a>${mk(second)}
+       ${any && !B ? `<div class="sub">-# ${LONG}</div>` : ""}${any && B ? `<div class="sub">-# (ad) = Cereal may earn a commission. Turn off in Settings → Privacy.</div>` : ""}</div></div>`;
+
+  // ---------- Telegram ----------
+  const tgDisc = any ? (B ? "<i>(ad) = Cereal may earn a commission. Turn off in Settings → Privacy.</i>" : `<i>${LONG}</i>`) : "";
+  const telegram = `<div class="tg"><div class="bubble">${nolink ? `${title}<br>${plainMsg}` :
+    `<b>${title}</b><br><a class="${cls(nike)}" title="${out(nike)}">View on Nike</a>${mk(nike)} · <a class="${cls(second)}" title="${out(second)}">Zalando €104</a>${mk(second)}`}
+    ${tgDisc ? `<br><br>${tgDisc}` : ""}</div>
+    <div class="sub" style="color:#555;margin-top:4px">Plain-text mode (resolver default): URLs appear raw, the rewritten one is long, see email.</div></div>`;
+
+  // ---------- Email (plain text only today) ----------
+  let body = nolink ? plainMsg : `Price drop on Nike Air Max 90, now €99.\n\nNike: <span class="${cls(nike)}">${esc(out(nike))}</span>${B && rw(nike) ? " (affiliate link)" : ""}\nZalando: <span class="${cls(second)}">${esc(out(second))}</span>${B && rw(second) ? " (affiliate link)" : ""}`;
+  if (any && A) body += `\n\n${LONG}`;
+  if (any && B) body += `\n\n"(affiliate link)": Cereal may earn a commission. Turn off in Cereal Settings → Privacy.`;
+  if (any && C) body += `\n\n-- \n${LONG}`;
+  const email = `<div class="mail">Subject: ${title}\n\n${body}</div>`;
+
+  // ---------- Desktop ----------
+  const desktop = `<div class="os"><b>${title}</b><br>${nolink ? plainMsg : `Now €99 at <span class="keep">${esc(nike)}</span>`}</div>
+    <div class="sub" style="margin-top:6px">Not clickable on macOS/Linux/Windows today: no rewrite, no disclosure, in every variant.</div>`;
+
+  $("grid").innerHTML = [
+    card("Discord · embed", discordEmbed, ["Rewritten: embed <code>url</code>, links in description and field values, masked <code>[text](url)</code>, author url.", "Left: thumbnail/image/video/avatar/icon URLs (media, not clickable to a shop), footer text (plain text, no link)."]),
+    card("Discord · plain content", discordPlain, ["Rewritten: bare URLs (shown as the long network URL) and masked-link targets.", "<code>-#</code> is Discord's small-text subtext."]),
+    card("Telegram", telegram, ["HTML mode: only <code>href</code> rewritten, link text unchanged.", "Plain mode: the visible URL is the network URL."]),
+    card("Email (plain text)", email, ["Body is plain text, so the long network URL is what the user sees."]),
+    card("Desktop notification", desktop, []),
+  ].join("");
+  $("bar").innerHTML = Object.entries(VARIANTS).map(([k, v]) => `<button class="${k === variant ? "on" : ""}" onclick="pick('${k}')">${v.name}</button>`).join("");
+}
+function card(h, inner, why) { return `<div class="card"><h2>${h}</h2>${inner}${why.length ? `<ul class="why">${why.map(w => `<li>${w}</li>`).join("")}</ul>` : ""}</div>`; }
+function pick(k) { variant = k; history.replaceState(null, "", "?variant=" + k); render(); }
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function $(id) { return document.getElementById(id); }
+document.querySelectorAll("input").forEach(i => i.addEventListener("change", render));
+render();
+</script>
+</body>
+</html>
