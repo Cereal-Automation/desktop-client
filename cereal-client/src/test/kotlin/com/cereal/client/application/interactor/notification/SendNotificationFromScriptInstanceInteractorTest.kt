@@ -26,6 +26,7 @@ import com.cereal.client.domain.model.notification.TelegramOverrides
 import com.cereal.client.domain.model.notification.ThumbnailEmbed
 import com.cereal.client.domain.model.notification.VideoEmbed
 import com.cereal.client.domain.model.script.ScriptPackageInstance
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryAffiliateLinksRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationHistoryRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationSettingsRepository
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryAffiliateConfigProvider
@@ -44,6 +45,7 @@ class SendNotificationFromScriptInstanceInteractorTest {
     private lateinit var applicationPreferenceRepository: InMemoryNotificationSettingsRepository
     private lateinit var notificationHistoryRepository: InMemoryNotificationHistoryRepository
     private lateinit var affiliateConfigProvider: InMemoryAffiliateConfigProvider
+    private lateinit var affiliateLinksRepository: InMemoryAffiliateLinksRepository
     private lateinit var interactor: SendNotificationFromScriptInstanceInteractor
 
     @BeforeEach
@@ -52,6 +54,7 @@ class SendNotificationFromScriptInstanceInteractorTest {
         applicationPreferenceRepository = InMemoryNotificationSettingsRepository()
         notificationHistoryRepository = InMemoryNotificationHistoryRepository()
         affiliateConfigProvider = InMemoryAffiliateConfigProvider()
+        affiliateLinksRepository = InMemoryAffiliateLinksRepository()
         interactor =
             SendNotificationFromScriptInstanceInteractor(
                 notificationRepository,
@@ -59,6 +62,7 @@ class SendNotificationFromScriptInstanceInteractorTest {
                 notificationHistoryRepository,
                 NotificationResolver(),
                 affiliateConfigProvider,
+                affiliateLinksRepository,
             )
     }
 
@@ -334,6 +338,17 @@ class SendNotificationFromScriptInstanceInteractorTest {
                 "Restock: ${snipesLink("https://www.snipes.nl/p/123")}\n$DISCLOSURE",
                 sent.content,
             )
+        }
+
+    @Test
+    fun `with the Affiliate links setting off the payload is sent unchanged and without the disclosure`() =
+        runTest {
+            affiliateConfigProvider.config = affiliateConfig()
+            affiliateLinksRepository.setEnabled(false)
+
+            val sent = sendDiscord(ScriptDiscordNotification(content = "Restock: https://www.snipes.nl/p/123"))
+
+            assertEquals("Restock: https://www.snipes.nl/p/123", sent.content)
         }
 
     @Test

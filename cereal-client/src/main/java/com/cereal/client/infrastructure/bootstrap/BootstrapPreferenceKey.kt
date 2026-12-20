@@ -20,4 +20,10 @@ enum class BootstrapPreferenceKey(
 
     /** Whether goal run reports and failure reports may be sent (ADR 0011, ADR 0012). Opt-*out*, like crash reporting. */
     ShareDiagnosticsEnabled("share_diagnostics_enabled", defaultValue = true),
+
+    /**
+     * Whether links get an Affiliate rewrite. Not needed before DI, but kept here so it is per install like Share
+     * diagnostics. This is the one place the default lives: an EU-consent answer may flip it to opt-in (`false`).
+     */
+    AffiliateLinksEnabled("affiliate_links_enabled", defaultValue = true),
 }

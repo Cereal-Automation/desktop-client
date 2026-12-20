@@ -9,6 +9,7 @@ import com.cereal.client.domain.model.notification.ScriptNotificationOverrides
 import com.cereal.client.domain.model.notification.TelegramNotificationData
 import com.cereal.client.domain.model.notification.TelegramOverrides
 import com.cereal.client.domain.model.task.UserInteraction
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryAffiliateLinksRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationHistoryRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationSettingsRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryTasksRepository
@@ -98,6 +99,7 @@ class TelegramRemoteApprovalTest {
             history,
             NotificationResolver(),
             InMemoryAffiliateConfigProvider(),
+            InMemoryAffiliateLinksRepository(),
         ),
         overrides?.let { aScriptPackageInstance(id = "instance", packageName = "com.example.script").copy(notificationOverrides = it) },
         RemoteApprovalProviderImpl(approval),

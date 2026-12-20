@@ -61,6 +61,8 @@ import com.cereal.client.presentation.view.SettingsSectionRow
 import com.cereal.client.presentation.view.SettingsSmallButton
 import com.cereal.client.presentation.view.SettingsToggleRow
 import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.affiliate_links
+import com.cereal_automation.cereal_client.generated.resources.affiliate_links_desc
 import com.cereal_automation.cereal_client.generated.resources.app_icon
 import com.cereal_automation.cereal_client.generated.resources.application
 import com.cereal_automation.cereal_client.generated.resources.check
@@ -336,6 +338,12 @@ fun ApplicationSettingsScreen(
                             description = stringResource(Res.string.share_diagnostics_desc),
                             checked = vm.shareDiagnosticsEnabled.value,
                             onCheckedChange = { vm.setShareDiagnosticsEnabled(it) },
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(Res.string.affiliate_links),
+                            description = stringResource(Res.string.affiliate_links_desc),
+                            checked = vm.affiliateLinksEnabled.value,
+                            onCheckedChange = { vm.setAffiliateLinksEnabled(it) },
                         )
                     }
                 }

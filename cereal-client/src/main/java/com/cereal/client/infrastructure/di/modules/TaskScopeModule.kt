@@ -28,7 +28,7 @@ object TaskScopeModule {
                     val task = getSource<Task>() ?: throw RuntimeException("Task is required")
                     LoggerComponentImpl(task.id, get())
                 }
-                scoped { SendNotificationFromScriptInstanceInteractor(get(), get(), get(), NotificationResolver(), get()) }
+                scoped { SendNotificationFromScriptInstanceInteractor(get(), get(), get(), NotificationResolver(), get(), get()) }
                 scoped<NotificationComponent> {
                     val task = getSource<Task>() ?: throw RuntimeException("Task is required")
                     val packageInstance = task.scriptInstance.getScriptPackageInstance()

@@ -16,8 +16,10 @@ import com.cereal.client.application.interactor.settings.developers.SetShowDebug
 import com.cereal.client.application.interactor.settings.discord.SetDiscordActivityStatusEnabledInteractor
 import com.cereal.client.application.interactor.settings.notifications.SaveAllNotificationSettingsInteractor
 import com.cereal.client.application.interactor.settings.notifications.SendNotificationTestMessageInteractor
+import com.cereal.client.application.interactor.settings.privacy.GetAffiliateLinksEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.GetCrashReportingEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.GetShareDiagnosticsEnabledInteractor
+import com.cereal.client.application.interactor.settings.privacy.SetAffiliateLinksEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.SetCrashReportingEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.SetShareDiagnosticsEnabledInteractor
 import com.cereal.client.application.interactor.settings.proxy.SetProxyHealthCheckIntervalInteractor
@@ -67,6 +69,8 @@ class ApplicationSettingsViewModel(
     private val setCrashReportingEnabledInteractor: SetCrashReportingEnabledInteractor,
     private val getShareDiagnosticsEnabledInteractor: GetShareDiagnosticsEnabledInteractor,
     private val setShareDiagnosticsEnabledInteractor: SetShareDiagnosticsEnabledInteractor,
+    private val getAffiliateLinksEnabledInteractor: GetAffiliateLinksEnabledInteractor,
+    private val setAffiliateLinksEnabledInteractor: SetAffiliateLinksEnabledInteractor,
     private val sendNotificationTestMessageInteractor: SendNotificationTestMessageInteractor,
     private val saveAllNotificationSettingsInteractor: SaveAllNotificationSettingsInteractor,
     private val checkForUpdatesInteractor: CheckForUpdatesInteractor,
@@ -102,6 +106,10 @@ class ApplicationSettingsViewModel(
     // Bootstrap store too, for the same reason.
     private val _shareDiagnosticsEnabled = mutableStateOf(true)
     val shareDiagnosticsEnabled: State<Boolean> = _shareDiagnosticsEnabled
+
+    // Bootstrap store too, so it is per install like Share diagnostics.
+    private val _affiliateLinksEnabled = mutableStateOf(true)
+    val affiliateLinksEnabled: State<Boolean> = _affiliateLinksEnabled
 
     private val _discordWebhookEnabledState = mutableStateOf(false)
     val discordWebhookEnabledState: State<Boolean> = _discordWebhookEnabledState
@@ -171,6 +179,7 @@ class ApplicationSettingsViewModel(
         getApplicationSettings()
         getCrashReportingEnabled()
         getShareDiagnosticsEnabled()
+        interactorRunner.launch(getAffiliateLinksEnabledInteractor, Interactor.None()) { _affiliateLinksEnabled.value = it }
         scope.launch(dispatcherProvider.io) {
             checkForUpdatesInteractor(Interactor.None()) { result ->
                 if (result is SuspendableResult.Success) {
@@ -310,6 +319,13 @@ class ApplicationSettingsViewModel(
     fun setShareDiagnosticsEnabled(enabled: Boolean) {
         _shareDiagnosticsEnabled.value = enabled
         interactorRunner.launch(setShareDiagnosticsEnabledInteractor, SetShareDiagnosticsEnabledInteractor.Params(enabled)) {
+            // No-op, the state above is the only publisher.
+        }
+    }
+
+    fun setAffiliateLinksEnabled(enabled: Boolean) {
+        _affiliateLinksEnabled.value = enabled
+        interactorRunner.launch(setAffiliateLinksEnabledInteractor, SetAffiliateLinksEnabledInteractor.Params(enabled)) {
             // No-op, the state above is the only publisher.
         }
     }

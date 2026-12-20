@@ -3,6 +3,7 @@ package com.cereal.client.infrastructure.di.modules
 import com.cereal.client.application.ApplicationConfig
 import com.cereal.client.application.proxy.ProxyHealthSweepScheduler
 import com.cereal.client.application.script.PeriodicScriptSyncer
+import com.cereal.client.domain.repository.AffiliateLinksRepository
 import com.cereal.client.domain.repository.ApplicationPreferenceRepository
 import com.cereal.client.domain.repository.ApplicationRepository
 import com.cereal.client.domain.repository.ArtifactRepository
@@ -25,6 +26,7 @@ import com.cereal.client.domain.repository.TasksRepository
 import com.cereal.client.infrastructure.data.datasource.auth.UserSession
 import com.cereal.client.infrastructure.data.datasource.filesystem.FileSystemProxyTemplateDataSource
 import com.cereal.client.infrastructure.data.repository.FeatureFlagRepositoryImpl
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryAffiliateLinksRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryApplicationConfig
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryApplicationPreferenceRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryApplicationRepository
@@ -91,6 +93,7 @@ object InMemoryRepositoryModule {
             single<ProxyProviderCredentialRepository> { InMemoryProxyProviderCredentialRepository() }
             single<LlmProviderConfigRepository> { InMemoryLlmProviderConfigRepository() }
             single<DiagnosticsSharingRepository> { InMemoryDiagnosticsSharingRepository() }
+            single<AffiliateLinksRepository> { InMemoryAffiliateLinksRepository() }
             // Feature flags are pure build configuration (no database/network/native deps), so the
             // sandbox graph uses the real impl rather than an in-memory fake. Tests that need to
             // force a specific flag state override this binding with InMemoryFeatureFlagRepository.

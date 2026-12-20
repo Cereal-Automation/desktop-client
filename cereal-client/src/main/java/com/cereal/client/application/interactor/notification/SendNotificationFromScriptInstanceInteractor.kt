@@ -12,6 +12,7 @@ import com.cereal.client.domain.model.notification.ScriptNotification
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.provider.AffiliateConfigProvider
 import com.cereal.client.domain.provider.NotificationProvider
+import com.cereal.client.domain.repository.AffiliateLinksRepository
 import com.cereal.client.domain.repository.NotificationHistoryRepository
 import com.cereal.client.domain.repository.NotificationSettingsRepository
 import kotlinx.coroutines.flow.first
@@ -30,6 +31,7 @@ class SendNotificationFromScriptInstanceInteractor(
     private val notificationHistoryRepository: NotificationHistoryRepository,
     private val notificationResolver: NotificationResolver,
     private val affiliateConfigProvider: AffiliateConfigProvider,
+    private val affiliateLinksRepository: AffiliateLinksRepository,
 ) : Interactor<Unit, SendNotificationFromScriptInstanceInteractor.Params>() {
     override suspend fun run(params: Params) {
         val resolutions =
@@ -40,7 +42,8 @@ class SendNotificationFromScriptInstanceInteractor(
                 excluded = params.excludedChannels,
             )
 
-        val affiliateConfig = affiliateConfigProvider.getConfig()
+        // With the Affiliate links setting off, no config means nothing is rewritten and no disclosure is added.
+        val affiliateConfig = if (affiliateLinksRepository.isEnabled()) affiliateConfigProvider.getConfig() else null
         // The sub-ID is the script package ID; with no script there is nothing to attribute, so nothing is rewritten.
         val subId =
             params.scriptPackageInstance
