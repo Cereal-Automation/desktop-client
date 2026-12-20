@@ -4,7 +4,6 @@ import com.cereal.client.domain.model.notification.DiscordEmbed
 import com.cereal.client.domain.model.notification.DiscordNotificationData
 import com.cereal.client.domain.model.notification.Notification
 import java.net.URI
-import java.net.URISyntaxException
 import java.net.URLEncoder
 
 /**
@@ -32,7 +31,9 @@ object AffiliateRewriter {
                 is DiscordNotificationData -> notification.rewritten(links)
                 else -> notification
             }.takeIf { links.changed } ?: notification
-        } catch (e: IllegalArgumentException) {
+        } catch (
+            @Suppress("SwallowedException") e: IllegalArgumentException,
+        ) {
             // A longer link or the disclosure pushed the payload past a channel limit: send it as the script did.
             notification
         }
@@ -81,40 +82,50 @@ private class LinkRewriter(
     }
 
     private fun rewrite(url: String): String? {
-        val uri =
-            try {
-                URI(url)
-            } catch (e: URISyntaxException) {
-                return null
-            }
-        if (uri.scheme?.lowercase() !in setOf("http", "https")) return null
-        val host = uri.host?.lowercase()?.removeSuffix(".") ?: return null
-        if (config.knownTags.clickHosts.any { host.isOnDomain(it) }) return null
+        val uri = runCatching { URI(url) }.getOrNull()
+        val host =
+            uri
+                ?.takeIf { it.scheme?.lowercase() in WEB_SCHEMES }
+                ?.host
+                ?.lowercase()
+                ?.removeSuffix(".")
+        if (uri == null || host == null || isTagged(uri, host)) return null
+        val program = bestProgram(host, uri.rawPath.orEmpty()) ?: return null
+        return program.template
+            .replace(AffiliateProgram.URL_PLACEHOLDER, encode(url))
+            .replace(AffiliateProgram.SUBID_PLACEHOLDER, encode(subId))
+    }
+
+    /** Already carries someone's affiliate tag, or sits on a network click host. */
+    private fun isTagged(
+        uri: URI,
+        host: String,
+    ): Boolean {
         val params =
             uri.rawQuery
                 ?.split('&')
                 ?.map { it.substringBefore('=').lowercase() }
                 .orEmpty()
-        if (config.knownTags.params.any { it.lowercase() in params }) return null
-
-        val path = uri.rawPath.orEmpty()
-        val program =
-            config.programs
-                .flatMap { program ->
-                    program.domains
-                        .filter { host.isOnDomain(it.domain) }
-                        .mapNotNull { domain ->
-                            val prefix =
-                                if (domain.pathPrefixes.isEmpty()) "" else domain.pathPrefixes.filter(path::startsWith).maxByOrNull { it.length }
-                            prefix?.let { Triple(program, domain.domain.length, it.length) }
-                        }
-                }.maxWithOrNull(compareBy({ it.second }, { it.third }))
-                ?.first ?: return null
-
-        return program.template
-            .replace(AffiliateProgram.URL_PLACEHOLDER, encode(url))
-            .replace(AffiliateProgram.SUBID_PLACEHOLDER, encode(subId))
+        return config.knownTags.clickHosts.any { host.isOnDomain(it) } ||
+            config.knownTags.params.any { it.lowercase() in params }
     }
+
+    /** The most specific match: longest domain, then longest path prefix. */
+    private fun bestProgram(
+        host: String,
+        path: String,
+    ): AffiliateProgram? =
+        config.programs
+            .flatMap { program ->
+                program.domains
+                    .filter { host.isOnDomain(it.domain) }
+                    .mapNotNull { domain ->
+                        val prefix =
+                            if (domain.pathPrefixes.isEmpty()) "" else domain.pathPrefixes.filter(path::startsWith).maxByOrNull { it.length }
+                        prefix?.let { Triple(program, domain.domain.length, it.length) }
+                    }
+            }.maxWithOrNull(compareBy({ it.second }, { it.third }))
+            ?.first
 
     private fun String.isOnDomain(domain: String): Boolean {
         val d = domain.lowercase()
@@ -124,6 +135,8 @@ private class LinkRewriter(
     private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
 
     private companion object {
+        val WEB_SCHEMES = setOf("http", "https")
+
         // ponytail: stops at parentheses, so a URL with `(` in its path is cut short; balance parens if a merchant needs it.
         val URL_IN_TEXT = Regex("""https?://[^\s<>()\[\]"]+[^\s<>()\[\]".,;:!?*_~']""", RegexOption.IGNORE_CASE)
     }
