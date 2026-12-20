@@ -8,18 +8,17 @@ import com.cereal.client.domain.model.notification.NotificationResolver
 import com.cereal.client.domain.model.notification.ScriptNotificationOverrides
 import com.cereal.client.domain.model.notification.TelegramNotificationData
 import com.cereal.client.domain.model.notification.TelegramOverrides
-import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.task.UserInteraction
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationHistoryRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationSettingsRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryTasksRepository
 import com.cereal.client.infrastructure.provider.RemoteApprovalProviderImpl
+import com.cereal.client.infrastructure.provider.inmemory.InMemoryAffiliateConfigProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryNotificationProvider
 import com.cereal.client.infrastructure.sdkcomponent.UserInteractionComponentImpl
 import com.cereal.sdk.component.userinteraction.ConfirmationResult
+import fixtures.aScriptPackageInstance
 import fixtures.aTask
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -98,8 +97,9 @@ class TelegramRemoteApprovalTest {
             settings,
             history,
             NotificationResolver(),
+            InMemoryAffiliateConfigProvider(),
         ),
-        overrides?.let { o -> mockk<ScriptPackageInstance> { every { notificationOverrides } returns o } },
+        overrides?.let { aScriptPackageInstance(id = "instance", packageName = "com.example.script").copy(notificationOverrides = it) },
         RemoteApprovalProviderImpl(approval),
     )
 

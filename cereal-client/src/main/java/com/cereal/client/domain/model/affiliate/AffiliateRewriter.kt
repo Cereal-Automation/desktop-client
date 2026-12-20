@@ -1,0 +1,130 @@
+package com.cereal.client.domain.model.affiliate
+
+import com.cereal.client.domain.model.notification.DiscordEmbed
+import com.cereal.client.domain.model.notification.DiscordNotificationData
+import com.cereal.client.domain.model.notification.Notification
+import java.net.URI
+import java.net.URISyntaxException
+import java.net.URLEncoder
+
+/**
+ * The **Affiliate rewrite**: turns links to covered merchants into **rewritten links** carrying Cereal's
+ * **Affiliate tag**. Pure, no I/O, in the spirit of `NotificationResolver`. A `null` config (none cached, or
+ * unparsable) and empty lists rewrite nothing. A link with a known affiliate param, or on a known click host,
+ * is left untouched, so nothing is rewritten twice. Short links are never followed.
+ */
+object AffiliateRewriter {
+    const val DISCLOSURE = "Cereal may earn a commission from links in this message."
+
+    /**
+     * [notification] with its link targets rewritten and the disclosure appended when at least one link
+     * changed; otherwise [notification] itself. Only Discord is rewritten for now; other channels pass through.
+     */
+    fun rewrite(
+        notification: Notification,
+        config: AffiliateConfig?,
+        subId: String,
+    ): Notification {
+        if (config == null) return notification
+        val links = LinkRewriter(config, subId)
+        return try {
+            when (notification) {
+                is DiscordNotificationData -> notification.rewritten(links)
+                else -> notification
+            }.takeIf { links.changed } ?: notification
+        } catch (e: IllegalArgumentException) {
+            // A longer link or the disclosure pushed the payload past a channel limit: send it as the script did.
+            notification
+        }
+    }
+
+    /** [url] as a rewritten link, or [url] unchanged when it isn't a direct link to a covered merchant. */
+    fun rewriteUrl(
+        url: String,
+        config: AffiliateConfig?,
+        subId: String,
+    ): String = config?.let { LinkRewriter(it, subId).url(url) } ?: url
+
+    private fun DiscordNotificationData.rewritten(links: LinkRewriter): DiscordNotificationData {
+        val embeds = embeds.map { it.rewritten(links) }
+        val content = content?.let(links::text)
+        return copy(
+            embeds = embeds,
+            content = if (links.changed) listOfNotNull(content, "-# $DISCLOSURE").joinToString("\n") else content,
+        )
+    }
+
+    private fun DiscordEmbed.rewritten(links: LinkRewriter): DiscordEmbed =
+        copy(
+            url = url?.let(links::url),
+            description = description?.let(links::text),
+            author = author?.let { it.copy(url = it.url?.let(links::url)) },
+            fields = fields?.map { it.copy(value = links.text(it.value)) },
+        )
+}
+
+/** Rewrites links against one config and remembers whether any changed. */
+private class LinkRewriter(
+    private val config: AffiliateConfig,
+    private val subId: String,
+) {
+    var changed = false
+        private set
+
+    /** Bare URLs and masked `[text](url)` targets in markdown [text]. */
+    fun text(text: String): String = URL_IN_TEXT.replace(text) { url(it.value) }
+
+    fun url(url: String): String {
+        val rewritten = rewrite(url) ?: return url
+        changed = true
+        return rewritten
+    }
+
+    private fun rewrite(url: String): String? {
+        val uri =
+            try {
+                URI(url)
+            } catch (e: URISyntaxException) {
+                return null
+            }
+        if (uri.scheme?.lowercase() !in setOf("http", "https")) return null
+        val host = uri.host?.lowercase()?.removeSuffix(".") ?: return null
+        if (config.knownTags.clickHosts.any { host.isOnDomain(it) }) return null
+        val params =
+            uri.rawQuery
+                ?.split('&')
+                ?.map { it.substringBefore('=').lowercase() }
+                .orEmpty()
+        if (config.knownTags.params.any { it.lowercase() in params }) return null
+
+        val path = uri.rawPath.orEmpty()
+        val program =
+            config.programs
+                .flatMap { program ->
+                    program.domains
+                        .filter { host.isOnDomain(it.domain) }
+                        .mapNotNull { domain ->
+                            val prefix =
+                                if (domain.pathPrefixes.isEmpty()) "" else domain.pathPrefixes.filter(path::startsWith).maxByOrNull { it.length }
+                            prefix?.let { Triple(program, domain.domain.length, it.length) }
+                        }
+                }.maxWithOrNull(compareBy({ it.second }, { it.third }))
+                ?.first ?: return null
+
+        return program.template
+            .replace(AffiliateProgram.URL_PLACEHOLDER, encode(url))
+            .replace(AffiliateProgram.SUBID_PLACEHOLDER, encode(subId))
+    }
+
+    private fun String.isOnDomain(domain: String): Boolean {
+        val d = domain.lowercase()
+        return this == d || endsWith(".$d")
+    }
+
+    private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
+
+    private companion object {
+        // ponytail: stops at parentheses, so a URL with `(` in its path is cut short; balance parens if a merchant needs it.
+        val URL_IN_TEXT = Regex("""https?://[^\s<>()\[\]"]+[^\s<>()\[\]".,;:!?*_~']""", RegexOption.IGNORE_CASE)
+    }
+}
