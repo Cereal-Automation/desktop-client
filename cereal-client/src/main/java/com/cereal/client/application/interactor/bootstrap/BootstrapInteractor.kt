@@ -10,16 +10,23 @@ import com.cereal.client.application.auth.UserAuthenticatingState
 import com.cereal.client.application.exception.CrashReporter
 import com.cereal.client.application.proxy.ProxyHealthSweepScheduler
 import com.cereal.client.application.script.PeriodicScriptSyncer
+import com.cereal.client.domain.provider.AffiliateConfigProvider
 import com.cereal.client.domain.provider.SystemProvider
 import com.cereal.client.domain.repository.NotificationHistoryRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformWhile
+import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 
 @OptIn(FlowPreview::class)
@@ -32,6 +39,8 @@ class BootstrapInteractor(
     private val proxyHealthSweepScheduler: ProxyHealthSweepScheduler,
     private val notificationHistoryRepository: NotificationHistoryRepository,
     private val failureReporter: FailureReporter,
+    private val affiliateConfigProvider: AffiliateConfigProvider,
+    private val backgroundScope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
 ) : FlowInteractor<BootstrapProgress, BootstrapInteractor.Params>() {
     private val logger = LoggerFactory.getLogger(BootstrapInteractor::class.java)
 
@@ -147,6 +156,16 @@ class BootstrapInteractor(
         periodicScriptSyncer.start()
         proxyHealthSweepScheduler.start()
         failureReporter.start(userAuthManager.getAuthenticatedUserFlow())
+        fetchAffiliateConfigOnceSignedIn()
+    }
+
+    /** Once per app start, as soon as a user or guest token exists; startup and sign-in never wait on it. */
+    private suspend fun fetchAffiliateConfigOnceSignedIn() {
+        val signedIn = userAuthManager.getAuthenticatedUserFlow()
+        backgroundScope.launch {
+            signedIn.filterNotNull().first()
+            affiliateConfigProvider.refresh()
+        }
     }
 
     private fun createApplicationHomeFolder() {

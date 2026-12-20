@@ -121,7 +121,7 @@ object InteractorModule {
     val modules =
         module {
             single { VersionCheckService(get(), get()) }
-            factory { BootstrapInteractor(get(), get(), get(), get(), get(), get(), get(), get()) }
+            factory { BootstrapInteractor(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
             factory { OpenUrlInteractor(get()) }
             factory { OpenFileInteractor(get()) }
             factory { InstallUpdateInteractor(get()) }

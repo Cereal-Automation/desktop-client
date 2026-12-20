@@ -146,6 +146,11 @@ class FakeMarketplaceDataSource : MarketplaceDataSource {
         forgotPasswordEmails.add(email)
     }
 
+    /** Canned raw body for [getAffiliateConfig]. */
+    var affiliateConfig: String = """{"programs":[],"knownTags":{"params":[],"clickHosts":[]}}"""
+
+    override suspend fun getAffiliateConfig(): String = affiliateConfig
+
     private companion object {
         private val defaultUser =
             User(
