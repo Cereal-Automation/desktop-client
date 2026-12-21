@@ -2,7 +2,6 @@ package com.cereal.client.presentation.tasks
 
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.ui.unit.Dp
@@ -74,7 +73,7 @@ class TasksViewModel(
     private val setConcurrentTaskCountInteractor: SetConcurrentTaskCountInteractor,
     private val observeTaskSetupSortInteractor: ObserveTaskSetupSortInteractor,
     private val setTaskSetupSortInteractor: SetTaskSetupSortInteractor,
-    private val inspectorLayout: TaskInspectorLayoutState,
+    private val session: TasksScreenSession,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcherProvider.main)
     private val interactorRunner = InteractorRunner(scope, dispatcherProvider, errorResolver)
@@ -82,16 +81,19 @@ class TasksViewModel(
     // Every group's task setups in list order; null until they first load.
     private val groupedSetups = mutableStateOf<List<Pair<ScriptPackageGroup, List<ScriptPackageInstance>>>?>(null, referentialEqualityPolicy())
     private val allTasks = mutableStateOf<List<Task>>(emptyList())
-    private val statusFilter = mutableStateOf(TaskFilter.ALL)
-    private val groupFilter = mutableStateOf<String?>(null)
+    private val statusFilter = session.statusFilter
+    private val groupFilter = session.groupFilter
+
+    /** The search field's text. */
+    val nameQuery: State<String> = session.nameQuery
 
     // Null until the saved sort loads, so the list never first renders in the default order.
     private val setupSort = mutableStateOf<TaskSetupSort?>(null)
     private var loadSortJob: Job? = null
     private var saveSortJob: Job? = null
 
-    // In memory only: every setup starts expanded on each screen visit.
-    private val collapsedSetupIds = mutableStateOf(emptySet<String>())
+    // In memory only: kept for the session, so a setup stays collapsed across screen visits until the app quits.
+    private val collapsedSetupIds = session.collapsedSetupIds
 
     /**
      * Every task setup under its group, with its tasks. Starts in Loading, not Empty: rendering the empty state before
@@ -107,6 +109,7 @@ class TasksViewModel(
                 groupFilter.value,
                 collapsedSetupIds.value,
                 sort,
+                nameQuery.value,
             )
         }
 
@@ -163,16 +166,18 @@ class TasksViewModel(
         derivedStateOf { _selectedTask.value?.let { TasksViewStateBuilder.buildInspectorState(it.id, allTasks.value) } }
 
     /** The inspector width the user dragged to; null until they drag it. */
-    val inspectorWidth: State<Dp?> = inspectorLayout.width
+    val inspectorWidth: State<Dp?> = session.width
 
     fun onInspectorResized(width: Dp) {
-        inspectorLayout.setWidth(width)
+        session.setWidth(width)
     }
 
-    val userInteractions = mutableStateOf<List<TaskUiModel>>(emptyList())
+    /** "Restarted N failed tasks", once the restarts went out; the screen clears it with [onRestartFeedbackShown]. */
+    val restartedFailedCount = mutableStateOf<Int?>(null)
 
-    /** Per task, how often Review was pressed; each press brings its confirmation window to the front. */
-    val confirmationReviews = mutableStateMapOf<String, Int>()
+    fun onRestartFeedbackShown() {
+        restartedFailedCount.value = null
+    }
 
     private var logObservationJob: Job? = null
     private var observedTaskId: String? = null
@@ -198,6 +203,7 @@ class TasksViewModel(
 
     private fun onTaskSelected(task: Task?) {
         _selectedTask.value = task
+        session.selectedTaskId.value = task?.id
         observeLogEventsForTask(task)
         observeArtifactsForTask(task)
     }
@@ -252,6 +258,7 @@ class TasksViewModel(
         collapsedSetupIds.value -= setup.id
         if (!statusFilter.value.matches(task.status)) statusFilter.value = TaskFilter.ALL
         if (groupFilter.value != null && groupFilter.value != group.id) groupFilter.value = null
+        if (!TasksViewStateBuilder.matchesNameQuery(setup, nameQuery.value)) session.nameQuery.value = ""
         onTaskSelected(task)
         scrollToTaskId.value = taskId
         return true
@@ -265,6 +272,11 @@ class TasksViewModel(
     /** The group filter: one group's id, or null for all groups. */
     fun onGroupFilterSelected(groupId: String?) {
         groupFilter.value = groupId
+    }
+
+    /** The search field: keeps only setups whose name contains [query]. */
+    fun onNameQueryChanged(query: String) {
+        session.nameQuery.value = query
     }
 
     /**
@@ -428,8 +440,20 @@ class TasksViewModel(
         observedSetup(setupId)?.let { (_, setup) -> tasksActionHandler.startAllTasks(scope, setup) }
     }
 
+    /** Stop all: asks first when more than one task would stop. */
     fun stopAllTasks(setupId: String) {
-        observedSetup(setupId)?.let { (_, setup) -> tasksActionHandler.stopAllTasks(scope, setup) }
+        val (_, setup) = observedSetup(setupId) ?: return
+        val running = tasks.count { it.scriptInstance.packageInstance.id == setupId && it.status is TaskStatus.Running }
+        if (running > 1) {
+            dialogManager.showConfirmStopAll(setup, running)
+        } else {
+            tasksActionHandler.stopAllTasks(scope, setup)
+        }
+    }
+
+    fun confirmStopAll(setup: ScriptPackageInstance) {
+        closeDialog()
+        tasksActionHandler.stopAllTasks(scope, setup)
     }
 
     private var restartErroredJob: Job? = null
@@ -445,7 +469,11 @@ class TasksViewModel(
                 .map { it.id }
         if (erroredIds.isEmpty()) return
 
-        restartErroredJob = scope.launch { erroredIds.map { id -> tasksActionHandler.startTaskInternal(scope, id) }.joinAll() }
+        restartErroredJob =
+            scope.launch {
+                erroredIds.map { id -> tasksActionHandler.startTaskInternal(scope, id) }.joinAll()
+                restartedFailedCount.value = erroredIds.size
+            }
     }
 
     /** A row's play button or the inspector's Start/Restart; leaves the selection alone (only a row click selects). */
@@ -475,10 +503,6 @@ class TasksViewModel(
 
     fun closeDialog() {
         dialogManager.closeDialog()
-    }
-
-    fun reviewConfirmation(taskUiModel: TaskUiModel) {
-        confirmationReviews[taskUiModel.id.id] = (confirmationReviews[taskUiModel.id.id] ?: 0) + 1
     }
 
     fun finishUserInteraction(taskUiModel: TaskUiModel) {
@@ -517,17 +541,16 @@ class TasksViewModel(
             }
     }
 
-    private fun updateUserInteractions() {
-        userInteractions.value = TasksViewStateBuilder.extractUserInteractions(tasks)
-    }
-
     private fun observeTasks() {
         tasksListObserver.observeTasks(scope) { updatedTasks ->
             allTasks.value = updatedTasks.orEmpty()
             tasksFlow.value = updatedTasks.orEmpty()
-            updateUserInteractions()
+            // Back on the screen: reselect the task selected on the last visit.
+            if (_selectedTask.value == null) {
+                session.selectedTaskId.value?.let { id -> tasks.firstOrNull { it.id == id }?.let(::onTaskSelected) }
+            }
             // The selected task is gone (its setup was deleted, or its count shrank): close the inspector.
-            val selectedId = _selectedTask.value?.id
+            val selectedId = session.selectedTaskId.value
             if (selectedId != null && tasks.none { it.id == selectedId }) onTaskSelected(null)
         }
     }

@@ -61,6 +61,9 @@ import com.cereal_automation.cereal_client.generated.resources.ai_warning_messag
 import com.cereal_automation.cereal_client.generated.resources.ai_warning_title
 import com.cereal_automation.cereal_client.generated.resources.cancel
 import com.cereal_automation.cereal_client.generated.resources.close
+import com.cereal_automation.cereal_client.generated.resources.discard
+import com.cereal_automation.cereal_client.generated.resources.discard_changes_message
+import com.cereal_automation.cereal_client.generated.resources.discard_changes_title
 import com.cereal_automation.cereal_client.generated.resources.ic_play
 import com.cereal_automation.cereal_client.generated.resources.installed_scripts
 import com.cereal_automation.cereal_client.generated.resources.no_installed_scripts
@@ -102,6 +105,7 @@ fun ScriptSelectionDialog(
     // Only reachable while choosing a script, so not when editing.
     onNavigateToMarketplace: () -> Unit = {},
 ) {
+    val requestClose = { if (viewModel.requestClose()) onDismissRequest() }
     val scriptInstanceStarted = viewModel.scriptInstanceStarted.value
     LaunchedEffect(scriptInstanceStarted) {
         scriptInstanceStarted?.let {
@@ -113,7 +117,7 @@ fun ScriptSelectionDialog(
     Popup(
         alignment = Alignment.Center,
         properties = PopupProperties(focusable = true, dismissOnClickOutside = false),
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = requestClose,
     ) {
         Box(
             modifier =
@@ -163,7 +167,7 @@ fun ScriptSelectionDialog(
                                 } else {
                                     stringResource(Res.string.installed_scripts)
                                 },
-                        onClose = onDismissRequest,
+                        onClose = requestClose,
                     )
                     val entryOptions = viewModel.entryOptions.value
                     val selectedEntry = viewModel.selectedEntry.value
@@ -208,6 +212,20 @@ fun ScriptSelectionDialog(
     }
 
     errorView(viewModel.errorAction)
+    if (viewModel.showDiscardConfirmation.value) {
+        ConfirmationDialog(
+            title = stringResource(Res.string.discard_changes_title),
+            message = stringResource(Res.string.discard_changes_message),
+            confirmButtonText = stringResource(Res.string.discard),
+            dismissButtonText = stringResource(Res.string.cancel),
+            isDestructive = true,
+            onConfirm = {
+                viewModel.onDiscardConfirmationDismissed()
+                onDismissRequest()
+            },
+            onDismiss = { viewModel.onDiscardConfirmationDismissed() },
+        )
+    }
     StartScriptWarningConfirmationDialog(viewModel)
     NoAiProviderWarningDialog(viewModel)
     NoNotificationChannelsWarningDialog(viewModel)

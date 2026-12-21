@@ -63,6 +63,13 @@ class TaskDialogManager {
         dialogState.value = TaskViewState.DialogState.ConfirmScriptInstanceDeletion(scriptPackageInstance)
     }
 
+    fun showConfirmStopAll(
+        scriptPackageInstance: ScriptPackageInstance,
+        runningCount: Int,
+    ) {
+        dialogState.value = TaskViewState.DialogState.ConfirmStopAll(scriptPackageInstance, runningCount)
+    }
+
     fun closeDialog() {
         dialogState.value = TaskViewState.DialogState.Hidden
     }

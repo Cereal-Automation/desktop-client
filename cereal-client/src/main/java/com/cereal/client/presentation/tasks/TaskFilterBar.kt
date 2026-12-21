@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -36,22 +38,29 @@ import com.cereal.client.domain.model.task.TaskSetupSort
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealText
+import com.cereal.client.presentation.view.CerealTextField
 import com.cereal.client.presentation.view.HorizontalDivider
 import com.cereal.client.presentation.view.StatusDot
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.filter_all_groups
 import com.cereal_automation.cereal_client.generated.resources.sort_by
+import com.cereal_automation.cereal_client.generated.resources.tasks_search_placeholder
 import org.jetbrains.compose.resources.stringResource
 
-/** The status chips across every task setup, with more than one group the group filter, and the sort dropdown. */
+/**
+ * The setup name search, the status chips across every task setup, with more than one group the group filter, and the
+ * sort dropdown.
+ */
 @Composable
 internal fun TaskFilterBar(
     chips: List<TaskFilterChip>,
     groupFilter: GroupFilterState?,
     sort: TaskSetupSort,
+    nameQuery: String,
     onStatusFilterSelected: (TaskFilter) -> Unit,
     onGroupFilterSelected: (String?) -> Unit,
     onSortSelected: (TaskSetupSort) -> Unit,
+    onNameQueryChanged: (String) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -59,6 +68,16 @@ internal fun TaskFilterBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            CerealTextField(
+                value = nameQuery,
+                onValueChange = onNameQueryChanged,
+                modifier = Modifier.width(220.dp),
+                placeholder = stringResource(Res.string.tasks_search_placeholder),
+                textStyle = CerealTypography.controlLabel,
+                leadingIcon = {
+                    Icon(Icons.Default.Search, contentDescription = null, tint = CerealTheme.colorScheme.contentTertiary, modifier = Modifier.size(14.dp))
+                },
+            )
             Segments {
                 chips.forEach { chip ->
                     Segment(selected = chip.active, onClick = { onStatusFilterSelected(chip.filter) }) {

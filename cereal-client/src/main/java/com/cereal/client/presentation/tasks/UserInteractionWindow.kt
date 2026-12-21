@@ -3,13 +3,14 @@ package com.cereal.client.presentation.tasks
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -18,19 +19,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.rememberWindowState
 import com.cereal.client.application.exception.ChromeNotInstalledException
 import com.cereal.client.domain.model.task.UserInteraction
+import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonType
@@ -42,9 +48,12 @@ import com.cereal.sdk.component.userinteraction.UserInteractionCanceledException
 import com.cereal.sdk.component.userinteraction.WebResourceException
 import com.cereal.sdk.component.userinteraction.WebResourceRequest
 import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.cancel
+import com.cereal_automation.cereal_client.generated.resources.confirmation_close_declines
 import com.cereal_automation.cereal_client.generated.resources.confirmation_expires_in
 import com.cereal_automation.cereal_client.generated.resources.submit
 import com.cereal_automation.cereal_client.generated.resources.task_title_with_number
+import com.cereal_automation.cereal_client.generated.resources.waiting_for_browser_interaction
 import dev.kdriver.cdp.domain.Network
 import dev.kdriver.cdp.domain.network
 import dev.kdriver.cdp.domain.page
@@ -59,7 +68,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import java.net.URLDecoder
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -68,6 +79,27 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+
+/**
+ * A window for every task's pending interaction. Hosted by the main window, not the Tasks screen: a window that leaves
+ * composition cancels its interaction, so leaving the screen must not close them.
+ */
+@Composable
+fun UserInteractionWindows(viewModel: UserInteractionsViewModel = koinInject()) {
+    for (taskUiModel in viewModel.userInteractions.value) {
+        taskUiModel.id.userInteraction?.let { userInteraction ->
+            key(taskUiModel.id.id) {
+                UserInteractionWindow(
+                    userInteraction = userInteraction,
+                    taskNumber = taskUiModel.taskNumber,
+                    reviewRequests = viewModel.confirmationReviews[taskUiModel.id.id] ?: 0,
+                    closeWindow = { viewModel.finishUserInteraction(taskUiModel.id.id) },
+                )
+            }
+        }
+    }
+    errorView(viewModel.errorAction)
+}
 
 @Composable
 fun UserInteractionWindow(
@@ -143,7 +175,7 @@ private suspend fun launchBrowserInteraction(
         browser = createBrowser(coroutineScope = scope, headless = false)
         browserRef.value = browser
 
-        userInteraction.onStatusUpdate("Waiting for browser interaction...")
+        userInteraction.onStatusUpdate(getString(Res.string.waiting_for_browser_interaction))
 
         val url = if (userInteraction.url?.isNotEmpty() == true) userInteraction.url else "about:blank"
 
@@ -276,14 +308,22 @@ private fun TextInputWindow(
 ) {
     val windowState = rememberWindowState(width = 400.dp, height = 250.dp)
     var text by remember { mutableStateOf("") }
+    val focusRequester = remember { FocusRequester() }
+    val cancel = {
+        if (!userInteraction.continuation.isCompleted) {
+            userInteraction.continuation.resumeWithException(UserInteractionCanceledException())
+            closeWindow()
+        }
+    }
+    val submit = {
+        if (!userInteraction.continuation.isCompleted) {
+            userInteraction.continuation.resume(text)
+            closeWindow()
+        }
+    }
 
     Window(
-        onCloseRequest = {
-            if (!userInteraction.continuation.isCompleted) {
-                userInteraction.continuation.resumeWithException(UserInteractionCanceledException())
-                closeWindow()
-            }
-        },
+        onCloseRequest = cancel,
         title =
             taskNumber?.let { stringResource(Res.string.task_title_with_number, it, userInteraction.title) }
                 ?: userInteraction.title,
@@ -303,18 +343,21 @@ private fun TextInputWindow(
                     CerealTextField(
                         value = text,
                         onValueChange = { text = it },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { submit() }),
                     )
-                    CerealButton(
-                        onClick = {
-                            if (!userInteraction.continuation.isCompleted) {
-                                userInteraction.continuation.resume(text)
-                                closeWindow()
-                            }
-                        },
+                    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+                    Row(
                         modifier = Modifier.align(Alignment.End),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        CerealText(stringResource(Res.string.submit))
+                        CerealOutlinedButton(onClick = cancel, type = CerealButtonType.Neutral) {
+                            CerealText(stringResource(Res.string.cancel))
+                        }
+                        CerealButton(onClick = submit) {
+                            CerealText(stringResource(Res.string.submit))
+                        }
                     }
                 }
             }
@@ -401,7 +444,7 @@ internal fun ConfirmationContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f)) {
                 confirmation.expiresAt?.let { expiresAt ->
                     CerealText(
                         text =
@@ -414,6 +457,11 @@ internal fun ConfirmationContent(
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
+                CerealText(
+                    text = stringResource(Res.string.confirmation_close_declines, confirmation.declineLabel),
+                    color = CerealTheme.colorScheme.contentTertiary,
+                    style = MaterialTheme.typography.labelMedium,
+                )
             }
             CerealOutlinedButton(
                 onClick = { confirmation.answer.complete(ConfirmationResult.Declined) },

@@ -253,6 +253,20 @@ class ScriptSelectionViewModel(
 
     fun validate(): Boolean = scriptConfigurationViewModel?.validate() ?: false
 
+    /** "Discard changes?" is up, after a close was asked for over changed values. */
+    val showDiscardConfirmation = mutableStateOf(false)
+
+    /** X or Escape: true when the dialog may close now; otherwise asks first and returns false. */
+    fun requestClose(): Boolean {
+        if (configViewModels.values.none { it.hasUnsavedChanges() }) return true
+        showDiscardConfirmation.value = true
+        return false
+    }
+
+    fun onDiscardConfirmationDismissed() {
+        showDiscardConfirmation.value = false
+    }
+
     /** The form's main and child configuration values; null until a script's form is loaded. */
     private fun configuredValues(): Pair<ScriptConfigurationValues, Map<String, ScriptConfigurationValues>>? {
         val form = scriptConfigurationViewModel?.scriptConfigurationForm?.value ?: return null

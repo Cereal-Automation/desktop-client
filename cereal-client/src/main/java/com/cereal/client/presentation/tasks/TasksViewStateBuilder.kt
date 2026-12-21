@@ -24,6 +24,9 @@ object TasksViewStateBuilder {
      *
      * A setup in [collapsedSetupIds] is collapsed, except while a [statusFilter] other than All shows every listed
      * setup expanded. Each group's setups are ordered by [sort].
+     *
+     * A non-blank [nameQuery] keeps only setups whose name or script name contains it (ignoring case), and drops
+     * groups left without any; the chip counts follow it, the header totals don't.
      */
     fun buildListState(
         groups: List<Pair<ScriptPackageGroup, List<ScriptPackageInstance>>>?,
@@ -32,11 +35,15 @@ object TasksViewStateBuilder {
         groupFilter: String? = null,
         collapsedSetupIds: Set<String> = emptySet(),
         sort: TaskSetupSort = TaskSetupSort.Default,
+        nameQuery: String = "",
     ): TaskViewState.ListState {
         if (groups == null) return TaskViewState.ListState.Loading
         if (groups.isEmpty() || (groups.size == 1 && groups.single().second.isEmpty())) return TaskViewState.ListState.Empty
         val pickedGroupId = groupFilter?.takeIf { id -> groups.size > 1 && groups.any { it.first.id == id } }
-        val shownGroups = if (pickedGroupId == null) groups else groups.filter { it.first.id == pickedGroupId }
+        val shownGroups =
+            (if (pickedGroupId == null) groups else groups.filter { it.first.id == pickedGroupId })
+                .map { (group, setups) -> group to setups.filter { matchesNameQuery(it, nameQuery) } }
+                .filter { nameQuery.isBlank() || it.second.isNotEmpty() }
         val tasksBySetup = tasks.groupBy { it.scriptInstance.getScriptPackageInstance().id }
         return TaskViewState.ListState.Filled(
             groups =
@@ -52,6 +59,12 @@ object TasksViewStateBuilder {
             sort = sort,
         )
     }
+
+    /** Whether the search field keeps [setup]: a blank [query] keeps every setup. */
+    fun matchesNameQuery(
+        setup: ScriptPackageInstance,
+        query: String,
+    ): Boolean = query.isBlank() || listOf(setup.displayName, setup.entryName).any { it.contains(query.trim(), ignoreCase = true) }
 
     /** Every chip with its count over [tasks]; one with no tasks is left out unless it is All or [active]. */
     private fun chips(

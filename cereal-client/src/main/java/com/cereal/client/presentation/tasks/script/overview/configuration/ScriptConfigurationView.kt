@@ -2,6 +2,7 @@ package com.cereal.client.presentation.tasks.script.overview.configuration
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,22 +13,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -44,10 +52,11 @@ import com.cereal.client.presentation.settings.ai.ModelPicker
 import com.cereal.client.presentation.tasks.dialog.ImportFromFileDialog
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CaptionText
-import com.cereal.client.presentation.view.CerealButton
+import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealCard
 import com.cereal.client.presentation.view.CerealIconButton
 import com.cereal.client.presentation.view.CerealText
+import com.cereal.client.presentation.view.CerealTextButton
 import com.cereal.client.presentation.view.ClickableUrlText
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.InfoBox
@@ -70,11 +79,16 @@ import com.cereal.client.presentation.view.fields.state.SwitchFieldState
 import com.cereal.client.presentation.view.fields.state.TextFieldState
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.add
+import com.cereal_automation.cereal_client.generated.resources.cancel
+import com.cereal_automation.cereal_client.generated.resources.copy_from_confirmation_message
+import com.cereal_automation.cereal_client.generated.resources.copy_from_confirmation_title
 import com.cereal_automation.cereal_client.generated.resources.copy_from_existing_script
 import com.cereal_automation.cereal_client.generated.resources.copy_from_existing_script_desc
 import com.cereal_automation.cereal_client.generated.resources.hide_section_settings
 import com.cereal_automation.cereal_client.generated.resources.import_from_csv
+import com.cereal_automation.cereal_client.generated.resources.indicates_required_field
 import com.cereal_automation.cereal_client.generated.resources.remove_entry
+import com.cereal_automation.cereal_client.generated.resources.replace
 import com.cereal_automation.cereal_client.generated.resources.row_number
 import com.cereal_automation.cereal_client.generated.resources.rows_replace_confirmation_message
 import com.cereal_automation.cereal_client.generated.resources.rows_replace_confirmation_title
@@ -103,12 +117,49 @@ private data class CopyFromInstanceOption(
 @Composable
 fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
     val scrollState = rememberScrollState()
+    val revealTargets = remember { mutableMapOf<Any, RevealTarget>() }
+    val revealRequest = viewModel.invalidFieldToReveal.value
+    LaunchedEffect(revealRequest) {
+        val target = revealRequest?.let { revealTargets[it.target] } ?: return@LaunchedEffect
+        target.bringIntoView.bringIntoView()
+        target.focus.requestFocus()
+        viewModel.onInvalidFieldRevealed()
+    }
     val dateFormatter =
         remember {
             DateTimeFormatter
                 .ofLocalizedDateTime(FormatStyle.MEDIUM)
                 .withLocale(Locale.getDefault())
                 .withZone(ZoneId.systemDefault())
+        }
+
+    val existingInstances = viewModel.existingInstances.value
+    val copyFromState =
+        remember(existingInstances) {
+            existingInstances.takeIf { it.isNotEmpty() }?.let { instances ->
+                val options =
+                    instances.map { instance ->
+                        val formattedDate = dateFormatter.format(instance.createdAt.toJavaInstant())
+                        val identifierValue =
+                            instance.entryScript.configuration
+                                .getScriptIdentifierValue(instance.mainConfiguration)
+                        val displayLabel =
+                            identifierValue?.let { "$it ($formattedDate)" } ?: formattedDate
+                        CopyFromInstanceOption(
+                            instance = instance,
+                            displayLabel = displayLabel,
+                        )
+                    }
+                DropDownFieldState(
+                    initialValues = options,
+                    onValueChange = { state ->
+                        state.selectedValue?.let { option ->
+                            viewModel.copyFromInstance(option.instance)
+                        }
+                    },
+                    initialSelectedValue = options.find { it.instance.id == viewModel.copiedFromInstanceId },
+                )
+            }
         }
 
     Column(
@@ -126,44 +177,10 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
             )
         }
 
-        viewModel.modelField?.let { ModelConfigField(it) }
+        viewModel.modelField?.let { Box(Modifier.revealTarget(it, revealTargets)) { ModelConfigField(it) } }
 
         // Copy from existing script instance dropdown
-        val existingInstances = viewModel.existingInstances.value
-        if (existingInstances.isNotEmpty()) {
-            val copyFromOptions =
-                remember(existingInstances) {
-                    existingInstances.map { instance ->
-                        val formattedDate = dateFormatter.format(instance.createdAt.toJavaInstant())
-                        val identifierValue =
-                            instance.entryScript.configuration
-                                .getScriptIdentifierValue(instance.mainConfiguration)
-                        val displayLabel =
-                            identifierValue?.let { "$it ($formattedDate)" } ?: formattedDate
-                        CopyFromInstanceOption(
-                            instance = instance,
-                            displayLabel = displayLabel,
-                        )
-                    }
-                }
-            val initialSelectedOption =
-                remember(copyFromOptions, viewModel.initialScriptPackageInstance) {
-                    viewModel.initialScriptPackageInstance?.let { initial ->
-                        copyFromOptions.find { it.instance.id == initial.id }
-                    }
-                }
-            val copyFromState =
-                remember(copyFromOptions, initialSelectedOption) {
-                    DropDownFieldState(
-                        initialValues = copyFromOptions,
-                        onValueChange = { state ->
-                            state.selectedValue?.let { option ->
-                                viewModel.copyFromInstance(option.instance)
-                            }
-                        },
-                        initialSelectedValue = initialSelectedOption,
-                    )
-                }
+        if (copyFromState != null) {
             ConfigField(
                 title = stringResource(Res.string.copy_from_existing_script),
                 description = stringResource(Res.string.copy_from_existing_script_desc),
@@ -186,12 +203,15 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
             if (section == null || viewModel.isSectionOpen(section)) {
                 fields.forEach { (t, u) ->
                     if (u.isVisible.value && u is ListFieldState) {
-                        ListField(t.definition.name, t.definition.description, u.isRequired.value, u)
+                        Box(Modifier.revealTarget(u, revealTargets)) {
+                            ListField(t.definition.name, t.definition.description, u.isRequired.value, u)
+                        }
                     } else if (u.isVisible.value) {
                         ConfigField(
                             title = t.definition.name,
                             description = t.definition.description,
                             isRequired = u.isRequired.value,
+                            modifier = Modifier.revealTarget(u, revealTargets),
                         ) {
                             FormFieldContent(t, u)
                         }
@@ -204,8 +224,8 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
 
         if (viewModel.showIndicatesRequiredFieldsHint.value) {
             CaptionText(
-                "* indicates required field",
-                color = com.cereal.client.presentation.theme.CerealTheme.colorScheme.contentTertiary,
+                stringResource(Res.string.indicates_required_field),
+                color = CerealTheme.colorScheme.contentTertiary,
             )
         }
     }
@@ -218,6 +238,22 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
         }, importFile = { file ->
             viewModel.onDatasetFileSelected(file)
         })
+    }
+
+    viewModel.copyFromConfirmation.value?.let {
+        ConfirmationDialog(
+            title = stringResource(Res.string.copy_from_confirmation_title),
+            message = stringResource(Res.string.copy_from_confirmation_message),
+            confirmButtonText = stringResource(Res.string.replace),
+            dismissButtonText = stringResource(Res.string.cancel),
+            isDestructive = true,
+            onConfirm = { viewModel.confirmCopyFrom() },
+            onDismiss = {
+                viewModel.cancelCopyFrom()
+                // The dropdown already shows the declined pick; put back the one the form holds.
+                copyFromState?.let { state -> state.selectedValue = state.values.value.find { option -> option.instance.id == viewModel.copiedFromInstanceId } }
+            },
+        )
     }
 
     val replaceConfirmation = viewModel.listReplaceConfirmation.value
@@ -249,9 +285,10 @@ internal fun ConfigField(
     title: String,
     description: String?,
     isRequired: Boolean = false,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FieldLabel(title, isRequired)
         content()
         if (!description.isNullOrBlank()) {
@@ -389,13 +426,11 @@ private fun Dropdown(
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             DropdownTextField(configurationItem.definition.name, state, modifier = Modifier.weight(1f), labelVisible = false)
             Spacer(modifier = Modifier.width(16.dp))
-            Column {
-                CerealButton(
-                    text = "Import",
-                    onClick = {
-                        state.onImport()
-                    },
-                )
+            // The same action, worded and styled the same, as a list field's import.
+            CerealTextButton(onClick = { state.onImport() }, type = CerealButtonType.Neutral) {
+                Icon(Icons.Outlined.FileUpload, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                CerealText(stringResource(Res.string.import_from_csv))
             }
         }
     } else {
@@ -406,4 +441,25 @@ private fun Dropdown(
 @Composable
 private fun File(state: FileFieldState) {
     FileField(state)
+}
+
+/** What scrolls a field into view and focuses it when Start is blocked on it. */
+private class RevealTarget {
+    val bringIntoView = BringIntoViewRequester()
+    val focus = FocusRequester()
+}
+
+/** Registers this field under [key] (its field state) in [targets] while it is on screen. */
+@Composable
+private fun Modifier.revealTarget(
+    key: Any,
+    targets: MutableMap<Any, RevealTarget>,
+): Modifier {
+    val target = remember(key) { RevealTarget() }
+    DisposableEffect(key) {
+        targets[key] = target
+        onDispose { targets.remove(key) }
+    }
+    // A focus requester on a non-focusable wrapper hands focus to its first focusable child: the field's input.
+    return bringIntoViewRequester(target.bringIntoView).focusRequester(target.focus)
 }

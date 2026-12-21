@@ -77,5 +77,10 @@ sealed class TaskViewState {
         class ConfirmScriptInstanceDeletion(
             val scriptPackageInstance: ScriptPackageInstance,
         ) : DialogState()
+
+        class ConfirmStopAll(
+            val scriptPackageInstance: ScriptPackageInstance,
+            val runningCount: Int,
+        ) : DialogState()
     }
 }

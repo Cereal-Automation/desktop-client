@@ -163,7 +163,7 @@ class TasksViewModelTest {
             mockk(relaxed = true),
             ObserveTaskSetupSortInteractor(InMemoryApplicationPreferenceRepository()),
             SetTaskSetupSortInteractor(InMemoryApplicationPreferenceRepository()),
-            TaskInspectorLayoutState(),
+            TasksScreenSession(),
         )
     }
 
@@ -327,7 +327,7 @@ class TasksViewModelTest {
                     mockk(relaxed = true),
                     ObserveTaskSetupSortInteractor(InMemoryApplicationPreferenceRepository()),
                     SetTaskSetupSortInteractor(InMemoryApplicationPreferenceRepository()),
-                    TaskInspectorLayoutState(),
+                    TasksScreenSession(),
                 )
 
             vm.onTaskClicked(task)
@@ -424,7 +424,7 @@ class TasksViewModelTest {
                     mockk(relaxed = true),
                     ObserveTaskSetupSortInteractor(InMemoryApplicationPreferenceRepository()),
                     SetTaskSetupSortInteractor(InMemoryApplicationPreferenceRepository()),
-                    TaskInspectorLayoutState(),
+                    TasksScreenSession(),
                 )
 
             vm.onTaskClicked(task)

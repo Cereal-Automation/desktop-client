@@ -704,4 +704,21 @@
     <string name="marketplace_error_timeout">The marketplace took too long to respond. Try again in a moment.</string>
     <string name="marketplace_error_generic">Something went wrong while loading the marketplace. Try again.</string>
     <string name="marketplace_load_more_failed">Couldn't load more scripts</string>
+    <!-- ux-followup: tasks -->
+    <string name="tasks_search_placeholder">Search setups</string>
+    <string name="stop_all_confirmation_title">Stop all tasks?</string>
+    <string name="stop_all_confirmation_message">This stops %1$d running tasks of %2$s.</string>
+    <plurals name="restarted_failed_tasks">
+        <item quantity="one">Restarted %1$d failed task</item>
+        <item quantity="other">Restarted %1$d failed tasks</item>
+    </plurals>
+    <string name="waiting_for_browser_interaction">Waiting for browser interaction…</string>
+    <string name="confirmation_close_declines">Closing this window counts as %1$s.</string>
+    <string name="discard_changes_title">Discard changes?</string>
+    <string name="discard_changes_message">The values you entered for this task setup will be lost.</string>
+    <string name="discard">Discard</string>
+    <string name="copy_from_confirmation_title">Replace entered values?</string>
+    <string name="copy_from_confirmation_message">Copying from this script replaces the values you already entered.</string>
+    <string name="replace">Replace</string>
+    <string name="indicates_required_field">* indicates required field</string>
 </resources>
