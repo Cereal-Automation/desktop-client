@@ -721,4 +721,20 @@
     <string name="copy_from_confirmation_message">Copying from this script replaces the values you already entered.</string>
     <string name="replace">Replace</string>
     <string name="indicates_required_field">* indicates required field</string>
+    <!-- ux-followup: settings -->
+    <string name="settings_feedback_test_sent">Test notification sent.</string>
+    <string name="settings_feedback_test_failed">Couldn't send the test notification. Check your settings and try again.</string>
+    <string name="settings_feedback_notifications_saved">Notification settings saved.</string>
+    <string name="settings_feedback_up_to_date">You're up to date.</string>
+    <string name="settings_feedback_installer_manual">Couldn't open the installer automatically. Your download is here: %1$s</string>
+    <string name="settings_test_discord_webhook_invalid">Discord doesn't recognise this webhook. It may have been deleted; copy the URL again from Discord.</string>
+    <string name="settings_test_telegram_bad_token">Telegram rejected the bot token. Copy it again from @BotFather.</string>
+    <string name="settings_test_telegram_chat_unavailable">The bot can't post to this chat. Check the chat ID and send the bot a message first.</string>
+    <string name="settings_test_email_auth_failed">The mail server rejected the username or password.</string>
+    <string name="settings_test_unreachable">Can't reach the server. Check the address and your connection.</string>
+    <string name="settings_test_timed_out">The server didn't respond in time. Try again, or check the address and port.</string>
+    <string name="settings_unsaved_changes">Unsaved changes</string>
+    <string name="settings_ai_saved">AI settings saved.</string>
+    <string name="settings_ai_remove_title">Remove AI connection?</string>
+    <string name="settings_ai_remove_message">Remove the %1$s connection? Tasks using AI will stop working.</string>
 </resources>

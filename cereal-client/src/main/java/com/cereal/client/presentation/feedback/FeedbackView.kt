@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.view.CerealSnackbarHost
+import com.cereal.client.presentation.view.text
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.close
 import org.jetbrains.compose.resources.stringResource
@@ -20,12 +21,18 @@ import org.jetbrains.compose.resources.stringResource
 fun feedbackView(feedbackAction: FeedbackAction) {
     val snackbarHostState = remember { SnackbarHostState() }
     val closeText = stringResource(Res.string.close)
+    val message =
+        when (feedbackAction) {
+            is FeedbackAction.Success -> feedbackAction.message.text()
+            is FeedbackAction.Error -> feedbackAction.message.text()
+            FeedbackAction.None -> ""
+        }
 
     LaunchedEffect(feedbackAction) {
         when (feedbackAction) {
             is FeedbackAction.Error -> {
                 snackbarHostState.showSnackbar(
-                    message = feedbackAction.message,
+                    message = message,
                     actionLabel = closeText,
                 )
                 feedbackAction.dismiss()
@@ -33,7 +40,7 @@ fun feedbackView(feedbackAction: FeedbackAction) {
 
             is FeedbackAction.Success -> {
                 snackbarHostState.showSnackbar(
-                    message = feedbackAction.message,
+                    message = message,
                     actionLabel = closeText,
                 )
                 feedbackAction.dismiss()

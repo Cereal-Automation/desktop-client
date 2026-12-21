@@ -1,6 +1,6 @@
 package com.cereal.client.infrastructure.data.notification.discord
 
-import com.cereal.client.application.exception.CerealException
+import com.cereal.client.domain.model.exception.NotificationDeliveryException
 import com.cereal.client.infrastructure.data.notification.discord.serializable.SerializableDiscordMessage
 import com.cereal.sdk.component.notification.discord.model.DiscordMessage
 import kotlinx.coroutines.test.runTest
@@ -82,7 +82,7 @@ class DiscordHttpClientTest {
                 server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
             }
 
-            assertFailsWith<CerealException> {
+            assertFailsWith<NotificationDeliveryException.Unreachable> {
                 client.message(
                     url = webhookUrl(),
                     discordMessage = DiscordMessage(content = "hi"),
@@ -117,7 +117,7 @@ class DiscordHttpClientTest {
         runTest {
             server.enqueue(MockResponse().setResponseCode(404))
 
-            assertFailsWith<CerealException> {
+            assertFailsWith<NotificationDeliveryException.InvalidDiscordWebhook> {
                 client.message(
                     url = webhookUrl(),
                     discordMessage = DiscordMessage(content = "hi"),

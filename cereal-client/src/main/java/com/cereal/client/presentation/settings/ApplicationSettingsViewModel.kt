@@ -26,6 +26,7 @@ import com.cereal.client.application.interactor.settings.proxy.SetProxyHealthChe
 import com.cereal.client.domain.model.app.DownloadStatus
 import com.cereal.client.domain.model.app.UpdateInstallResult
 import com.cereal.client.domain.model.app.Version
+import com.cereal.client.domain.model.exception.NotificationDeliveryException
 import com.cereal.client.domain.model.settings.ApplicationPreferenceSettings
 import com.cereal.client.domain.model.settings.ProxyHealthCheckInterval
 import com.cereal.client.presentation.error.ErrorAction
@@ -42,13 +43,28 @@ import com.cereal.client.presentation.settings.state.EmailUsernameState
 import com.cereal.client.presentation.settings.state.TelegramBotTokenState
 import com.cereal.client.presentation.settings.state.TelegramChatIdState
 import com.cereal.client.presentation.util.InteractorRunner
+import com.cereal.client.presentation.view.UiText
+import com.cereal.client.presentation.view.fields.state.StringTextFieldState
 import com.cereal_automation.cereal_client.BuildConfig
+import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.settings_feedback_installer_manual
+import com.cereal_automation.cereal_client.generated.resources.settings_feedback_notifications_saved
+import com.cereal_automation.cereal_client.generated.resources.settings_feedback_test_failed
+import com.cereal_automation.cereal_client.generated.resources.settings_feedback_test_sent
+import com.cereal_automation.cereal_client.generated.resources.settings_feedback_up_to_date
+import com.cereal_automation.cereal_client.generated.resources.settings_test_discord_webhook_invalid
+import com.cereal_automation.cereal_client.generated.resources.settings_test_email_auth_failed
+import com.cereal_automation.cereal_client.generated.resources.settings_test_telegram_bad_token
+import com.cereal_automation.cereal_client.generated.resources.settings_test_telegram_chat_unavailable
+import com.cereal_automation.cereal_client.generated.resources.settings_test_timed_out
+import com.cereal_automation.cereal_client.generated.resources.settings_test_unreachable
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 import java.io.File
 import kotlin.system.exitProcess
 
@@ -173,7 +189,34 @@ class ApplicationSettingsViewModel(
     val errorAction: State<ErrorAction> = errorResolver.errorAction
 
     private var downloadJob: Job? = null
-    private var appliedNotificationSettings: List<Any?>? = null
+
+    /** The stored notification settings the panels were last filled from; their "Unsaved changes" baseline. */
+    private val savedSettings = mutableStateOf<ApplicationPreferenceSettings?>(null)
+
+    val discordHasUnsavedChanges: Boolean
+        get() = savedSettings.value?.let { discordWebhookUrlState.text != it.discordWebhookUrl.orEmpty() } == true
+
+    val telegramHasUnsavedChanges: Boolean
+        get() =
+            savedSettings.value?.let {
+                telegramBotTokenState.text != it.telegramBotToken.orEmpty() || telegramChatIdState.text != it.telegramChatId.orEmpty()
+            } == true
+
+    val emailHasUnsavedChanges: Boolean
+        get() =
+            savedSettings.value?.let {
+                emailSmtpHostState.text != it.emailSmtpHost.orEmpty() ||
+                    emailSmtpPortState.text != it.emailSmtpPort.toString() ||
+                    emailUsernameState.text != it.emailUsername.orEmpty() ||
+                    emailPasswordState.text != it.emailPassword.orEmpty() ||
+                    emailFromState.text != it.emailFrom.orEmpty() ||
+                    emailToState.text != it.emailTo.orEmpty() ||
+                    emailUseTls.value != it.emailUseTls
+            } == true
+
+    private val discordFields get() = listOf(discordWebhookUrlState)
+    private val telegramFields get() = listOf(telegramBotTokenState, telegramChatIdState)
+    private val emailFields get() = listOf(emailSmtpHostState, emailSmtpPortState, emailFromState, emailToState)
 
     init {
         getApplicationSettings()
@@ -236,45 +279,29 @@ class ApplicationSettingsViewModel(
         _proxyHealthCheckInterval.value = applicationSettings.proxyHealthCheckInterval
         _discordActivityStatusEnabled.value = applicationSettings.discordActivityStatusEnabled
 
-        // The settings flow re-emits on any preference change. Notification fields are only persisted on
-        // Save, so overwrite them only when their stored values actually changed — otherwise toggling an
-        // unrelated setting would wipe the user's unsaved notification edits.
-        val notificationSettings =
-            with(applicationSettings) {
-                listOf(
-                    desktopNotificationsEnabled,
-                    discordWebhookEnabled,
-                    discordWebhookUrl,
-                    telegramEnabled,
-                    telegramBotToken,
-                    telegramChatId,
-                    emailEnabled,
-                    emailSmtpHost,
-                    emailSmtpPort,
-                    emailUsername,
-                    emailPassword,
-                    emailFrom,
-                    emailTo,
-                    emailUseTls,
-                )
-            }
-        if (notificationSettings == appliedNotificationSettings) return
-        appliedNotificationSettings = notificationSettings
+        // The settings flow re-emits on any preference change, and notification fields are only persisted on
+        // Save. Overwrite a field only when its stored value changed, so toggling an unrelated setting (or another
+        // channel) never wipes the user's unsaved edits.
+        val previous = savedSettings.value
+        savedSettings.value = applicationSettings
+        val new = applicationSettings
 
-        _desktopNotificationsEnabled.value = applicationSettings.desktopNotificationsEnabled
-        _discordWebhookEnabledState.value = applicationSettings.discordWebhookEnabled
-        discordWebhookUrlState.text = applicationSettings.discordWebhookUrl.orEmpty()
-        _telegramEnabled.value = applicationSettings.telegramEnabled
-        telegramBotTokenState.text = applicationSettings.telegramBotToken.orEmpty()
-        telegramChatIdState.text = applicationSettings.telegramChatId.orEmpty()
-        _emailEnabled.value = applicationSettings.emailEnabled
-        emailSmtpHostState.text = applicationSettings.emailSmtpHost.orEmpty()
-        emailSmtpPortState.text = applicationSettings.emailSmtpPort.toString()
-        emailUsernameState.text = applicationSettings.emailUsername.orEmpty()
-        emailPasswordState.text = applicationSettings.emailPassword.orEmpty()
-        emailFromState.text = applicationSettings.emailFrom.orEmpty()
-        emailToState.text = applicationSettings.emailTo.orEmpty()
-        emailUseTls.value = applicationSettings.emailUseTls
+        fun changed(field: (ApplicationPreferenceSettings) -> Any?) = previous == null || field(previous) != field(new)
+
+        if (changed { it.desktopNotificationsEnabled }) _desktopNotificationsEnabled.value = new.desktopNotificationsEnabled
+        if (changed { it.discordWebhookEnabled }) _discordWebhookEnabledState.value = new.discordWebhookEnabled
+        if (changed { it.discordWebhookUrl }) discordWebhookUrlState.text = new.discordWebhookUrl.orEmpty()
+        if (changed { it.telegramEnabled }) _telegramEnabled.value = new.telegramEnabled
+        if (changed { it.telegramBotToken }) telegramBotTokenState.text = new.telegramBotToken.orEmpty()
+        if (changed { it.telegramChatId }) telegramChatIdState.text = new.telegramChatId.orEmpty()
+        if (changed { it.emailEnabled }) _emailEnabled.value = new.emailEnabled
+        if (changed { it.emailSmtpHost }) emailSmtpHostState.text = new.emailSmtpHost.orEmpty()
+        if (changed { it.emailSmtpPort }) emailSmtpPortState.text = new.emailSmtpPort.toString()
+        if (changed { it.emailUsername }) emailUsernameState.text = new.emailUsername.orEmpty()
+        if (changed { it.emailPassword }) emailPasswordState.text = new.emailPassword.orEmpty()
+        if (changed { it.emailFrom }) emailFromState.text = new.emailFrom.orEmpty()
+        if (changed { it.emailTo }) emailToState.text = new.emailTo.orEmpty()
+        if (changed { it.emailUseTls }) emailUseTls.value = new.emailUseTls
     }
 
     fun setDesktopNotificationsEnabled(enabled: Boolean) {
@@ -355,14 +382,14 @@ class ApplicationSettingsViewModel(
         saveNotificationToggle(SaveAllNotificationSettingsInteractor.Params(discordEnabled = enabled))
     }
 
-    private fun setSuccessFeedback(message: String) {
+    private fun setSuccessFeedback(message: StringResource) {
         _feedbackAction.value =
-            FeedbackAction.Success(message) {
+            FeedbackAction.Success(UiText.Resource(message)) {
                 _feedbackAction.value = FeedbackAction.None
             }
     }
 
-    private fun setErrorFeedback(message: String) {
+    private fun setErrorFeedback(message: UiText) {
         _feedbackAction.value =
             FeedbackAction.Error(message) {
                 _feedbackAction.value = FeedbackAction.None
@@ -370,23 +397,26 @@ class ApplicationSettingsViewModel(
     }
 
     fun testDiscordWebhook() {
+        if (!validate(discordFields)) return
+        sendTestMessage(SendNotificationTestMessageInteractor.Params.Discord(discordWebhookUrlState.text))
+    }
+
+    /** Sends a test through [params]' channel and reports the outcome, naming the cause when the channel told us. */
+    private fun sendTestMessage(params: SendNotificationTestMessageInteractor.Params) {
         scope.launch(dispatcherProvider.io) {
-            val params = SendNotificationTestMessageInteractor.Params.Discord(discordWebhookUrlState.text)
             sendNotificationTestMessageInteractor(params) { result ->
                 withContext(dispatcherProvider.main) {
                     when (result) {
-                        is SuspendableResult.Success -> {
-                            setSuccessFeedback(FEEDBACK_TEST_NOTIFICATION_SUCCESS)
-                        }
-
-                        is SuspendableResult.Failure -> {
-                            setErrorFeedback(FEEDBACK_TEST_NOTIFICATION_FAILURE)
-                        }
+                        is SuspendableResult.Success -> setSuccessFeedback(Res.string.settings_feedback_test_sent)
+                        is SuspendableResult.Failure -> setErrorFeedback(UiText.Resource(testFailureMessage(result.error)))
                     }
                 }
             }
         }
     }
+
+    /** validate() every field (no short-circuit) so all errors show at once. */
+    private fun validate(fields: List<StringTextFieldState>): Boolean = fields.map { it.validate() }.all { it }
 
     fun openUrl(url: String) {
         val params = OpenUrlInteractor.Params(url)
@@ -427,68 +457,39 @@ class ApplicationSettingsViewModel(
     }
 
     fun testTelegramMessage() {
-        scope.launch(dispatcherProvider.io) {
-            val params =
-                SendNotificationTestMessageInteractor.Params.Telegram(
-                    botToken = telegramBotTokenState.text,
-                    chatId = telegramChatIdState.text,
-                )
-            sendNotificationTestMessageInteractor(params) { result ->
-                withContext(dispatcherProvider.main) {
-                    when {
-                        result is SuspendableResult.Success -> {
-                            setSuccessFeedback(FEEDBACK_TEST_NOTIFICATION_SUCCESS)
-                        }
-
-                        result is SuspendableResult.Failure -> {
-                            setErrorFeedback(FEEDBACK_TEST_NOTIFICATION_FAILURE)
-                        }
-                    }
-                }
-            }
-        }
+        if (!validate(telegramFields)) return
+        sendTestMessage(
+            SendNotificationTestMessageInteractor.Params.Telegram(
+                botToken = telegramBotTokenState.text,
+                chatId = telegramChatIdState.text,
+            ),
+        )
     }
 
     fun testEmailMessage() {
-        scope.launch(dispatcherProvider.io) {
-            val params =
-                SendNotificationTestMessageInteractor.Params.Email(
-                    smtpHost = emailSmtpHostState.text,
-                    smtpPort = emailSmtpPortState.text.toIntOrNull() ?: 587,
-                    username = emailUsernameState.text,
-                    password = emailPasswordState.text,
-                    from = emailFromState.text,
-                    to = emailToState.text,
-                    useTls = emailUseTls.value,
-                )
-            sendNotificationTestMessageInteractor(params) { result ->
-                withContext(dispatcherProvider.main) {
-                    when {
-                        result is SuspendableResult.Success -> {
-                            setSuccessFeedback(FEEDBACK_TEST_NOTIFICATION_SUCCESS)
-                        }
-
-                        result is SuspendableResult.Failure -> {
-                            setErrorFeedback(FEEDBACK_TEST_NOTIFICATION_FAILURE)
-                        }
-                    }
-                }
-            }
-        }
+        if (!validate(emailFields)) return
+        sendTestMessage(
+            SendNotificationTestMessageInteractor.Params.Email(
+                smtpHost = emailSmtpHostState.text,
+                smtpPort = emailSmtpPortState.text.toIntOrNull() ?: 587,
+                username = emailUsernameState.text,
+                password = emailPasswordState.text,
+                from = emailFromState.text,
+                to = emailToState.text,
+                useTls = emailUseTls.value,
+            ),
+        )
     }
 
     fun saveAllNotifications() {
         // Only enabled channels must be complete; a disabled channel may hold half-typed values.
         val fieldsToValidate =
             buildList {
-                if (discordWebhookEnabledState.value) add(discordWebhookUrlState)
-                if (telegramEnabled.value) addAll(listOf(telegramBotTokenState, telegramChatIdState))
-                if (emailEnabled.value) {
-                    addAll(listOf(emailSmtpHostState, emailSmtpPortState, emailFromState, emailToState))
-                }
+                if (discordWebhookEnabledState.value) addAll(discordFields)
+                if (telegramEnabled.value) addAll(telegramFields)
+                if (emailEnabled.value) addAll(emailFields)
             }
-        // validate() every field (no short-circuit) so all errors show at once.
-        if (!fieldsToValidate.map { it.validate() }.all { it }) return
+        if (!validate(fieldsToValidate)) return
 
         val params =
             SaveAllNotificationSettingsInteractor.Params(
@@ -508,7 +509,7 @@ class ApplicationSettingsViewModel(
                 emailUseTls = emailUseTls.value,
             )
         interactorRunner.launch(saveAllNotificationSettingsInteractor, params) {
-            setSuccessFeedback(FEEDBACK_NOTIFICATION_SETTINGS_SAVED)
+            setSuccessFeedback(Res.string.settings_feedback_notifications_saved)
         }
     }
 
@@ -521,7 +522,7 @@ class ApplicationSettingsViewModel(
                     result.handleFailureOrElse(errorResolver) { checkResult ->
                         when (checkResult) {
                             is UpdateCheckResult.UpToDate -> {
-                                setSuccessFeedback(FEEDBACK_UP_TO_DATE)
+                                setSuccessFeedback(Res.string.settings_feedback_up_to_date)
                             }
 
                             is UpdateCheckResult.UpdateAvailable -> {
@@ -618,21 +619,26 @@ class ApplicationSettingsViewModel(
                 // can install it manually (its folder was revealed where possible).
                 UpdateInstallResult.Revealed,
                 UpdateInstallResult.Failed,
-                -> setErrorFeedback(FEEDBACK_INSTALLER_MANUAL.format(file.absolutePath))
+                -> setErrorFeedback(UiText.Resource(Res.string.settings_feedback_installer_manual, listOf(file.absolutePath)))
             }
         }
     }
 
     companion object {
-        private const val FEEDBACK_TEST_NOTIFICATION_SUCCESS = "Test notification sent successfully!"
-        private const val FEEDBACK_TEST_NOTIFICATION_FAILURE =
-            "Failed to send test notification. Please check your settings and try again."
-        private const val FEEDBACK_NOTIFICATION_SETTINGS_SAVED = "Notification settings saved successfully!"
-        private const val FEEDBACK_UP_TO_DATE = "You're up to date!"
-        private const val FEEDBACK_INSTALLER_MANUAL =
-            "Couldn't open the installer automatically. Your download is here: %s"
         private const val DOWNLOAD_STATUS_DOWNLOADING = "Downloading update..."
         private const val DOWNLOAD_STATUS_FINISHED = "Finished"
         private const val PERCENT_MAX = 100f
     }
 }
+
+/** What went wrong with a test notification, for the causes a channel can tell apart. */
+internal fun testFailureMessage(error: Exception): StringResource =
+    when (error) {
+        is NotificationDeliveryException.InvalidDiscordWebhook -> Res.string.settings_test_discord_webhook_invalid
+        is NotificationDeliveryException.InvalidTelegramBotToken -> Res.string.settings_test_telegram_bad_token
+        is NotificationDeliveryException.TelegramChatUnavailable -> Res.string.settings_test_telegram_chat_unavailable
+        is NotificationDeliveryException.EmailAuthenticationFailed -> Res.string.settings_test_email_auth_failed
+        is NotificationDeliveryException.Unreachable -> Res.string.settings_test_unreachable
+        is NotificationDeliveryException.TimedOut -> Res.string.settings_test_timed_out
+        else -> Res.string.settings_feedback_test_failed
+    }

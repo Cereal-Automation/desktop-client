@@ -11,6 +11,7 @@ import org.jetbrains.compose.resources.stringResource
 sealed interface UiText {
     data class Resource(
         val resource: StringResource,
+        val args: List<Any> = emptyList(),
     ) : UiText
 
     data class Raw(
@@ -21,6 +22,6 @@ sealed interface UiText {
 @Composable
 fun UiText.text(): String =
     when (this) {
-        is UiText.Resource -> stringResource(resource)
+        is UiText.Resource -> stringResource(resource, *args.toTypedArray())
         is UiText.Raw -> text
     }

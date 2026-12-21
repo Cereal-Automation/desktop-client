@@ -67,12 +67,14 @@ private val smallText @Composable get() = MaterialTheme.typography.bodyMedium.co
 fun LlmPresetForm(
     form: LlmPresetFormState,
     onSelectPreset: (LlmPreset) -> Unit = { form.select(it) },
+    /** Enter in a field; the host's primary action. */
+    onSubmit: () -> Unit = {},
 ) {
     val preset = form.preset.value
     PresetTiles(selected = preset, onSelect = onSelectPreset)
     if (preset != null) {
         ConfigurationPanel {
-            PresetFields(preset, form)
+            PresetFields(preset, form, onSubmit)
             CerealText(stringResource(Res.string.ai_model_per_task), color = CerealTheme.colorScheme.contentTertiary, style = smallText)
             preset.spendLimitsHelp()?.let { ClickableUrlText(stringResource(it), style = smallText) }
         }
@@ -89,22 +91,31 @@ fun LlmPresetForm(
 private fun PresetFields(
     preset: LlmPreset,
     form: LlmPresetFormState,
+    onSubmit: () -> Unit,
 ) {
     when (preset) {
         LlmPreset.LOCAL -> {
-            AiTextField(AI_BASE_URL_TAG, Res.string.ai_server, Res.string.ai_server_desc, form.baseUrlState)
+            AiTextField(AI_BASE_URL_TAG, Res.string.ai_server, Res.string.ai_server_desc, form.baseUrlState, onSubmit)
         }
 
         LlmPreset.OTHER -> {
-            AiTextField(AI_BASE_URL_TAG, Res.string.ai_base_url, Res.string.ai_base_url_desc, form.baseUrlState)
-            AiTextField(AI_API_KEY_TAG, Res.string.ai_api_key, Res.string.ai_api_key_desc_optional, form.apiKeyState, isPassword = true)
+            AiTextField(AI_BASE_URL_TAG, Res.string.ai_base_url, Res.string.ai_base_url_desc, form.baseUrlState, onSubmit)
+            AiTextField(AI_API_KEY_TAG, Res.string.ai_api_key, Res.string.ai_api_key_desc_optional, form.apiKeyState, onSubmit, isPassword = true)
         }
 
         else -> {
             if (form.customBaseUrl.value) {
-                AiTextField(AI_BASE_URL_TAG, Res.string.ai_base_url, Res.string.ai_base_url_desc, form.baseUrlState)
+                AiTextField(AI_BASE_URL_TAG, Res.string.ai_base_url, Res.string.ai_base_url_desc, form.baseUrlState, onSubmit)
             }
-            AiTextField(AI_API_KEY_TAG, Res.string.ai_api_key, Res.string.ai_api_key_desc_required, form.apiKeyState, isPassword = true, keyUrl = preset.keyUrl)
+            AiTextField(
+                AI_API_KEY_TAG,
+                Res.string.ai_api_key,
+                Res.string.ai_api_key_desc_required,
+                form.apiKeyState,
+                onSubmit,
+                isPassword = true,
+                keyUrl = preset.keyUrl,
+            )
         }
     }
 }
@@ -150,6 +161,7 @@ private fun AiTextField(
     label: StringResource,
     description: StringResource,
     state: TextFieldState<*>,
+    onSubmit: () -> Unit,
     isPassword: Boolean = false,
     keyUrl: String? = null,
 ) {
@@ -160,7 +172,7 @@ private fun AiTextField(
         help = keyUrl?.let { { ClickableUrlText("[$getKey]($it)", style = smallText) } },
     ) {
         Box(modifier = Modifier.testTag(tag)) {
-            SettingsTextInput(state = state, isPassword = isPassword)
+            SettingsTextInput(state = state, isPassword = isPassword, onSubmit = onSubmit)
         }
     }
 }

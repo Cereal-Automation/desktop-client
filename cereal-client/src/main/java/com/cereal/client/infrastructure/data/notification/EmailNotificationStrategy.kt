@@ -1,7 +1,9 @@
 package com.cereal.client.infrastructure.data.notification
 
+import com.cereal.client.domain.model.exception.NotificationDeliveryException
 import com.cereal.client.domain.model.notification.EmailNotificationData
 import com.cereal.client.domain.model.notification.NotificationStrategy
+import jakarta.mail.AuthenticationFailedException
 import jakarta.mail.Authenticator
 import jakarta.mail.Message
 import jakarta.mail.PasswordAuthentication
@@ -60,9 +62,12 @@ class EmailNotificationStrategy : NotificationStrategy<EmailNotificationData> {
                 Transport.send(message)
                 logger.info("Email notification sent successfully to $to")
             }
+        } catch (e: AuthenticationFailedException) {
+            logger.warn("SMTP server rejected the credentials", e)
+            throw NotificationDeliveryException.EmailAuthenticationFailed(e)
         } catch (e: Exception) {
             logger.error("Failed to send email notification", e)
-            throw e
+            throw networkFailure(e) ?: e
         }
     }
 }

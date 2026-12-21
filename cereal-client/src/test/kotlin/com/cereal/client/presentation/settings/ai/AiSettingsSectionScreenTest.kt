@@ -5,6 +5,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
@@ -13,9 +15,12 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -33,6 +38,7 @@ import testutil.runScreenTest
 import testutil.setScreenContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
@@ -222,16 +228,79 @@ class AiSettingsSectionScreenTest {
         }
 
     @Test
-    fun removeDeletesTheWholeConfig() =
+    fun removeDeletesTheWholeConfigAfterConfirming() =
         runScreenTest {
             save(LlmConnection.of(LlmProviderType.ANTHROPIC, "https://api.anthropic.com/v1", "sk-ant-1"))
             setScreenContent { AiSettingsSection() }
             awaitTag(AI_API_KEY_TAG)
 
             onNodeWithText("Remove").performClick()
+            awaitText("Remove the Anthropic connection? Tasks using AI will stop working.")
+            assertNotNull(savedConfig(), "nothing is removed before confirming")
+
+            onAllNodesWithText("Remove").onLast().performClick()
 
             awaitSaved { it == null }
             onNodeWithText("Anthropic").assertIsNotSelected()
+        }
+
+    @Test
+    fun cancellingRemoveKeepsTheConfig() =
+        runScreenTest {
+            save(LlmConnection.of(LlmProviderType.ANTHROPIC, "https://api.anthropic.com/v1", "sk-ant-1"))
+            setScreenContent { AiSettingsSection() }
+            awaitTag(AI_API_KEY_TAG)
+
+            onNodeWithText("Remove").performClick()
+            awaitText("Tasks using AI will stop working.")
+            onNodeWithText("Cancel").performClick()
+
+            onNodeWithText("Tasks using AI will stop working.", substring = true).assertDoesNotExist()
+            onNodeWithText("Anthropic").assertIsSelected()
+            assertNotNull(savedConfig())
+        }
+
+    @Test
+    fun saveIsDisabledWhileAConnectionTestRuns() =
+        runScreenTest {
+            llmProvider.listModelsLatencyMillis = 2_000
+            setScreenContent { AiSettingsSection() }
+            onNodeWithText("Anthropic").performClick()
+            input(AI_API_KEY_TAG).performTextInput("sk-ant-1")
+
+            onNodeWithText("Test connection").performClick()
+
+            awaitText("Testing…")
+            onNodeWithText("Save").assertIsNotEnabled()
+            awaitText("Connected")
+            onNodeWithText("Save").assertIsEnabled()
+        }
+
+    @Test
+    fun switchingBackToAPresetRestoresTheKeyTypedForIt() =
+        runScreenTest {
+            setScreenContent { AiSettingsSection() }
+            onNodeWithText("OpenAI").performClick()
+            input(AI_API_KEY_TAG).performTextInput("sk-openai-1")
+
+            onNodeWithText("Anthropic").performClick()
+            input(AI_API_KEY_TAG).assertTextEquals("")
+            onNodeWithText("OpenAI").performClick()
+
+            input(AI_API_KEY_TAG).assertTextEquals("sk-openai-1")
+        }
+
+    @Test
+    fun enterInTheKeyFieldSaves() =
+        runScreenTest {
+            setScreenContent { AiSettingsSection() }
+            onNodeWithText("Anthropic").performClick()
+            input(AI_API_KEY_TAG).performTextInput("sk-ant-1")
+
+            input(AI_API_KEY_TAG).performImeAction()
+
+            awaitSaved { it != null }
+            assertEquals(LlmConnection.of(LlmProviderType.ANTHROPIC, "https://api.anthropic.com/v1", "sk-ant-1"), savedConfig())
         }
 
     @Test

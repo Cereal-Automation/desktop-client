@@ -6,14 +6,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealText
+import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.SettingsButtonVariant
 import com.cereal.client.presentation.view.SettingsSectionCard
 import com.cereal.client.presentation.view.SettingsSmallButton
@@ -26,6 +30,8 @@ import com.cereal_automation.cereal_client.generated.resources.ai_connection_tes
 import com.cereal_automation.cereal_client.generated.resources.ai_remove
 import com.cereal_automation.cereal_client.generated.resources.ai_test_connection
 import com.cereal_automation.cereal_client.generated.resources.save
+import com.cereal_automation.cereal_client.generated.resources.settings_ai_remove_message
+import com.cereal_automation.cereal_client.generated.resources.settings_ai_remove_title
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.parameter.parametersOf
@@ -34,9 +40,10 @@ import org.koin.java.KoinJavaComponent
 /** Settings → AI: pick a preset, fill its fields, then Save (after a passing connection check) or Remove it. */
 @Composable
 fun AiSettingsSection(vm: AiSettingsViewModel = rememberAiSettingsViewModel()) {
-    val hasPreset = vm.form.preset.value != null
+    val preset = vm.form.preset.value
+    var confirmingRemove by remember { mutableStateOf(false) }
     SettingsSectionCard(title = stringResource(Res.string.ai)) {
-        LlmPresetForm(vm.form, onSelectPreset = vm::selectPreset)
+        LlmPresetForm(vm.form, onSelectPreset = vm::selectPreset, onSubmit = vm::save)
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 18.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -49,8 +56,12 @@ fun AiSettingsSection(vm: AiSettingsViewModel = rememberAiSettingsViewModel()) {
                 color = if (status is ConnectionStatus.Failed) MaterialTheme.colorScheme.error else CerealTheme.colorScheme.contentTertiary,
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
             )
-            if (hasPreset) {
-                SettingsSmallButton(text = stringResource(Res.string.ai_remove), onClick = vm::remove, variant = SettingsButtonVariant.Ghost)
+            if (preset != null) {
+                SettingsSmallButton(
+                    text = stringResource(Res.string.ai_remove),
+                    onClick = { confirmingRemove = true },
+                    variant = SettingsButtonVariant.Ghost,
+                )
                 SettingsSmallButton(
                     text = stringResource(Res.string.ai_test_connection),
                     onClick = vm::testConnection,
@@ -60,9 +71,23 @@ fun AiSettingsSection(vm: AiSettingsViewModel = rememberAiSettingsViewModel()) {
                     text = stringResource(Res.string.save),
                     onClick = vm::save,
                     variant = SettingsButtonVariant.Primary,
+                    enabled = status != ConnectionStatus.Testing,
                 )
             }
         }
+    }
+    if (confirmingRemove && preset != null) {
+        ConfirmationDialog(
+            title = stringResource(Res.string.settings_ai_remove_title),
+            message = stringResource(Res.string.settings_ai_remove_message, stringResource(preset.label())),
+            confirmButtonText = stringResource(Res.string.ai_remove),
+            isDestructive = true,
+            onConfirm = {
+                confirmingRemove = false
+                vm.remove()
+            },
+            onDismiss = { confirmingRemove = false },
+        )
     }
 }
 
