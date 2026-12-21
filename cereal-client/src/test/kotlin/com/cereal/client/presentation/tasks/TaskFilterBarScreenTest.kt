@@ -2,9 +2,11 @@ package com.cereal.client.presentation.tasks
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import com.cereal.client.domain.model.task.JobTask
 import com.cereal.client.domain.model.task.ScriptPackageGroup
 import com.cereal.client.domain.model.task.TaskStatus
@@ -12,6 +14,7 @@ import com.cereal.client.domain.repository.ScriptInstanceRepository
 import com.cereal.client.domain.repository.TasksRepository
 import fixtures.aScriptInstance
 import fixtures.aScriptPackageInstance
+import fixtures.withIdentifier
 import kotlinx.coroutines.runBlocking
 import org.koin.java.KoinJavaComponent
 import testutil.runScreenTest
@@ -79,5 +82,28 @@ class TaskFilterBarScreenTest {
             waitForIdle()
 
             onNodeWithText("Sort: Needs attention").assertIsDisplayed()
+        }
+
+    @Test
+    fun theSearchFieldNarrowsTheListToMatchingSetups() =
+        runScreenTest {
+            runBlocking {
+                val tasksRepository = KoinJavaComponent.get<TasksRepository>(TasksRepository::class.java)
+                val group = tasksRepository.createScriptInstanceGroup(ScriptPackageGroup.createDefault())
+                val scripts = KoinJavaComponent.get<ScriptInstanceRepository>(ScriptInstanceRepository::class.java)
+                listOf("flights", "hotels").forEach { id ->
+                    val setup = aScriptPackageInstance(id, "com.example.$id").withIdentifier("Watch $id")
+                    scripts.addScriptPackageInstance(group.id, setup, aScriptInstance(setup))
+                }
+            }
+
+            setScreenContent { TasksScreen() }
+            waitUntil { onAllNodesWithText("Watch hotels").fetchSemanticsNodes().isNotEmpty() }
+
+            onNode(hasSetTextAction()).performTextInput("flight")
+            waitForIdle()
+
+            onNodeWithText("Watch flights").assertIsDisplayed()
+            onNodeWithText("Watch hotels").assertDoesNotExist()
         }
 }

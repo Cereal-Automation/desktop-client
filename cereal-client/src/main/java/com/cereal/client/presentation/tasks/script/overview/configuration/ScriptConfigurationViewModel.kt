@@ -100,8 +100,49 @@ class ScriptConfigurationViewModel(
         }
     }
 
+    /** A copy waiting on the user's confirmation because it would overwrite values they changed. */
+    val copyFromConfirmation = mutableStateOf<ScriptPackageInstance?>(null)
+
+    /** The setup the form was last copied from (or duplicates); the copy dropdown shows it. */
+    var copiedFromInstanceId: String? = initialScriptPackageInstance?.id
+        private set
+
+    /** "Copy from existing script": applies at once, unless that would overwrite values the user changed. */
     fun copyFromInstance(scriptPackageInstance: ScriptPackageInstance) {
+        if (hasUnsavedChanges()) {
+            copyFromConfirmation.value = scriptPackageInstance
+        } else {
+            applyCopy(scriptPackageInstance)
+        }
+    }
+
+    fun confirmCopyFrom() {
+        copyFromConfirmation.value?.let(::applyCopy)
+        copyFromConfirmation.value = null
+    }
+
+    fun cancelCopyFrom() {
+        copyFromConfirmation.value = null
+    }
+
+    private fun applyCopy(scriptPackageInstance: ScriptPackageInstance) {
         scriptConfigurationForm.value?.applyConfigurationFromInstance(scriptPackageInstance)
+        copiedFromInstanceId = scriptPackageInstance.id
+    }
+
+    // Every field's value as the form opened (defaults, or the duplicated/edited setup's values).
+    private var initialFieldValues: List<Any?>? = null
+
+    private fun currentFieldValues(): List<Any?>? = scriptConfigurationForm.value?.getAllFormFieldStates()?.map { it.fieldValue }
+
+    /** Whether any field differs from how the form opened; closing then asks before discarding. */
+    fun hasUnsavedChanges(): Boolean = initialFieldValues != null && currentFieldValues() != initialFieldValues
+
+    /** The first invalid field after a blocked Start, for the form to scroll to and focus; see [onInvalidFieldRevealed]. */
+    val invalidFieldToReveal = mutableStateOf<RevealRequest?>(null)
+
+    fun onInvalidFieldRevealed() {
+        invalidFieldToReveal.value = null
     }
 
     private fun load() {
@@ -128,6 +169,7 @@ class ScriptConfigurationViewModel(
             initialScriptPackageInstance?.let { instance ->
                 scriptConfigurationForm.value?.applyConfigurationFromInstance(instance)
             }
+            initialFieldValues = currentFieldValues()
         }
     }
 
@@ -175,8 +217,20 @@ class ScriptConfigurationViewModel(
         listReplaceConfirmation.value = null
     }
 
-    // Every check runs, so each failing field is marked at once.
-    fun validate(): Boolean = listOf(modelField?.validate() ?: true, validateConfigurationForm(), validateNotificationOverrides()).all { it }
+    // Every check runs, so each failing field is marked at once; the first one on screen is then revealed.
+    fun validate(): Boolean {
+        val modelValid = modelField?.validate() ?: true
+        val invalidFields = validateConfigurationForm()
+        val overridesValid = validateNotificationOverrides()
+        val firstInvalid: Any? =
+            if (!modelValid) {
+                modelField
+            } else {
+                fieldSections().flatMap { it.fields.values }.firstOrNull { it in invalidFields && it.isVisible.value }
+            }
+        firstInvalid?.let { invalidFieldToReveal.value = RevealRequest(it) }
+        return modelValid && invalidFields.isEmpty() && overridesValid
+    }
 
     /** The AI model the task setup saves; null for a script without `llm` or when none is picked. */
     fun model(): String? = modelField?.model()
@@ -327,20 +381,18 @@ class ScriptConfigurationViewModel(
         }
     }
 
-    private fun validateConfigurationForm(): Boolean {
-        val form = scriptConfigurationForm.value ?: return true
-        val fields = form.getAllFormFieldStates()
-        var isValid = true
-
-        fields.forEach {
-            if (!it.validate()) {
-                isValid = false
-            }
-        }
+    /** Validates every field; returns the ones that failed. */
+    private fun validateConfigurationForm(): Set<FormFieldState<*, *>> {
+        val form = scriptConfigurationForm.value ?: return emptySet()
+        val invalid = form.getAllFormFieldStates().filterNot { it.validate() }.toSet()
         openCollapsedSectionsWithErrors()
-
-        return isValid
+        return invalid
     }
+
+    /** A field to reveal: [target] is its form field state, or the [modelField]. New per request, so a repeat re-scrolls. */
+    class RevealRequest(
+        val target: Any,
+    )
 
     data class FieldSection(
         val section: ConfigSection?,

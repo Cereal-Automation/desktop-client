@@ -8,6 +8,7 @@ import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberWindowState
 import com.cereal.client.application.ApplicationConfig
+import com.cereal.client.presentation.tasks.UserInteractionWindows
 import com.cereal.client.presentation.view.CerealWindow
 import org.koin.compose.koinInject
 import java.awt.GraphicsEnvironment
@@ -34,5 +35,7 @@ fun MainWindow(
         onCloseRequest = onCloseRequest,
     ) {
         MainScreen()
+        // Outlives the Tasks screen, so leaving it doesn't cancel a task's open interaction.
+        UserInteractionWindows()
     }
 }

@@ -69,9 +69,9 @@ import com.cereal.client.infrastructure.provider.inmemory.InMemoryFailureReportP
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryGoalRunReportProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemorySystemProvider
 import com.cereal.client.presentation.error.ErrorResolver
-import com.cereal.client.presentation.tasks.TaskInspectorLayoutState
 import com.cereal.client.presentation.tasks.TasksActionHandler
 import com.cereal.client.presentation.tasks.TasksListObserver
+import com.cereal.client.presentation.tasks.TasksScreenSession
 import com.cereal.client.presentation.tasks.TasksViewModel
 import io.mockk.mockk
 import kotlinx.coroutines.test.TestDispatcher
@@ -142,7 +142,8 @@ class TasksScreenWorld(
 
     val setConcurrentTaskCountInteractor = SetConcurrentTaskCountInteractor(scriptInstances, tasksRepository, taskManager, taskSetupLimits)
 
-    fun viewModel(): TasksViewModel =
+    /** A fresh screen visit; pass the previous visit's [session] to come back to the screen. */
+    fun viewModel(session: TasksScreenSession = TasksScreenSession()): TasksViewModel =
         TasksViewModel(
             dispatcherProvider,
             getOrCreateDefaultTaskGroupInteractor,
@@ -179,7 +180,7 @@ class TasksScreenWorld(
             setConcurrentTaskCountInteractor,
             ObserveTaskSetupSortInteractor(preferences),
             SetTaskSetupSortInteractor(preferences),
-            TaskInspectorLayoutState(),
+            session,
         )
 
     /** The "Default" group, created the same way the screen does on entry. */

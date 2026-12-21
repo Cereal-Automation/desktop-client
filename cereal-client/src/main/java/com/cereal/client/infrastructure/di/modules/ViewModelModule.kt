@@ -29,10 +29,11 @@ import com.cereal.client.presentation.proxy.provider.SyncProxiesViewModel
 import com.cereal.client.presentation.settings.ApplicationSettingsViewModel
 import com.cereal.client.presentation.settings.ai.AiSettingsViewModel
 import com.cereal.client.presentation.settings.ai.ModelListLoader
-import com.cereal.client.presentation.tasks.TaskInspectorLayoutState
 import com.cereal.client.presentation.tasks.TasksActionHandler
 import com.cereal.client.presentation.tasks.TasksListObserver
+import com.cereal.client.presentation.tasks.TasksScreenSession
 import com.cereal.client.presentation.tasks.TasksViewModel
+import com.cereal.client.presentation.tasks.UserInteractionsViewModel
 import com.cereal.client.presentation.tasks.dialog.ImportFromFileViewModel
 import com.cereal.client.presentation.tasks.dialog.ViewConfigurationViewModel
 import com.cereal.client.presentation.tasks.script.overview.ScriptRequest
@@ -45,7 +46,8 @@ object ViewModelModule {
     val modules =
         module {
             single { MenuReselectionCoordinator() }
-            single { TaskInspectorLayoutState() }
+            single { TasksScreenSession() }
+            single { UserInteractionsViewModel(get(), get(), get(), get()) }
             factory { MainViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
             factory { (scope: CoroutineScope, onStartNewInstance: Function1<String, Unit>) ->
                 MarketplaceViewModel(scope, get(), get(), get(), onStartNewInstance)
