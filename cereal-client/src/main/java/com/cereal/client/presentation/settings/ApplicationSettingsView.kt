@@ -101,6 +101,7 @@ import com.cereal_automation.cereal_client.generated.resources.settings_proxy_he
 import com.cereal_automation.cereal_client.generated.resources.settings_proxy_health_check_desc
 import com.cereal_automation.cereal_client.generated.resources.settings_proxy_health_check_off
 import com.cereal_automation.cereal_client.generated.resources.settings_proxy_health_check_title
+import com.cereal_automation.cereal_client.generated.resources.settings_unsaved_changes
 import com.cereal_automation.cereal_client.generated.resources.share_diagnostics
 import com.cereal_automation.cereal_client.generated.resources.share_diagnostics_desc
 import com.cereal_automation.cereal_client.generated.resources.show_debug_logs
@@ -233,6 +234,7 @@ fun ApplicationSettingsScreen(
                 // Notifications Section
                 item {
                     SettingsSectionCard(title = stringResource(Res.string.notifications)) {
+                        val unsavedHint = stringResource(Res.string.settings_unsaved_changes)
                         // Desktop
                         SettingsToggleRow(
                             title = stringResource(Res.string.desktop_notifications),
@@ -253,12 +255,14 @@ fun ApplicationSettingsScreen(
                                 TelegramFields(
                                     botTokenState = vm.telegramBotTokenState,
                                     chatIdState = vm.telegramChatIdState,
+                                    onSubmit = vm::saveAllNotifications,
                                 )
                                 ConfigurationPanelActions(
                                     testText = stringResource(Res.string.test_message),
                                     onTest = { vm.testTelegramMessage() },
                                     saveText = stringResource(Res.string.save),
                                     onSave = { vm.saveAllNotifications() },
+                                    hint = unsavedHint.takeIf { vm.telegramHasUnsavedChanges },
                                 )
                             }
                         }
@@ -273,12 +277,13 @@ fun ApplicationSettingsScreen(
 
                         if (vm.discordWebhookEnabledState.value) {
                             ConfigurationPanel {
-                                DiscordWebhookUrlField(vm.discordWebhookUrlState)
+                                DiscordWebhookUrlField(vm.discordWebhookUrlState, onSubmit = vm::saveAllNotifications)
                                 ConfigurationPanelActions(
                                     testText = stringResource(Res.string.test_webhook),
                                     onTest = { vm.testDiscordWebhook() },
                                     saveText = stringResource(Res.string.save),
                                     onSave = { vm.saveAllNotifications() },
+                                    hint = unsavedHint.takeIf { vm.discordHasUnsavedChanges },
                                 )
                             }
                         }
@@ -302,12 +307,14 @@ fun ApplicationSettingsScreen(
                                     toState = vm.emailToState,
                                     useTls = vm.emailUseTls,
                                     onUseTlsChange = { vm.setEmailUseTls(it) },
+                                    onSubmit = vm::saveAllNotifications,
                                 )
                                 ConfigurationPanelActions(
                                     testText = stringResource(Res.string.test_message),
                                     onTest = { vm.testEmailMessage() },
                                     saveText = stringResource(Res.string.save),
                                     onSave = { vm.saveAllNotifications() },
+                                    hint = unsavedHint.takeIf { vm.emailHasUnsavedChanges },
                                 )
                             }
                         }

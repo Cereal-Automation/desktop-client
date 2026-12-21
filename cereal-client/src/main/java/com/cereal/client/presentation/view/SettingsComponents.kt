@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cereal.client.presentation.theme.CerealTheme
@@ -331,18 +334,27 @@ fun ConfigurationPanel(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** Footer of a channel's [ConfigurationPanel]: test the typed values, then save them. */
+/** Footer of a channel's [ConfigurationPanel]: test the typed values, then save them; [hint] shows left of the buttons. */
 @Composable
 fun ConfigurationPanelActions(
     testText: String,
     onTest: () -> Unit,
     saveText: String,
     onSave: () -> Unit,
+    hint: String? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), // 6px × 1.25
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (hint != null) {
+            CerealText(
+                text = hint,
+                modifier = Modifier.weight(1f).announceChanges(),
+                style = MaterialTheme.typography.bodyMedium.copy(color = CerealTheme.colorScheme.contentTertiary),
+            )
+        }
         SettingsSmallButton(text = testText, onClick = onTest, variant = SettingsButtonVariant.Ghost)
         SettingsSmallButton(text = saveText, onClick = onSave, variant = SettingsButtonVariant.Primary)
     }
@@ -403,6 +415,8 @@ fun SettingsTextInput(
     isPassword: Boolean = false,
     /** The message under the field; the state's own validation error unless the caller words it. */
     error: String? = state.error,
+    /** Runs on Enter, typically the panel's Save. */
+    onSubmit: (() -> Unit)? = null,
 ) {
     FormField(textError = error) {
         CerealTextField(
@@ -412,6 +426,8 @@ fun SettingsTextInput(
             isError = error != null,
             enabled = enabled,
             secure = isPassword,
+            keyboardOptions = if (onSubmit != null) KeyboardOptions(imeAction = ImeAction.Done) else KeyboardOptions.Default,
+            keyboardActions = if (onSubmit != null) KeyboardActions(onDone = { onSubmit() }) else KeyboardActions.Default,
             // Validators run on focus change (see TextFieldState); without this they never fire.
             modifier = Modifier.fillMaxWidth().onFocusChanged { state.onFocusChange(it.isFocused) },
         )

@@ -18,6 +18,7 @@ import com.cereal.client.presentation.view.UiText
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.ai_connection_bad_key
 import com.cereal_automation.cereal_client.generated.resources.ai_connection_unreachable
+import com.cereal_automation.cereal_client.generated.resources.settings_ai_saved
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
@@ -71,12 +72,12 @@ class AiSettingsViewModel(
         }
     }
 
-    /** Picks a preset tile; see [LlmPresetFormState.select] for why that clears the key. */
+    /** Picks a preset tile; see [LlmPresetFormState.select] for what happens to the typed key. */
     fun selectPreset(preset: LlmPreset) {
         if (form.select(preset)) resetConnection()
     }
 
-    /** Deletes the saved connection; no preset is selected afterwards. */
+    /** Deletes the saved connection; no preset is selected afterwards. The UI confirms before calling this. */
     fun remove() {
         form.select(null)
         resetConnection()
@@ -103,8 +104,9 @@ class AiSettingsViewModel(
         check(listLlmModelsInteractor, params) { ConnectionStatus.Connected(it.size) }
     }
 
-    /** Runs the same connection check as [testConnection] and saves only when it passes. */
+    /** Runs the same connection check as [testConnection] and saves only when it passes; ignored while a check runs. */
     fun save() {
+        if (_connectionStatus.value == ConnectionStatus.Testing) return
         val params = form.saveParams() ?: return
         check(connectLlmProviderInteractor, params) {
             showSaved()
@@ -145,11 +147,7 @@ class AiSettingsViewModel(
     }
 
     private fun showSaved() {
-        _feedbackAction.value = FeedbackAction.Success(FEEDBACK_SAVED) { _feedbackAction.value = FeedbackAction.None }
-    }
-
-    private companion object {
-        const val FEEDBACK_SAVED = "AI settings saved."
+        _feedbackAction.value = FeedbackAction.Success(UiText.Resource(Res.string.settings_ai_saved)) { _feedbackAction.value = FeedbackAction.None }
     }
 }
 

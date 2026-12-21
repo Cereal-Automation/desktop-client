@@ -30,21 +30,27 @@ class LlmPresetFormState(
     val baseUrlState = StringTextFieldState()
     val apiKeyState = StringTextFieldState()
 
+    /** Keys typed for presets the user switched away from, so clicking back doesn't lose them. Memory only. */
+    private val typedKeys = mutableMapOf<LlmPreset, String>()
+
     init {
         select(initial)
     }
 
     /**
-     * Switching preset resets the base URL to the preset's and clears the key, so a key is never sent to another
-     * provider's host, even between presets of the same provider type. Returns false (and changes nothing) when
-     * [preset] is already selected.
+     * Switching preset resets the base URL to the preset's and shows the key last typed for that preset (none at
+     * first), so a key is never sent to another provider's host, even between presets of the same provider type.
+     * Selecting null (Remove) forgets every typed key. Returns false (and changes nothing) when [preset] is
+     * already selected.
      */
     fun select(preset: LlmPreset?): Boolean {
         if (preset == _preset.value) return false
+        _preset.value?.let { typedKeys[it] = apiKeyState.text }
+        if (preset == null) typedKeys.clear()
         _preset.value = preset
         _customBaseUrl.value = false
         baseUrlState.text = preset?.baseUrl.orEmpty()
-        apiKeyState.text = ""
+        apiKeyState.text = preset?.let { typedKeys[it] }.orEmpty()
         clearFieldErrors()
         return true
     }

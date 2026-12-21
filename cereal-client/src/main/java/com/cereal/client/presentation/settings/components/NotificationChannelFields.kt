@@ -84,7 +84,10 @@ fun ConfigurationContainer(content: @Composable () -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun DiscordWebhookUrlField(state: DiscordWebhookUrlState) {
+fun DiscordWebhookUrlField(
+    state: DiscordWebhookUrlState,
+    onSubmit: () -> Unit = {},
+) {
     SettingsFieldRow(
         label = stringResource(Res.string.discord_webhook),
         description = stringResource(Res.string.discord_webhook_desc),
@@ -95,13 +98,16 @@ fun DiscordWebhookUrlField(state: DiscordWebhookUrlState) {
             )
         },
     ) {
-        SettingsTextInput(state = state, placeholder = stringResource(Res.string.url))
+        SettingsTextInput(state = state, placeholder = stringResource(Res.string.url), onSubmit = onSubmit)
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TelegramBotTokenField(state: TelegramBotTokenState) {
+fun TelegramBotTokenField(
+    state: TelegramBotTokenState,
+    onSubmit: () -> Unit = {},
+) {
     SettingsFieldRow(
         label = stringResource(Res.string.telegram_bot_token),
         description = stringResource(Res.string.telegram_bot_token_desc),
@@ -116,13 +122,17 @@ fun TelegramBotTokenField(state: TelegramBotTokenState) {
             state = state,
             placeholder = stringResource(Res.string.bot_token),
             isPassword = true,
+            onSubmit = onSubmit,
         )
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TelegramChatIdField(state: TelegramChatIdState) {
+fun TelegramChatIdField(
+    state: TelegramChatIdState,
+    onSubmit: () -> Unit = {},
+) {
     SettingsFieldRow(
         label = stringResource(Res.string.telegram_chat_id),
         description = stringResource(Res.string.telegram_chat_id_desc),
@@ -133,13 +143,16 @@ fun TelegramChatIdField(state: TelegramChatIdState) {
             )
         },
     ) {
-        SettingsTextInput(state = state, placeholder = stringResource(Res.string.chat_id))
+        SettingsTextInput(state = state, placeholder = stringResource(Res.string.chat_id), onSubmit = onSubmit)
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun EmailSmtpHostField(state: EmailSmtpHostState) {
+fun EmailSmtpHostField(
+    state: EmailSmtpHostState,
+    onSubmit: () -> Unit = {},
+) {
     SettingsFieldRow(
         label = stringResource(Res.string.email_smtp_host),
         description = stringResource(Res.string.email_smtp_host_desc),
@@ -150,32 +163,41 @@ fun EmailSmtpHostField(state: EmailSmtpHostState) {
             )
         },
     ) {
-        SettingsTextInput(state = state, placeholder = stringResource(Res.string.smtp_host))
+        SettingsTextInput(state = state, placeholder = stringResource(Res.string.smtp_host), onSubmit = onSubmit)
     }
 }
 
 @Composable
-fun EmailSmtpPortField(state: EmailSmtpPortState) {
+fun EmailSmtpPortField(
+    state: EmailSmtpPortState,
+    onSubmit: () -> Unit = {},
+) {
     SettingsFieldRow(
         label = stringResource(Res.string.email_smtp_port),
         description = stringResource(Res.string.email_smtp_port_desc),
     ) {
-        SettingsTextInput(state = state, placeholder = stringResource(Res.string.smtp_port))
+        SettingsTextInput(state = state, placeholder = stringResource(Res.string.smtp_port), onSubmit = onSubmit)
     }
 }
 
 @Composable
-fun EmailUsernameField(state: EmailUsernameState) {
+fun EmailUsernameField(
+    state: EmailUsernameState,
+    onSubmit: () -> Unit = {},
+) {
     SettingsFieldRow(
         label = stringResource(Res.string.email_username),
         description = stringResource(Res.string.email_username_desc),
     ) {
-        SettingsTextInput(state = state, placeholder = stringResource(Res.string.username))
+        SettingsTextInput(state = state, placeholder = stringResource(Res.string.username), onSubmit = onSubmit)
     }
 }
 
 @Composable
-fun EmailPasswordField(state: EmailPasswordState) {
+fun EmailPasswordField(
+    state: EmailPasswordState,
+    onSubmit: () -> Unit = {},
+) {
     SettingsFieldRow(
         label = stringResource(Res.string.email_password),
         description = stringResource(Res.string.email_password_desc),
@@ -184,27 +206,34 @@ fun EmailPasswordField(state: EmailPasswordState) {
             state = state,
             placeholder = stringResource(Res.string.password),
             isPassword = true,
+            onSubmit = onSubmit,
         )
     }
 }
 
 @Composable
-fun EmailFromField(state: EmailFromState) {
+fun EmailFromField(
+    state: EmailFromState,
+    onSubmit: () -> Unit = {},
+) {
     SettingsFieldRow(
         label = stringResource(Res.string.email_from),
         description = stringResource(Res.string.email_from_desc),
     ) {
-        SettingsTextInput(state = state, placeholder = stringResource(Res.string.from_address))
+        SettingsTextInput(state = state, placeholder = stringResource(Res.string.from_address), onSubmit = onSubmit)
     }
 }
 
 @Composable
-fun EmailToField(state: EmailToState) {
+fun EmailToField(
+    state: EmailToState,
+    onSubmit: () -> Unit = {},
+) {
     SettingsFieldRow(
         label = stringResource(Res.string.email_to),
         description = stringResource(Res.string.email_to_desc),
     ) {
-        SettingsTextInput(state = state, placeholder = stringResource(Res.string.to_address))
+        SettingsTextInput(state = state, placeholder = stringResource(Res.string.to_address), onSubmit = onSubmit)
     }
 }
 
@@ -230,13 +259,14 @@ fun EmailUseTlsField(
 fun TelegramFields(
     botTokenState: TelegramBotTokenState,
     chatIdState: TelegramChatIdState,
+    onSubmit: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        TelegramBotTokenField(botTokenState)
-        TelegramChatIdField(chatIdState)
+        TelegramBotTokenField(botTokenState, onSubmit)
+        TelegramChatIdField(chatIdState, onSubmit)
     }
 }
 
@@ -250,17 +280,18 @@ fun EmailFields(
     toState: EmailToState,
     useTls: MutableState<Boolean>,
     onUseTlsChange: (Boolean) -> Unit,
+    onSubmit: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        EmailSmtpHostField(smtpHostState)
-        EmailSmtpPortField(smtpPortState)
-        EmailUsernameField(usernameState)
-        EmailPasswordField(passwordState)
-        EmailFromField(fromState)
-        EmailToField(toState)
+        EmailSmtpHostField(smtpHostState, onSubmit)
+        EmailSmtpPortField(smtpPortState, onSubmit)
+        EmailUsernameField(usernameState, onSubmit)
+        EmailPasswordField(passwordState, onSubmit)
+        EmailFromField(fromState, onSubmit)
+        EmailToField(toState, onSubmit)
         EmailUseTlsField(useTls, onUseTlsChange)
     }
 }

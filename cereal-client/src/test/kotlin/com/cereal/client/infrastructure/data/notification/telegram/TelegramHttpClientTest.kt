@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.cereal.client.application.exception.CerealException
+import com.cereal.client.domain.model.exception.NotificationDeliveryException
 import com.cereal.sdk.component.notification.telegram.model.TelegramMessage
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
@@ -142,5 +143,40 @@ class TelegramHttpClientTest {
             )
 
             assertEquals(2, server.requestCount)
+        }
+
+    @Test
+    fun `sendMessage reports a rejected bot token`() =
+        runTest {
+            server.enqueue(MockResponse().setResponseCode(401).setBody("""{"ok":false,"error_code":401,"description":"Unauthorized"}"""))
+
+            assertFailsWith<NotificationDeliveryException.InvalidTelegramBotToken> {
+                client.sendMessage(botToken = "fake-bot-token", telegramMessage = TelegramMessage(chatId = "1", text = "Hi"))
+            }
+        }
+
+    @Test
+    fun `sendMessage reports a chat the bot can't post to`() =
+        runTest {
+            server.enqueue(MockResponse().setResponseCode(400).setBody("""{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}"""))
+            server.enqueue(MockResponse().setResponseCode(403).setBody("""{"ok":false,"error_code":403,"description":"Forbidden: bot was blocked by the user"}"""))
+
+            repeat(2) {
+                assertFailsWith<NotificationDeliveryException.TelegramChatUnavailable> {
+                    client.sendMessage(botToken = "fake-bot-token", telegramMessage = TelegramMessage(chatId = "1", text = "Hi"))
+                }
+            }
+        }
+
+    @Test
+    fun `sendMessage keeps other rejections generic`() =
+        runTest {
+            server.enqueue(MockResponse().setResponseCode(400).setBody("""{"ok":false,"error_code":400,"description":"Bad Request: can't parse entities"}"""))
+
+            val error =
+                assertFailsWith<CerealException> {
+                    client.sendMessage(botToken = "fake-bot-token", telegramMessage = TelegramMessage(chatId = "1", text = "Hi"))
+                }
+            assertFalse(error is NotificationDeliveryException)
         }
 }

@@ -1,8 +1,10 @@
 package com.cereal.client.infrastructure.data.notification.discord
 
 import com.cereal.client.application.exception.CerealException
+import com.cereal.client.domain.model.exception.NotificationDeliveryException
 import com.cereal.client.infrastructure.data.datasource.discord.await
 import com.cereal.client.infrastructure.data.notification.discord.mapper.DiscordModelMapper
+import com.cereal.client.infrastructure.data.notification.networkFailure
 import com.cereal.client.infrastructure.provider.DiscordProviderImpl
 import com.cereal.sdk.component.notification.discord.model.DiscordMessage
 import kotlinx.coroutines.delay
@@ -61,6 +63,10 @@ class DiscordHttpClient {
                                 retryAfterMillis(response.header("Retry-After"))
                             }
 
+                            response.code == HTTP_UNAUTHORIZED || response.code == HTTP_NOT_FOUND -> {
+                                throw NotificationDeliveryException.InvalidDiscordWebhook(response.code)
+                            }
+
                             else -> {
                                 throw CerealException("Discord webhook rejected the message (HTTP ${response.code}).")
                             }
@@ -73,7 +79,8 @@ class DiscordHttpClient {
                 }
             if (attempt < maxAttempts - 1) delay(retryAfterMs)
         }
-        throw CerealException("Unable to deliver Discord message after $maxAttempts attempts.", lastFailure)
+        throw lastFailure?.let(::networkFailure)
+            ?: CerealException("Unable to deliver Discord message after $maxAttempts attempts.", lastFailure)
     }
 
     private fun retryAfterMillis(header: String?): Long =
@@ -83,6 +90,8 @@ class DiscordHttpClient {
             ?: DEFAULT_RETRY_AFTER_MS
 
     private companion object {
+        const val HTTP_UNAUTHORIZED = 401
+        const val HTTP_NOT_FOUND = 404
         const val HTTP_TOO_MANY_REQUESTS = 429
         const val DEFAULT_RETRY_AFTER_MS = 1000L
         const val MAX_RETRY_AFTER_MS = 30_000L
