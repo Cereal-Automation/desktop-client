@@ -13,6 +13,7 @@ import com.cereal.client.application.interactor.proxy.DeleteProxyGroupInteractor
 import com.cereal.client.application.interactor.proxy.DeleteProxyInteractor
 import com.cereal.client.application.interactor.proxy.GetProxiesInteractor
 import com.cereal.client.application.interactor.proxy.GetProxyGroupsInteractor
+import com.cereal.client.application.interactor.proxy.RestoreProxyInteractor
 import com.cereal.client.application.interactor.proxy.UpdateProxyGroupInteractor
 import com.cereal.client.domain.model.proxy.Proxy
 import com.cereal.client.domain.model.proxy.ProxyGroup
@@ -22,17 +23,27 @@ import com.cereal.client.presentation.error.handleFailureOrElse
 import com.cereal.client.presentation.navigation.MenuReselectionCoordinator
 import com.cereal.client.presentation.navigation.Root
 import com.cereal.client.presentation.util.InteractorRunner
+import com.cereal.client.presentation.view.Notice
+import com.cereal.client.presentation.view.UiText
 import com.cereal.client.presentation.view.group.DetailListViewHeader
 import com.cereal.client.presentation.view.group.DetailListViewItem
 import com.cereal.client.presentation.view.group.DetailViewState
 import com.cereal.client.presentation.view.group.GroupListItemContent
 import com.cereal.client.presentation.view.group.GroupViewState
 import com.cereal.client.presentation.view.group.GroupedListViewModel
+import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.proxies_deleted_one
+import com.cereal_automation.cereal_client.generated.resources.proxies_import_done
+import com.cereal_automation.cereal_client.generated.resources.proxies_test_all_done
 import com.github.kittinunf.result.coroutines.map
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -49,6 +60,7 @@ class ProxyViewModel(
     private val deleteProxyGroupInteractor: DeleteProxyGroupInteractor,
     private val getProxiesInteractor: GetProxiesInteractor,
     private val deleteProxyInteractor: DeleteProxyInteractor,
+    private val restoreProxyInteractor: RestoreProxyInteractor,
     private val deleteAllProxiesFromGroupInteractor: DeleteAllProxiesFromGroupInteractor,
     private val deleteFailedProxiesInGroupInteractor: DeleteFailedProxiesInGroupInteractor,
     private val addProxiesFromFileToGroupInteractor: AddProxiesFromFileToGroupInteractor,
@@ -71,7 +83,13 @@ class ProxyViewModel(
     val inFlightProxyIds = mutableStateOf<Set<UUID>>(emptySet())
     val isCheckingGroup = mutableStateOf(false)
 
+    /** Progress of a running "Test all"; null when none is running. */
+    val testAllProgress = mutableStateOf<TestAllProgress?>(null)
+
     val errorAction = errorResolver.errorAction
+
+    private val _notices = Channel<Notice>(Channel.BUFFERED)
+    val notices: Flow<Notice> = _notices.receiveAsFlow()
 
     private var observerDetailsJob: Job? = null
     private var checkAllJob: Job? = null
@@ -116,6 +134,7 @@ class ProxyViewModel(
         checkAllJob?.cancel()
         inFlightProxyIds.value = emptySet()
         isCheckingGroup.value = false
+        testAllProgress.value = null
         selectedGroup.value = null
         proxyGroupsListViewModel.selectItem(null)
     }
@@ -164,9 +183,11 @@ class ProxyViewModel(
                 file,
                 proxyGroup,
             ),
-        ) {
+        ) { result ->
             dialogState.value = ProxyViewState.DialogState.Hidden
             // Proxies are updated through the flow.
+            val imported = result.group.numberOfItems
+            _notices.trySend(Notice(UiText.Plural(Res.plurals.proxies_import_done, imported)))
         }
     }
 
@@ -209,37 +230,50 @@ class ProxyViewModel(
         val proxyGroup = proxyGroupsListViewModel.selectedItem ?: return
         if (checkAllJob?.isActive == true) return
 
+        // Mark every proxy currently in the group as in-flight; results clear them one by one.
+        val current = currentProxies().map { it.id }.toSet()
+        inFlightProxyIds.value = current
         isCheckingGroup.value = true
+        testAllProgress.value = TestAllProgress(total = current.size)
+
         checkAllJob =
             scope.launch(dispatcherProvider.io) {
+                var completed = false
                 try {
                     checkProxiesInGroupInteractor
                         .run(CheckProxiesInGroupInteractor.Params(proxyGroup))
                         .collect { result ->
                             withContext(dispatcherProvider.main) {
                                 inFlightProxyIds.value = inFlightProxyIds.value - result.proxyId
+                                testAllProgress.value = testAllProgress.value?.plus(result.health.status)
                             }
                         }
+                    completed = true
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     withContext(dispatcherProvider.main) { errorResolver.setError(e) }
                 } finally {
-                    withContext(dispatcherProvider.main) {
+                    // NonCancellable: a cancelled run (details closed) must still reset the flags.
+                    withContext(NonCancellable + dispatcherProvider.main) {
+                        val progress = testAllProgress.value
+                        if (completed && progress != null) {
+                            _notices.trySend(
+                                Notice(
+                                    UiText.Plural(
+                                        Res.plurals.proxies_test_all_done,
+                                        progress.tested,
+                                        listOf(progress.tested, progress.healthy, progress.failed),
+                                    ),
+                                ),
+                            )
+                        }
                         inFlightProxyIds.value = emptySet()
                         isCheckingGroup.value = false
+                        testAllProgress.value = null
                     }
                 }
             }
-
-        // Mark every proxy currently in the group as in-flight; results clear them one by one.
-        val current =
-            (detailsViewState.value as? DetailViewState.Filled)
-                ?.items
-                ?.mapNotNull { (it.id as? Proxy)?.id }
-                ?.toSet()
-                .orEmpty()
-        inFlightProxyIds.value = current
     }
 
     private fun observeProxyGroups() {
@@ -314,7 +348,11 @@ class ProxyViewModel(
     }
 
     private fun delete(proxy: Proxy) {
+        val group = proxyGroupsListViewModel.selectedItem
         interactorRunner.launch(deleteProxyInteractor, DeleteProxyInteractor.Params(proxy)) {
+            val undo: (() -> Unit)? =
+                group?.let { g -> { interactorRunner.launch(restoreProxyInteractor, RestoreProxyInteractor.Params(proxy, g)) } }
+            _notices.trySend(Notice(UiText.Resource(Res.string.proxies_deleted_one), onUndo = undo))
         }
     }
 

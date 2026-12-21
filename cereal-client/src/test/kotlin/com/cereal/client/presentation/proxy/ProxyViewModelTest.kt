@@ -10,6 +10,7 @@ import com.cereal.client.application.interactor.proxy.DeleteProxyGroupInteractor
 import com.cereal.client.application.interactor.proxy.DeleteProxyInteractor
 import com.cereal.client.application.interactor.proxy.GetProxiesInteractor
 import com.cereal.client.application.interactor.proxy.GetProxyGroupsInteractor
+import com.cereal.client.application.interactor.proxy.RestoreProxyInteractor
 import com.cereal.client.application.interactor.proxy.UpdateProxyGroupInteractor
 import com.cereal.client.domain.model.proxy.Proxy
 import com.cereal.client.domain.model.proxy.ProxyGroup
@@ -51,6 +52,7 @@ class ProxyViewModelTest {
     private val deleteProxyGroupInteractor: DeleteProxyGroupInteractor = mockk(relaxed = true)
     private val getProxiesInteractor: GetProxiesInteractor = mockk(relaxed = true)
     private val deleteProxyInteractor: DeleteProxyInteractor = mockk(relaxed = true)
+    private val restoreProxyInteractor: RestoreProxyInteractor = mockk(relaxed = true)
     private val deleteAllProxiesFromGroupInteractor: DeleteAllProxiesFromGroupInteractor = mockk(relaxed = true)
     private val deleteFailedProxiesInGroupInteractor: DeleteFailedProxiesInGroupInteractor = mockk(relaxed = true)
     private val addProxiesFromFileToGroupInteractor: AddProxiesFromFileToGroupInteractor = mockk(relaxed = true)
@@ -86,6 +88,7 @@ class ProxyViewModelTest {
                 deleteProxyGroupInteractor = deleteProxyGroupInteractor,
                 getProxiesInteractor = getProxiesInteractor,
                 deleteProxyInteractor = deleteProxyInteractor,
+                restoreProxyInteractor = restoreProxyInteractor,
                 deleteAllProxiesFromGroupInteractor = deleteAllProxiesFromGroupInteractor,
                 deleteFailedProxiesInGroupInteractor = deleteFailedProxiesInGroupInteractor,
                 addProxiesFromFileToGroupInteractor = addProxiesFromFileToGroupInteractor,

@@ -737,4 +737,33 @@
     <string name="settings_ai_saved">AI settings saved.</string>
     <string name="settings_ai_remove_title">Remove AI connection?</string>
     <string name="settings_ai_remove_message">Remove the %1$s connection? Tasks using AI will stop working.</string>
+    <!-- ux-followup: proxies -->
+    <string name="undo">Undo</string>
+    <string name="proxies_error_bad_token">%1$s rejected that token. Check it was copied in full and hasn't been revoked.</string>
+    <string name="proxies_error_unreachable">Couldn't reach %1$s, or it timed out. Check your internet connection and try again.</string>
+    <string name="proxies_error_no_sub_user">Your %1$s account has no sub-users yet. Create one in the %1$s dashboard, then try again.</string>
+    <string name="proxies_error_not_connected">Connect your %1$s account before syncing proxies.</string>
+    <string name="proxies_error_sync_failed">%1$s couldn't generate proxies for these settings. Check your remaining traffic and try again.</string>
+    <string name="proxies_sync_failed_reason">Sync failed: %1$s</string>
+    <plurals name="proxies_sync_background_done">
+        <item quantity="one">Synced %1$d proxy into %2$s</item>
+        <item quantity="other">Synced %1$d proxies into %2$s</item>
+    </plurals>
+    <plurals name="proxies_import_done">
+        <item quantity="one">Imported %1$d proxy</item>
+        <item quantity="other">Imported %1$d proxies</item>
+    </plurals>
+    <string name="proxies_test_all_progress">%1$d / %2$d tested</string>
+    <plurals name="proxies_test_all_done">
+        <item quantity="one">Tested %1$d proxy: %2$d healthy, %3$d failed</item>
+        <item quantity="other">Tested %1$d proxies: %2$d healthy, %3$d failed</item>
+    </plurals>
+    <string name="proxies_deleted_one">Proxy deleted</string>
+    <string name="datasets_deleted_one">Record deleted</string>
+    <string name="import_proxies_formats_title">Accepted line formats:</string>
+    <string name="import_proxies_format_address">&lt;address&gt;</string>
+    <string name="import_proxies_format_address_port">&lt;address&gt;:&lt;port&gt;</string>
+    <string name="import_proxies_format_full">&lt;address&gt;:&lt;port&gt;:&lt;username&gt;:&lt;password&gt;</string>
+    <string name="import_proxies_format_example">e.g. %1$s</string>
+    <string name="import_proxies_formats_note">One proxy per line. Without a port, 8080 is used. Username and password go together: give both or neither.</string>
 </resources>

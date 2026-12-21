@@ -42,8 +42,10 @@ import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.EmptyListView
 import com.cereal.client.presentation.view.LoadingView
+import com.cereal.client.presentation.view.NoticeHost
 import com.cereal.client.presentation.view.group.DetailListViewItem
 import com.cereal.client.presentation.view.group.DetailViewState
+import com.cereal.client.presentation.view.group.GroupViewState
 import com.cereal.client.presentation.view.table.EncryptedBanner
 import com.cereal.client.presentation.view.table.PaneDetailsHeader
 import com.cereal.client.presentation.view.table.PaneIconActionButton
@@ -126,6 +128,7 @@ fun CustomDatasetsScreen(
     val groups by remember { viewModel.groups }
     val selectedGroup by remember { viewModel.selectedGroup }
     val detailsViewState by remember { viewModel.detailsViewState }
+    val groupViewState by remember { viewModel.groupViewState }
 
     val currentGroup = selectedGroup
     if (currentGroup != null) {
@@ -142,7 +145,9 @@ fun CustomDatasetsScreen(
         PaneScreen(
             title = stringResource(Res.string.script_datasets),
         ) {
-            if (groups.isEmpty()) {
+            if (groupViewState is GroupViewState.Loading) {
+                LoadingView()
+            } else if (groups.isEmpty()) {
                 EmptyListView(stringResource(Res.string.datasets_empty_placeholder))
             } else {
                 EncryptedBanner(
@@ -161,6 +166,7 @@ fun CustomDatasetsScreen(
     }
 
     errorView(viewModel.errorAction)
+    NoticeHost(viewModel.notices)
 
     when (val state = dialogState) {
         is CustomDatasetViewState.DialogState.Hidden -> {}

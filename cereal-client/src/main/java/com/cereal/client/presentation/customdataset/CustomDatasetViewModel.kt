@@ -8,6 +8,7 @@ import com.cereal.client.application.interactor.customdataset.DeleteCustomDatase
 import com.cereal.client.application.interactor.customdataset.DeleteDatasetItemInteractor
 import com.cereal.client.application.interactor.customdataset.GetCustomDatasetGroupsInteractor
 import com.cereal.client.application.interactor.customdataset.GetCustomDatasetsInteractor
+import com.cereal.client.application.interactor.customdataset.RestoreDatasetItemInteractor
 import com.cereal.client.application.interactor.customdataset.UpdateCustomDatasetGroupInteractor
 import com.cereal.client.application.interactor.files.AddCustomDatasetItemsFromFileToGroupInteractor
 import com.cereal.client.domain.model.datasets.CustomDatasetGroup
@@ -18,16 +19,23 @@ import com.cereal.client.presentation.error.handleFailureOrElse
 import com.cereal.client.presentation.navigation.MenuReselectionCoordinator
 import com.cereal.client.presentation.navigation.Root
 import com.cereal.client.presentation.util.InteractorRunner
+import com.cereal.client.presentation.view.Notice
+import com.cereal.client.presentation.view.UiText
 import com.cereal.client.presentation.view.group.DetailListViewHeader
 import com.cereal.client.presentation.view.group.DetailListViewItem
 import com.cereal.client.presentation.view.group.DetailViewState
 import com.cereal.client.presentation.view.group.GroupListItemContent
 import com.cereal.client.presentation.view.group.GroupViewState
 import com.cereal.client.presentation.view.group.GroupedListViewModel
+import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.datasets_deleted_one
 import com.github.kittinunf.result.coroutines.map
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -42,6 +50,7 @@ class CustomDatasetViewModel(
     private val updateCustomDatasetGroupInteractor: UpdateCustomDatasetGroupInteractor,
     private val deleteCustomDatasetGroupInteractor: DeleteCustomDatasetGroupInteractor,
     private val deleteDatasetItemInteractor: DeleteDatasetItemInteractor,
+    private val restoreDatasetItemInteractor: RestoreDatasetItemInteractor,
     private val addCustomDatasetItemsFromFileToGroupInteractor: AddCustomDatasetItemsFromFileToGroupInteractor,
     private val errorResolver: ErrorResolver,
     private val menuReselectionCoordinator: MenuReselectionCoordinator,
@@ -54,7 +63,7 @@ class CustomDatasetViewModel(
         })
 
     val groupViewState =
-        mutableStateOf<GroupViewState>(GroupViewState.Empty)
+        mutableStateOf<GroupViewState>(GroupViewState.Loading)
     val detailsViewState =
         mutableStateOf<DetailViewState>(DetailViewState.NoSelection(""))
     val dialogState =
@@ -63,6 +72,9 @@ class CustomDatasetViewModel(
     val selectedGroup = mutableStateOf<CustomDatasetGroup?>(null, referentialEqualityPolicy())
 
     val errorAction = errorResolver.errorAction
+
+    private val _notices = Channel<Notice>(Channel.BUFFERED)
+    val notices: Flow<Notice> = _notices.receiveAsFlow()
 
     private var observerDetailsJob: Job? = null
 
@@ -252,10 +264,16 @@ class CustomDatasetViewModel(
         )
 
     private fun delete(customDatasetItem: CustomDatasetItem) {
+        val group = customDatasetGroupsListViewModel.selectedItem
         interactorRunner.launch(
             deleteDatasetItemInteractor,
             DeleteDatasetItemInteractor.Params(customDatasetItem),
         ) {
+            val undo: (() -> Unit)? =
+                group?.let { g ->
+                    { interactorRunner.launch(restoreDatasetItemInteractor, RestoreDatasetItemInteractor.Params(customDatasetItem, g)) }
+                }
+            _notices.trySend(Notice(UiText.Resource(Res.string.datasets_deleted_one), onUndo = undo))
         }
     }
 }

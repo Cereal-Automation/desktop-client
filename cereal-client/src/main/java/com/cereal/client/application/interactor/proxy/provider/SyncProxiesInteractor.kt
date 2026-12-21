@@ -9,7 +9,9 @@ import com.cereal.client.domain.provider.ProxyConnectionProvider
 /**
  * Syncs live proxies from a connected provider into a proxy group per the supplied config.
  *
- * Surfaces [com.cereal.client.domain.model.exception.ProxyProviderNotConnectedException] and
+ * Surfaces [com.cereal.client.domain.model.exception.ProxyProviderNotConnectedException],
+ * [com.cereal.client.domain.model.exception.InvalidProxyProviderTokenException],
+ * [com.cereal.client.domain.model.exception.ProxyProviderConnectivityException] and
  * [com.cereal.client.domain.model.exception.ProxySyncFailedException] from the provider.
  */
 class SyncProxiesInteractor(

@@ -89,6 +89,7 @@ class CustomDatasetViewModelTest {
                 updateCustomDatasetGroupInteractor = updateCustomDatasetGroupInteractor,
                 deleteCustomDatasetGroupInteractor = deleteCustomDatasetGroupInteractor,
                 deleteDatasetItemInteractor = deleteDatasetItemInteractor,
+                restoreDatasetItemInteractor = mockk(relaxed = true),
                 addCustomDatasetItemsFromFileToGroupInteractor = addCustomDatasetItemsFromFileToGroupInteractor,
                 errorResolver = errorResolver,
                 menuReselectionCoordinator = MenuReselectionCoordinator(),
