@@ -1,6 +1,7 @@
 package com.cereal.client.presentation.proxy.provider
 
 import com.cereal.client.domain.model.proxy.ProxyVendor
+import com.cereal.client.presentation.view.UiText
 
 /** UI model for the connected-provider card. Carries only fields backed by real account data. */
 data class ConnectedProviderUiModel(
@@ -62,7 +63,7 @@ sealed interface ConnectWizardState {
         val token: String,
         val tokenStatus: ConnectTokenStatus,
         val showToken: Boolean,
-        val errorMessage: String?,
+        val errorMessage: UiText?,
         val replaceMode: Boolean,
     ) : ConnectWizardState
 }

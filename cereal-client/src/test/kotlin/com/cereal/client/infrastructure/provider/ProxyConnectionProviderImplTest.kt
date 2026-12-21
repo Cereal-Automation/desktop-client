@@ -17,6 +17,7 @@ import com.cereal.client.domain.model.user.User
 import com.cereal.client.infrastructure.data.datasource.auth.UserSession
 import com.cereal.client.infrastructure.data.datasource.database.ProxyProviderConnectorDataSource
 import com.cereal.client.infrastructure.data.datasource.network.ProxyProviderDataSource
+import com.cereal.client.infrastructure.data.datasource.network.exception.ApiException
 import com.cereal.client.infrastructure.data.datasource.network.marsproxies.dto.MarsProxiesGenerateProxyListRequest
 import com.cereal.client.infrastructure.data.repository.ProxyProviderConnectorRepositoryImpl
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryProxyProviderCredentialRepository
@@ -253,9 +254,26 @@ class ProxyConnectionProviderImplTest {
         }
 
     @Test
-    fun `syncProxies on a generation failure writes nothing and throws ProxySyncFailedException`() =
+    fun `syncProxies on a network failure writes nothing and throws ProxyProviderConnectivityException`() =
         runTest {
             val network = FakeNetworkDataSource(subUsers = listOf(subUser("top", 60.0)), generateError = IOException("boom"))
+            val provider = connectionProvider(network)
+            provider.connect(ProxyVendor.MARSPROXIES, "mp_live_token")
+
+            assertThrows<ProxyProviderConnectivityException> {
+                provider.syncProxies(
+                    ProxyVendor.MARSPROXIES,
+                    ProxySyncConfig(country = "US", session = ProxySession.STICKY, count = 10, target = SyncTarget.NewGroup("g")),
+                )
+            }
+            // Nothing persisted on the failure path.
+            assertTrue(proxyRepository.getProxyGroups().first().isEmpty())
+        }
+
+    @Test
+    fun `syncProxies on a rejected request throws ProxySyncFailedException`() =
+        runTest {
+            val network = FakeNetworkDataSource(subUsers = listOf(subUser("top", 60.0)), generateError = ApiException("bad request"))
             val provider = connectionProvider(network)
             provider.connect(ProxyVendor.MARSPROXIES, "mp_live_token")
 
@@ -265,8 +283,6 @@ class ProxyConnectionProviderImplTest {
                     ProxySyncConfig(country = "US", session = ProxySession.STICKY, count = 10, target = SyncTarget.NewGroup("g")),
                 )
             }
-            // Nothing persisted on the failure path.
-            assertTrue(proxyRepository.getProxyGroups().first().isEmpty())
         }
 
     @Test

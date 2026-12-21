@@ -1,5 +1,7 @@
 package com.cereal.client.presentation.view.table
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,10 +31,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -163,14 +167,29 @@ fun PaneTableRowDivider() {
     HorizontalDivider(thickness = 1.dp, color = CerealTheme.colorScheme.divider)
 }
 
+/** Icon-only action; [contentDescription] doubles as its hover tooltip so sighted users can tell what it does. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PaneIconActionButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
-    CerealOutlinedIconButton(onClick = onClick) {
-        Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(PaneTableIconButtonGlyphSize))
+    TooltipArea(
+        tooltip = {
+            Surface(modifier = Modifier.shadow(4.dp), shape = MaterialTheme.shapes.extraSmall) {
+                CerealText(
+                    text = contentDescription,
+                    modifier = Modifier.padding(CerealTheme.spacing.sm),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        },
+    ) {
+        CerealOutlinedIconButton(onClick = onClick, enabled = enabled) {
+            Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(PaneTableIconButtonGlyphSize))
+        }
     }
 }
 

@@ -188,6 +188,7 @@ object ViewModelModule {
                     get(),
                     get(),
                     get(),
+                    get(),
                 )
             }
             factory { (scope: CoroutineScope) ->
@@ -214,6 +215,7 @@ object ViewModelModule {
             factory { (scope: CoroutineScope) ->
                 CustomDatasetViewModel(
                     scope,
+                    get(),
                     get(),
                     get(),
                     get(),

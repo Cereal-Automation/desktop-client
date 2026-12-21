@@ -76,8 +76,11 @@ import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.EmptyListView
 import com.cereal.client.presentation.view.LoadingView
+import com.cereal.client.presentation.view.NoticeHost
+import com.cereal.client.presentation.view.announceChanges
 import com.cereal.client.presentation.view.group.DetailListViewItem
 import com.cereal.client.presentation.view.group.DetailViewState
+import com.cereal.client.presentation.view.group.GroupViewState
 import com.cereal.client.presentation.view.table.EncryptedBanner
 import com.cereal.client.presentation.view.table.PaneDetailsHeader
 import com.cereal.client.presentation.view.table.PaneIconActionButton
@@ -129,8 +132,10 @@ import com.cereal_automation.cereal_client.generated.resources.proxies_meta_no_a
 import com.cereal_automation.cereal_client.generated.resources.proxies_meta_with_auth
 import com.cereal_automation.cereal_client.generated.resources.proxies_records_crumb
 import com.cereal_automation.cereal_client.generated.resources.proxies_source_file
+import com.cereal_automation.cereal_client.generated.resources.proxies_test_all_progress
 import com.cereal_automation.cereal_client.generated.resources.status
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.merge
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -174,6 +179,8 @@ fun ProxiesScreen(
     val selectedGroup by remember { viewModel.selectedGroup }
     val detailsViewState by remember { viewModel.detailsViewState }
     val inFlightProxyIds by remember { viewModel.inFlightProxyIds }
+    val testAllProgress by remember { viewModel.testAllProgress }
+    val groupViewState by remember { viewModel.groupViewState }
     val connectorState by remember { providerViewModel.connectorState }
     val wizardState by remember { providerViewModel.wizardState }
     val syncWizardState by remember { syncViewModel.state }
@@ -192,6 +199,7 @@ fun ProxiesScreen(
                 group = currentGroup,
                 detailsViewState = detailsViewState,
                 inFlightProxyIds = inFlightProxyIds,
+                testAllProgress = testAllProgress,
                 failedCount = failedCount,
                 onBack = viewModel::onCloseDetails,
                 onEdit = { viewModel.onEditProxyGroup(currentGroup) },
@@ -221,7 +229,9 @@ fun ProxiesScreen(
                     onSync = { syncViewModel.onSyncClicked() },
                 )
             }
-            if (groups.isEmpty()) {
+            if (groupViewState is GroupViewState.Loading) {
+                LoadingView()
+            } else if (groups.isEmpty()) {
                 EmptyListView(stringResource(Res.string.proxies_empty_placeholder))
             } else {
                 EncryptedBanner(
@@ -245,6 +255,7 @@ fun ProxiesScreen(
     errorView(viewModel.errorAction)
     errorView(providerViewModel.errorAction)
     errorView(syncViewModel.errorAction)
+    NoticeHost(remember { merge(viewModel.notices, syncViewModel.notices) })
 
     // Provider dialogs are only reachable from the (gated) Providers section, but guard them too so the
     // whole feature is contained behind the flag.
@@ -561,6 +572,7 @@ private fun ProxyDetailsView(
     group: ProxyGroup,
     detailsViewState: DetailViewState,
     inFlightProxyIds: Set<UUID>,
+    testAllProgress: TestAllProgress?,
     failedCount: Int,
     onBack: () -> Unit,
     onEdit: () -> Unit,
@@ -580,10 +592,19 @@ private fun ProxyDetailsView(
                 contentDescription = stringResource(Res.string.proxies_action_edit),
                 onClick = onEdit,
             )
+            testAllProgress?.let { progress ->
+                CerealText(
+                    text = stringResource(Res.string.proxies_test_all_progress, progress.tested, progress.total),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = CerealTheme.colorScheme.contentTertiary,
+                    modifier = Modifier.announceChanges(),
+                )
+            }
             PaneIconActionButton(
                 icon = Icons.Outlined.NetworkCheck,
                 contentDescription = stringResource(Res.string.proxies_action_test_all),
                 onClick = onTestAll,
+                enabled = testAllProgress == null,
             )
             if (failedCount > 0) {
                 PaneIconActionButton(
