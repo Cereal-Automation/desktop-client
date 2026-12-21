@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.marketplace.RemoveScriptConfirmationDialog
 import com.cereal.client.presentation.marketplace.ScriptBadge
 import com.cereal.client.presentation.marketplace.ScriptDetailDialog
@@ -83,6 +84,8 @@ fun MyScriptsScreen(
         }
     val rows = viewModel.rows.value
     val confirmTarget = viewModel.confirmRemoveTarget.value
+
+    errorView(viewModel.errorAction)
 
     viewModel.selectedScript.value?.let { script ->
         ScriptDetailDialog(

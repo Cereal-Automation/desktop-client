@@ -38,6 +38,7 @@ class ScriptDetailViewModel(
     private val scriptRepository: ScriptRepository,
     private val onStartNewInstance: (publicIdentifier: String) -> Unit = {},
 ) {
+    val errorAction = errorResolver.errorAction
     val installState = mutableStateOf<InstallState>(InstallState.Loading)
     val confirmRemoveDialog = mutableStateOf(false)
     val hasRunningTasks = mutableStateOf(false)

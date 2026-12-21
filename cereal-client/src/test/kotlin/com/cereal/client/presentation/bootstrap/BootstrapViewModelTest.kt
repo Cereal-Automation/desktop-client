@@ -118,6 +118,41 @@ class BootstrapViewModelTest {
     }
 
     @Test
+    fun `retry after a failure resumes bootstrap without rerunning startup`() {
+        coEvery { bootstrapInteractor(any()) } returns
+            flowOf(
+                SuspendableResult.Success(BootstrapProgress(BootstrapState.CheckingApplicationFiles, 0.1f)),
+                SuspendableResult.Failure(IllegalStateException("offline")),
+            )
+
+        val viewModel = createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("offline", viewModel.fatalError.value)
+        assertFalse(viewModel.shouldExitApp.value)
+
+        coEvery { bootstrapInteractor(any()) } returns
+            flowOf(SuspendableResult.Success(BootstrapProgress(BootstrapState.Finished, 1.0f)))
+        viewModel.onRetryAfterFatalError()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { bootstrapInteractor(BootstrapInteractor.Params(BootstrapInteractor.BootstrapSequenceIdentifier.CheckingAppFiles)) }
+        assertEquals(null, viewModel.fatalError.value)
+        assertTrue(viewModel.windowClosed.value)
+    }
+
+    @Test
+    fun `quit after a failure exits the app`() {
+        coEvery { bootstrapInteractor(any()) } returns flowOf(SuspendableResult.Failure(IllegalStateException("offline")))
+
+        val viewModel = createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onQuit()
+
+        assertTrue(viewModel.shouldExitApp.value)
+    }
+
+    @Test
     fun `bootstrap surfaces user action on interruption`() {
         coEvery { bootstrapInteractor(any()) } returns
             flowOf(

@@ -35,8 +35,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -93,6 +95,7 @@ import com.cereal.client.presentation.view.table.PaneTableIconButtonGlyphSize
 import com.cereal.client.presentation.view.table.PaneTableRow
 import com.cereal.client.presentation.view.table.PaneTableRowDivider
 import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.delete
 import com.cereal_automation.cereal_client.generated.resources.import_proxies_hint
 import com.cereal_automation.cereal_client.generated.resources.proxies
 import com.cereal_automation.cereal_client.generated.resources.proxies_action_add
@@ -111,6 +114,8 @@ import com.cereal_automation.cereal_client.generated.resources.proxies_column_na
 import com.cereal_automation.cereal_client.generated.resources.proxies_delete_failing_confirm
 import com.cereal_automation.cereal_client.generated.resources.proxies_delete_failing_message
 import com.cereal_automation.cereal_client.generated.resources.proxies_delete_failing_title
+import com.cereal_automation.cereal_client.generated.resources.proxies_delete_group_message
+import com.cereal_automation.cereal_client.generated.resources.proxies_delete_group_title
 import com.cereal_automation.cereal_client.generated.resources.proxies_disconnect_confirm
 import com.cereal_automation.cereal_client.generated.resources.proxies_disconnect_message
 import com.cereal_automation.cereal_client.generated.resources.proxies_disconnect_title
@@ -305,12 +310,26 @@ fun ProxiesScreen(
         }
 
         is ProxyViewState.DialogState.EditingProxyGroup -> {
+            var confirmDelete by remember { mutableStateOf(false) }
             GroupNameDialog(
                 initialValue = state.initialValue,
                 onDismissRequest = { viewModel.closeDialog() },
-                onDeleteClicked = { viewModel.deleteGroup() },
+                onDeleteClicked = { confirmDelete = true },
                 onConfirmClicked = { value -> viewModel.editGroup(value) },
             )
+            if (confirmDelete) {
+                ConfirmationDialog(
+                    title = stringResource(Res.string.proxies_delete_group_title),
+                    message = stringResource(Res.string.proxies_delete_group_message),
+                    confirmButtonText = stringResource(Res.string.delete),
+                    isDestructive = true,
+                    onConfirm = {
+                        confirmDelete = false
+                        viewModel.deleteGroup()
+                    },
+                    onDismiss = { confirmDelete = false },
+                )
+            }
         }
 
         is ProxyViewState.DialogState.ImportFromFile -> {
@@ -326,6 +345,7 @@ fun ProxiesScreen(
                 title = stringResource(Res.string.proxies_delete_failing_title),
                 message = stringResource(Res.string.proxies_delete_failing_message, state.failedCount),
                 confirmButtonText = stringResource(Res.string.proxies_delete_failing_confirm),
+                isDestructive = true,
                 onConfirm = { viewModel.onDeleteFailingProxiesConfirmed() },
                 onDismiss = { viewModel.closeDialog() },
             )

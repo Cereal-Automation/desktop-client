@@ -478,6 +478,18 @@ class ApplicationSettingsViewModel(
     }
 
     fun saveAllNotifications() {
+        // Only enabled channels must be complete; a disabled channel may hold half-typed values.
+        val fieldsToValidate =
+            buildList {
+                if (discordWebhookEnabledState.value) add(discordWebhookUrlState)
+                if (telegramEnabled.value) addAll(listOf(telegramBotTokenState, telegramChatIdState))
+                if (emailEnabled.value) {
+                    addAll(listOf(emailSmtpHostState, emailSmtpPortState, emailFromState, emailToState))
+                }
+            }
+        // validate() every field (no short-circuit) so all errors show at once.
+        if (!fieldsToValidate.map { it.validate() }.all { it }) return
+
         val params =
             SaveAllNotificationSettingsInteractor.Params(
                 discordEnabled = discordWebhookEnabledState.value,

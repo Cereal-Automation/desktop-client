@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.model.LoadState
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealButton
@@ -69,6 +70,8 @@ private fun MarketplaceContent(viewModel: MarketplaceViewModel) {
     val communityFilter = viewModel.communityFilter.value
     val selectedScript = viewModel.selectedScript.value
     val isLoadingMore = viewModel.isLoadingMore.value
+
+    errorView(viewModel.errorAction)
 
     selectedScript?.let { script ->
         ScriptDetailDialog(
