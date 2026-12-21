@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
+import com.cereal.client.presentation.view.text
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.close
 import com.cereal_automation.cereal_client.generated.resources.error
@@ -22,7 +23,7 @@ fun errorView(errorAction: State<ErrorAction>) {
                 CerealText(stringResource(Res.string.error))
             },
             text = {
-                CerealText(it.message)
+                CerealText(it.text.text())
             },
             confirmButton = {
                 CerealTextButton(onClick = { it.dismiss() }) {

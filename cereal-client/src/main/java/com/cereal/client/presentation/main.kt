@@ -15,6 +15,8 @@ import com.cereal.client.application.exception.ExceptionFilter
 import com.cereal.client.presentation.bootstrap.BootstrapWindow
 import com.cereal.client.presentation.main.MainWindow
 import com.cereal.client.smoke.SmokeTest
+import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.ux_error_generic
 import io.kamel.core.config.DefaultCacheSize
 import io.kamel.core.config.DefaultHttpCacheSize
 import io.kamel.core.config.KamelConfig
@@ -31,6 +33,7 @@ import io.kamel.image.config.imageVectorDecoder
 import io.kamel.image.config.svgDecoder
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import org.jetbrains.compose.resources.stringResource
 import java.awt.GraphicsEnvironment
 import kotlin.system.exitProcess
 
@@ -91,6 +94,7 @@ fun main() {
 
     application(exitProcessOnExit = true) {
         val bootstrapping = remember { mutableStateOf(true) }
+        val crashMessage = stringResource(Res.string.ux_error_generic)
         CompositionLocalProvider(
             // Custom exception handler just to log the exception with Sentry and give the user a general error message
             // instead of a technical one. Based on https://github.com/JetBrains/compose-multiplatform/issues/1764#issuecomment-1174249825.
@@ -107,10 +111,7 @@ fun main() {
                         DefaultWindowExceptionHandlerFactory
                             .exceptionHandler(window)
                             .onException(
-                                RuntimeException(
-                                    "An unexpected error occurred, we are notified about this and will fix it asap.",
-                                    it,
-                                ),
+                                RuntimeException(crashMessage, it),
                             )
                     }
                 },

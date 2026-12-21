@@ -81,6 +81,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import com.cereal.client.presentation.view.text
 
 /**
  * Reusable login form content that can be used in both the full LoginScreen
@@ -126,9 +127,10 @@ fun LoginFormContent(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            val passwordFocusRequester = remember { FocusRequester() }
             val isError = loadingState is LoadState.Error
             if (loadingState is LoadState.Error) {
-                AuthErrorMessage(errorMessage = loadingState.message)
+                AuthErrorMessage(errorMessage = loadingState.text.text())
             }
 
             AuthTextField(
@@ -138,6 +140,8 @@ fun LoginFormContent(
                 placeholder = stringResource(Res.string.email_address_placeholder),
                 icon = Icons.Outlined.Email,
                 isError = isError,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { passwordFocusRequester.requestFocus() }),
                 modifier = focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier,
             )
 
@@ -153,6 +157,7 @@ fun LoginFormContent(
                 isError = isError,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { loginViewModel.login() }),
+                modifier = Modifier.focusRequester(passwordFocusRequester),
             )
 
             CerealButton(
@@ -195,7 +200,7 @@ private fun TwoFactorFormContent(loginViewModel: LoginViewModel) {
         )
 
         if (loadingState is LoadState.Error) {
-            AuthErrorMessage(errorMessage = loadingState.message)
+            AuthErrorMessage(errorMessage = loadingState.text.text())
         }
 
         AuthTextField(

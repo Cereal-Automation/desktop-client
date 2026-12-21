@@ -1,5 +1,9 @@
 package com.cereal.client.presentation.error
 
+import com.cereal.client.application.exception.CerealException
+import com.cereal.client.presentation.view.UiText
+import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.ux_error_generic
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -27,23 +31,23 @@ class ErrorResolverTest {
     }
 
     @Test
-    fun `setError with an exception uses its localized message`() {
+    fun `setError with a user-facing exception shows its message`() {
         val resolver = ErrorResolver()
 
-        resolver.setError(IllegalStateException("boom"))
+        resolver.setError(CerealException("boom"))
 
         val action = resolver.errorAction.value as ErrorAction.Message
-        assertEquals("boom", action.message)
+        assertEquals(UiText.Raw("boom"), action.text)
     }
 
     @Test
-    fun `setError falls back to the default message when the exception has none`() {
+    fun `setError never shows the raw text of an unexpected exception`() {
         val resolver = ErrorResolver()
 
-        resolver.setError(RuntimeException())
+        resolver.setError(IllegalStateException("lateinit property x has not been initialized"))
 
         val action = resolver.errorAction.value as ErrorAction.Message
-        assertEquals(DEFAULT_ERROR_MESSAGE, action.message)
+        assertEquals(UiText.Resource(Res.string.ux_error_generic), action.text)
     }
 
     @Test

@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.cereal.client.presentation.error.toUserMessage
 
 @OptIn(FlowPreview::class)
 class LoginViewModel(
@@ -231,7 +232,7 @@ class LoginViewModel(
                                 _twoFactorRequired.value = true
                                 _loadingState.value = LoadState.NotLoading()
                             } else {
-                                _loadingState.value = LoadState.Error(result.error.localizedMessage)
+                                _loadingState.value = LoadState.Error(result.error.toUserMessage())
                             }
                         }
 
@@ -283,7 +284,7 @@ class LoginViewModel(
                     when (result) {
                         is SuspendableResult.Failure -> {
                             _loadingState.value =
-                                LoadState.Error(result.error.localizedMessage)
+                                LoadState.Error(result.error.toUserMessage())
                         }
 
                         is SuspendableResult.Success -> {

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.cereal.client.presentation.error.toUserMessage
 
 class RegistrationViewModel(
     private val dispatcherProvider: CoroutinesDispatcherProvider,
@@ -78,7 +79,7 @@ class RegistrationViewModel(
                     when (result) {
                         is SuspendableResult.Failure -> {
                             loadingState.value =
-                                LoadState.Error(result.error.localizedMessage)
+                                LoadState.Error(result.error.toUserMessage())
                         }
 
                         is SuspendableResult.Success -> {

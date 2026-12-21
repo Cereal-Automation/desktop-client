@@ -49,6 +49,7 @@ import com.cereal_automation.cereal_client.generated.resources.password
 import com.cereal_automation.cereal_client.generated.resources.password_placeholder
 import com.cereal_automation.cereal_client.generated.resources.register
 import org.jetbrains.compose.resources.stringResource
+import com.cereal.client.presentation.view.text
 
 /** Test tags exposed for UI tests targeting the registration form fields and submit button. */
 object RegistrationTestTags {
@@ -120,7 +121,7 @@ fun RegistrationFormContent(
     }
 
     if (registrationViewModel.loadingState.value is LoadState.Error) {
-        val errorMessage = (registrationViewModel.loadingState.value as LoadState.Error).message
+        val errorMessage = (registrationViewModel.loadingState.value as LoadState.Error).text.text()
 
         Spacer(modifier = Modifier.height(24.dp))
         AuthErrorMessage(errorMessage = errorMessage)

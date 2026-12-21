@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -260,35 +259,36 @@ fun AuthTextField(
     }
 }
 
-/** The design's error banner: a tinted red box with an info icon. */
+/**
+ * The design's error banner: a tinted red box with an info icon. Uses the theme's error roles, not
+ * primary, because a Brand build replaces primary with its own colour.
+ */
 @Composable
 fun AuthErrorMessage(
     errorMessage: String,
     modifier: Modifier = Modifier,
 ) {
     val shape = MaterialTheme.shapes.medium
-    val red = MaterialTheme.colorScheme.primary
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .background(red.copy(alpha = 0.08f), shape)
-                .border(1.dp, red.copy(alpha = 0.28f), shape)
+                .background(colors.errorContainer.copy(alpha = 0.4f), shape)
+                .border(1.dp, colors.error.copy(alpha = 0.4f), shape)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         Icon(
             imageVector = Icons.Outlined.Info,
             contentDescription = null,
-            tint = red,
+            tint = colors.error,
             modifier = Modifier.padding(top = 2.dp).size(14.dp),
         )
         CerealText(
             text = errorMessage,
-            color = ErrorText,
+            color = colors.onErrorContainer,
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
         )
     }
 }
-
-private val ErrorText = Color(0xFFF3B0B0)

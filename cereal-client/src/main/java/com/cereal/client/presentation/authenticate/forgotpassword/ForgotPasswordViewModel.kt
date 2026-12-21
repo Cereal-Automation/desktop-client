@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.cereal.client.presentation.error.toUserMessage
 
 class ForgotPasswordViewModel(
     private val dispatcherProvider: CoroutinesDispatcherProvider,
@@ -35,7 +36,7 @@ class ForgotPasswordViewModel(
                     when (result) {
                         is SuspendableResult.Failure -> {
                             loadingState.value =
-                                LoadState.Error(result.error.localizedMessage)
+                                LoadState.Error(result.error.toUserMessage())
                         }
 
                         is SuspendableResult.Success -> {

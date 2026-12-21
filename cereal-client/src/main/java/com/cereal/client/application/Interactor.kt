@@ -3,6 +3,7 @@ package com.cereal.client.application
 import com.cereal.client.application.exception.CerealException
 import com.cereal.client.application.exception.CorruptDownloadException
 import com.cereal.client.application.exception.InvalidSignatureException
+import com.cereal.client.application.exception.UnexpectedException
 import com.cereal.client.application.exception.findSentryDiagnostics
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import io.sentry.IScope
@@ -138,7 +139,7 @@ private fun <T : Any?, Params> Exception.toFailure(params: Params): SuspendableR
                     it.setContexts("interactor_params", paramsContext(params))
                     attachDiagnostics(it)
                 }
-                CerealException("An unexpected error occurred, we are notified about this and will fix it asap.", this)
+                UnexpectedException(this)
             }
 
             else -> {
@@ -150,7 +151,7 @@ private fun <T : Any?, Params> Exception.toFailure(params: Params): SuspendableR
                 }
                 // Unknown checked exception — its own message is likely technical, so show the friendly
                 // default and keep the original as the cause (already captured to Sentry above).
-                CerealException("An unexpected error occurred, we are notified about this and will fix it asap.", this)
+                UnexpectedException(this)
             }
         }
 
