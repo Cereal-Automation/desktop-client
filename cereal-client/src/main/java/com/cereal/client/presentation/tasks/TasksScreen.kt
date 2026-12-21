@@ -39,6 +39,7 @@ import com.cereal.client.presentation.tasks.model.TaskUiModel
 import com.cereal.client.presentation.tasks.script.overview.ScriptRequest
 import com.cereal.client.presentation.tasks.script.overview.ScriptSelectionDialog
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.view.UiText
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.VerticalDivider
 import com.cereal.client.presentation.view.cursorForHorizontalResize
@@ -57,7 +58,6 @@ import com.cereal_automation.cereal_client.generated.resources.restarted_failed_
 import com.cereal_automation.cereal_client.generated.resources.stop_all
 import com.cereal_automation.cereal_client.generated.resources.stop_all_confirmation_message
 import com.cereal_automation.cereal_client.generated.resources.stop_all_confirmation_title
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.java.KoinJavaComponent
@@ -325,8 +325,13 @@ fun TasksScreen(
     errorView(viewModel.errorAction)
 
     viewModel.restartedFailedCount.value?.let { count ->
-        val message = pluralStringResource(Res.plurals.restarted_failed_tasks, count, count)
-        feedbackView(remember(message) { FeedbackAction.Success(message) { viewModel.onRestartFeedbackShown() } })
+        feedbackView(
+            remember(count) {
+                FeedbackAction.Success(UiText.Plural(Res.plurals.restarted_failed_tasks, count)) {
+                    viewModel.onRestartFeedbackShown()
+                }
+            },
+        )
     }
 }
 
