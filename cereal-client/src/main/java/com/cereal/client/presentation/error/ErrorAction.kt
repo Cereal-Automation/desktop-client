@@ -15,6 +15,7 @@ sealed class ErrorAction {
                 when (text) {
                     is UiText.Raw -> text.text
                     is UiText.Resource -> text.resource.key
+                    is UiText.Plural -> text.resource.key
                 }
 
         fun dismiss() {
