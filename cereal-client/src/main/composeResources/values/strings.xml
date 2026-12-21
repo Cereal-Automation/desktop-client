@@ -699,4 +699,9 @@
     <string name="stop">Stop</string>
     <string name="task_number">Task #%1$d</string>
     <string name="task_values">Task values</string>
+    <!-- ux-followup: marketplace -->
+    <string name="marketplace_error_offline">Can't reach the marketplace. Check your internet connection and try again.</string>
+    <string name="marketplace_error_timeout">The marketplace took too long to respond. Try again in a moment.</string>
+    <string name="marketplace_error_generic">Something went wrong while loading the marketplace. Try again.</string>
+    <string name="marketplace_load_more_failed">Couldn't load more scripts</string>
 </resources>

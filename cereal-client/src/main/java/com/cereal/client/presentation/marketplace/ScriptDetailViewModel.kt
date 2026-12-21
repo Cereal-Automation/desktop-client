@@ -16,12 +16,15 @@ import com.cereal.client.domain.provider.CheckoutCancelledException
 import com.cereal.client.domain.repository.ScriptRepository
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
+import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.script_update_required_message
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 
 // Constructor parameters are injected dependencies and screen arguments.
 @Suppress("LongParameterList")
@@ -64,7 +67,7 @@ class ScriptDetailViewModel(
         data object GuestPurchaseRequired : InstallState()
 
         data class Error(
-            val message: String,
+            val message: StringResource,
         ) : InstallState()
     }
 
@@ -133,7 +136,7 @@ class ScriptDetailViewModel(
                                 }
 
                                 is ClientUpdateRequiredException -> {
-                                    installState.value = InstallState.Error(UPDATE_REQUIRED_MESSAGE)
+                                    installState.value = InstallState.Error(Res.string.script_update_required_message)
                                 }
 
                                 else -> {
@@ -198,12 +201,5 @@ class ScriptDetailViewModel(
                 }
             }
         }
-    }
-
-    companion object {
-        // Mirrors R.string.script_update_required_message; resolved here because the install result is handled
-        // off the Compose thread.
-        private const val UPDATE_REQUIRED_MESSAGE =
-            "This script requires a newer version of Cereal. Update your client to use it."
     }
 }

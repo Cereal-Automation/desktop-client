@@ -1,6 +1,7 @@
 package com.cereal.client.presentation.marketplace
 
 import com.cereal.client.application.CoroutinesDispatcherProvider
+import com.cereal.client.application.exception.CerealException
 import com.cereal.client.application.interactor.marketplace.GetMarketplaceScriptsInteractor
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
 import com.cereal.client.domain.model.marketplace.PaginatedResult
@@ -23,6 +24,9 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MarketplaceViewModelTest {
@@ -76,17 +80,71 @@ class MarketplaceViewModelTest {
         assertTrue(viewModel.loadState.value is LoadState.NotLoading)
     }
 
-    @Test
-    fun `failure surfaces an error load state`() {
+    private fun failWith(error: Exception) {
         coEvery { getMarketplaceScriptsInteractor(any(), any()) } coAnswers {
             secondArg<suspend (SuspendableResult<PaginatedResult<MarketplaceScript>, Exception>) -> Unit>()(
-                SuspendableResult.Failure(RuntimeException("network down")),
+                SuspendableResult.Failure(error),
             )
+        }
+    }
+
+    @Test
+    fun `failure surfaces a generic load error`() {
+        failWith(RuntimeException("boom"))
+        val viewModel = createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(MarketplaceViewModel.LoadError.GENERIC, viewModel.loadError.value)
+        assertTrue(viewModel.scripts.value.isEmpty())
+    }
+
+    @Test
+    fun `a wrapped network failure maps to offline`() {
+        failWith(CerealException("A network error occurred.", UnknownHostException("api.example")))
+        val viewModel = createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(MarketplaceViewModel.LoadError.OFFLINE, viewModel.loadError.value)
+    }
+
+    @Test
+    fun `a wrapped timeout maps to timeout`() {
+        failWith(CerealException("A network error occurred.", SocketTimeoutException("Read timed out")))
+        val viewModel = createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(MarketplaceViewModel.LoadError.TIMEOUT, viewModel.loadError.value)
+    }
+
+    @Test
+    fun `append failure keeps the loaded items and a retry loads the next page`() {
+        var failPageTwo = true
+        coEvery { getMarketplaceScriptsInteractor(any(), any()) } coAnswers {
+            val params = firstArg<GetMarketplaceScriptsInteractor.Params>()
+            val result: SuspendableResult<PaginatedResult<MarketplaceScript>, Exception> =
+                when {
+                    params.page == 1 -> SuspendableResult.Success(page(listOf(script("a")), currentPage = 1, lastPage = 2))
+                    failPageTwo -> SuspendableResult.Failure(CerealException("A network error occurred.", IOException("reset")))
+                    else -> SuspendableResult.Success(page(listOf(script("b")), currentPage = 2, lastPage = 2))
+                }
+            secondArg<suspend (SuspendableResult<PaginatedResult<MarketplaceScript>, Exception>) -> Unit>()(result)
         }
         val viewModel = createViewModel()
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertTrue(viewModel.loadState.value is LoadState.Error)
+        viewModel.loadNextPage()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("a"), viewModel.scripts.value.map { it.id })
+        assertEquals(MarketplaceViewModel.LoadError.OFFLINE, viewModel.loadError.value)
+        assertTrue(viewModel.loadState.value is LoadState.NotLoading)
+
+        failPageTwo = false
+        viewModel.loadNextPage()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("a", "b"), viewModel.scripts.value.map { it.id })
+        assertNull(viewModel.loadError.value)
     }
 
     @Test

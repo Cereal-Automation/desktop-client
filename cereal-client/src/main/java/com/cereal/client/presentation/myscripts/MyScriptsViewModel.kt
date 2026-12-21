@@ -69,7 +69,8 @@ class MyScriptsViewModel(
         val canUninstall: Boolean get() = scriptPackage.canUninstall
     }
 
-    private val installedScripts = mutableStateOf<List<ScriptPackage>>(emptyList())
+    // Null until the first emission, so the screen can tell "loading" from "no scripts".
+    private val installedScripts = mutableStateOf<List<ScriptPackage>?>(null)
     private val packagesWithRunningTasks = mutableStateOf<Set<String>>(emptySet())
     private val releasesRequiringClientUpdate = mutableStateOf<Map<String, Long>>(emptyMap())
     private val listings = mutableStateOf<Map<String, MarketplaceScript>>(emptyMap())
@@ -83,6 +84,7 @@ class MyScriptsViewModel(
     val rows: State<List<InstalledScriptRow>> =
         derivedStateOf {
             installedScripts.value
+                .orEmpty()
                 .flatMap { pkg -> pkg.entryIds.map { pkg to it } }
                 .map { (pkg, variantId) ->
                     val packageName = pkg.manifest.packageName
@@ -99,6 +101,8 @@ class MyScriptsViewModel(
                     )
                 }.sortedBy { it.name.lowercase() }
         }
+
+    val isLoading: State<Boolean> = derivedStateOf { installedScripts.value == null }
 
     val selectedScript = mutableStateOf<MarketplaceScript?>(null)
 
@@ -123,6 +127,10 @@ class MyScriptsViewModel(
                     result.handleFailureOrElse(errorResolver) { list ->
                         installedScripts.value = list
                         loadMissingListings()
+                    }
+                    // Stop the spinner on a first-load failure; the error dialog explains why the list is empty.
+                    if (result is SuspendableResult.Failure && installedScripts.value == null) {
+                        installedScripts.value = emptyList()
                     }
                 }
             }
@@ -167,7 +175,11 @@ class MyScriptsViewModel(
     }
 
     private fun loadMissingListings() {
-        val missing = installedScripts.value.map { it.manifest.packageName }.toSet() - requestedPackageNames
+        val missing =
+            installedScripts.value
+                .orEmpty()
+                .map { it.manifest.packageName }
+                .toSet() - requestedPackageNames
         if (missing.isEmpty()) return
         requestedPackageNames = requestedPackageNames + missing
         pendingListingLookups.value = pendingListingLookups.value + missing
