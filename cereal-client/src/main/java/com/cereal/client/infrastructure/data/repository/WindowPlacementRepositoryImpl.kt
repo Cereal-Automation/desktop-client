@@ -15,10 +15,12 @@ class WindowPlacementRepositoryImpl(
             keyValueDataSource
                 .getStringByKey(ApplicationPreferenceKey.MainWindowPlacement.key)
                 .first()
-                ?.split(",") ?: return null
-        if (parts.size != FIELD_COUNT) return null
-        val (x, y, width, height) = parts.take(4).map { it.toIntOrNull() ?: return null }
-        return WindowPlacement(x, y, width, height, maximized = parts[4].toBooleanStrictOrNull() ?: return null)
+                ?.split(",")
+                ?.takeIf { it.size == FIELD_COUNT } ?: return null
+        val bounds = parts.dropLast(1).map { it.toIntOrNull() }
+        val maximized = parts.last().toBooleanStrictOrNull()
+        if (bounds.any { it == null } || maximized == null) return null
+        return WindowPlacement(bounds[0]!!, bounds[1]!!, bounds[2]!!, bounds.last()!!, maximized = maximized)
     }
 
     override suspend fun setMainWindowPlacement(placement: WindowPlacement) {

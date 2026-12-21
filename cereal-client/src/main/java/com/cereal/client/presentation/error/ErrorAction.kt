@@ -10,7 +10,7 @@ sealed class ErrorAction {
         constructor(message: String, onDismiss: () -> Unit) : this(UiText.Raw(message), onDismiss)
 
         /** The raw text, or the resource key for our own copy (resolve [text] in the UI instead). */
-        val message: String
+        val rawText: String
             get() =
                 when (text) {
                     is UiText.Raw -> text.text

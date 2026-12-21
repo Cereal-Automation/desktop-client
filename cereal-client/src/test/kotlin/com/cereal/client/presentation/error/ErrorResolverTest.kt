@@ -24,7 +24,7 @@ class ErrorResolverTest {
         resolver.setError("Something broke")
 
         val action = resolver.errorAction.value as ErrorAction.Message
-        assertEquals("Something broke", action.message)
+        assertEquals("Something broke", action.rawText)
 
         action.dismiss()
         assertSame(ErrorAction.None, resolver.errorAction.value)
