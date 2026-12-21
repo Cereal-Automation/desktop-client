@@ -19,6 +19,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -133,5 +135,43 @@ class BrandPaywallViewModelTest {
 
         coVerify(exactly = 1) { syncBrandScriptsInteractor(any(), any()) }
         assertEquals(BrandEntitlementViewState.Entitled, viewModel.state.value)
+    }
+
+    @Test
+    fun `refreshing from the paywall keeps it on screen and flags an unchanged result`() {
+        every { applicationConfig.isBranded } returns true
+        stubStatus(BrandGateStatus.NeedsSubscription)
+        val viewModel = createViewModel()
+        viewModel.check()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertFalse(viewModel.stillLocked.value)
+
+        viewModel.check()
+
+        // While the refresh runs the paywall stays up, with progress in the button.
+        assertEquals(BrandEntitlementViewState.Locked, viewModel.state.value)
+        assertTrue(viewModel.isRefreshing.value)
+
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(BrandEntitlementViewState.Locked, viewModel.state.value)
+        assertFalse(viewModel.isRefreshing.value)
+        assertTrue(viewModel.stillLocked.value)
+    }
+
+    @Test
+    fun `a refresh that finds the subscription enters the app`() {
+        every { applicationConfig.isBranded } returns true
+        stubStatus(BrandGateStatus.NeedsSubscription)
+        val viewModel = createViewModel()
+        viewModel.check()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        stubStatus(BrandGateStatus.Ready)
+        viewModel.check()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(BrandEntitlementViewState.Entitled, viewModel.state.value)
+        assertFalse(viewModel.stillLocked.value)
     }
 }

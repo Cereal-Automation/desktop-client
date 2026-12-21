@@ -39,34 +39,53 @@ class BrandPaywallViewModel(
         )
     val state: State<BrandEntitlementViewState> = _state
 
+    private val _isRefreshing = mutableStateOf(false)
+
+    /** A retry/refresh from the paywall is running; the paywall stays up with progress in its button. */
+    val isRefreshing: State<Boolean> = _isRefreshing
+
+    private val _stillLocked = mutableStateOf(false)
+
+    /** A refresh came back still without a subscription, so tell the user it can take a moment. */
+    val stillLocked: State<Boolean> = _stillLocked
+
     /** Re-evaluate the gate. Called when it is shown and after the user refreshes. */
     fun check() {
         if (!applicationConfig.isBranded) {
             _state.value = BrandEntitlementViewState.Entitled
             return
         }
+        evaluate(resync = false)
+    }
+
+    /** Re-download the Brand scripts (when entitled but unavailable), then re-evaluate the gate. */
+    fun retryDownload() {
+        evaluate(resync = true)
+    }
+
+    private fun evaluate(resync: Boolean) {
+        if (_isRefreshing.value) return
+        val previous = _state.value
+        // From the paywall, keep it on screen; only the first evaluation shows the full-screen spinner.
+        if (previous.isPaywall()) _isRefreshing.value = true else _state.value = BrandEntitlementViewState.Loading
+        _stillLocked.value = false
         scope.launch(dispatcherProvider.io) {
-            withContext(dispatcherProvider.main) { _state.value = BrandEntitlementViewState.Loading }
+            if (resync) syncBrandScriptsInteractor(Interactor.None())
             getBrandGateStatusInteractor(Interactor.None()) { result ->
                 withContext(dispatcherProvider.main) {
-                    _state.value = result.toViewState()
+                    val next = result.toViewState()
+                    _state.value = next
+                    _isRefreshing.value = false
+                    _stillLocked.value = previous == BrandEntitlementViewState.Locked && next == BrandEntitlementViewState.Locked
                 }
             }
         }
     }
 
-    /** Re-download the Brand scripts (when entitled but unavailable), then re-evaluate the gate. */
-    fun retryDownload() {
-        scope.launch(dispatcherProvider.io) {
-            withContext(dispatcherProvider.main) { _state.value = BrandEntitlementViewState.Loading }
-            syncBrandScriptsInteractor(Interactor.None())
-            getBrandGateStatusInteractor(Interactor.None()) { result ->
-                withContext(dispatcherProvider.main) {
-                    _state.value = result.toViewState()
-                }
-            }
-        }
-    }
+    private fun BrandEntitlementViewState.isPaywall(): Boolean =
+        this == BrandEntitlementViewState.Locked ||
+            this == BrandEntitlementViewState.Unavailable ||
+            this == BrandEntitlementViewState.Error
 
     fun openPurchasePage() {
         val url = applicationConfig.paywallUrl?.takeIf { it.isNotBlank() } ?: return

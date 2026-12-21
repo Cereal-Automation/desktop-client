@@ -3,6 +3,7 @@ package com.cereal.client.presentation.authenticate.forgotpassword
 import androidx.compose.runtime.mutableStateOf
 import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.interactor.auth.ForgotPasswordInteractor
+import com.cereal.client.presentation.error.toUserMessage
 import com.cereal.client.presentation.model.LoadState
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
@@ -35,7 +36,7 @@ class ForgotPasswordViewModel(
                     when (result) {
                         is SuspendableResult.Failure -> {
                             loadingState.value =
-                                LoadState.Error(result.error.localizedMessage)
+                                LoadState.Error(result.error.toUserMessage())
                         }
 
                         is SuspendableResult.Success -> {

@@ -59,6 +59,9 @@ sealed class ApplicationPreferenceKey<T>(
 
     object MarsProxiesApiToken : ApplicationPreferenceKey<String>(KEY_MARS_PROXIES_API_TOKEN, "")
 
+    /** Where the main window was left, device-wide (see WindowPlacementRepositoryImpl). */
+    object MainWindowPlacement : ApplicationPreferenceKey<String>(KEY_MAIN_WINDOW_PLACEMENT, "")
+
     /** Settings → AI config as one JSON value (it carries the API key). */
     object LlmProviderConfig : ApplicationPreferenceKey<String>(KEY_LLM_PROVIDER_CONFIG, "")
 
@@ -88,6 +91,7 @@ sealed class ApplicationPreferenceKey<T>(
         const val KEY_NOTIFICATION_CENTER_LAST_SEEN_AT = "key_notification_center_last_seen_at"
         const val KEY_MARS_PROXIES_API_TOKEN = "key_mars_proxies_api_token"
         const val KEY_LLM_PROVIDER_CONFIG = "key_llm_provider_config"
+        const val KEY_MAIN_WINDOW_PLACEMENT = "key_main_window_placement"
 
         private const val DEFAULT_SMTP_PORT = 587
 

@@ -12,11 +12,28 @@ import com.cereal.client.application.interactor.settings.OpenUrlInteractor
 import com.cereal.client.domain.model.app.DownloadStatus
 import com.cereal.client.domain.model.app.UpdateInstallResult
 import com.cereal.client.domain.provider.AppUpdateProvider
-import com.cereal.client.presentation.error.DEFAULT_ERROR_MESSAGE
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
+import com.cereal.client.presentation.error.toUserMessage
 import com.cereal.client.presentation.util.InteractorRunner
+import com.cereal.client.presentation.view.UiText
 import com.cereal_automation.cereal_client.BuildConfig
+import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_booting
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_checking_files
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_checking_updates
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_discord
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_download_complete
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_downloading_update
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_finishing
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_loading_script_configuration
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_ready
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_restore_user
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_restoring_tasks
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_updating_scripts
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_updating_scripts_count
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_validating_directories
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_waiting
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -39,7 +56,7 @@ class BootstrapViewModel(
 ) {
     val windowClosed = mutableStateOf(false)
     val progress = mutableStateOf(0f)
-    val progressStatus = mutableStateOf("")
+    val progressStatus = mutableStateOf<UiText>(UiText.Raw(""))
     val openInstaller = mutableStateOf<File?>(null)
 
     /**
@@ -58,7 +75,7 @@ class BootstrapViewModel(
     val shouldExitApp = mutableStateOf(false)
 
     /** Message of a failure that stopped bootstrap; the screen offers Retry or Quit while it is set. */
-    val fatalError = mutableStateOf<String?>(null)
+    val fatalError = mutableStateOf<UiText?>(null)
     private var retryAfterFatalError: () -> Unit = {}
 
     // startup() starts schedulers and the tray icon, so a retry must not run it twice.
@@ -107,13 +124,13 @@ class BootstrapViewModel(
                         when (it) {
                             is DownloadStatus.Downloading -> {
                                 progress.value = it.progress.toFloat() / PERCENT_MAX
-                                progressStatus.value = "Downloading update..."
+                                progressStatus.value = UiText.Resource(Res.string.ux_bootstrap_status_downloading_update)
                                 resetLoadingIndicatorTimer()
                             }
 
                             is DownloadStatus.Finished -> {
                                 progress.value = 1f
-                                progressStatus.value = "Download complete"
+                                progressStatus.value = UiText.Resource(Res.string.ux_bootstrap_status_download_complete)
                                 pendingInstallerSha256 = it.sha256
                                 openInstaller.value = it.file
                                 cancelLoadingIndicatorTimer()
@@ -190,7 +207,7 @@ class BootstrapViewModel(
     ) {
         cancelLoadingIndicatorTimer()
         retryAfterFatalError = retry
-        fatalError.value = error.localizedMessage ?: DEFAULT_ERROR_MESSAGE
+        fatalError.value = error.toUserMessage()
     }
 
     private fun handleInterruptedState(state: BootstrapState.Interrupted) {
@@ -241,23 +258,28 @@ class BootstrapViewModel(
             }
     }
 
-    private fun BootstrapState.toText(): String =
+    private fun BootstrapState.toText(): UiText =
         when (this) {
-            BootstrapState.BootingUp -> "Booting"
-            BootstrapState.CheckingApplicationFiles -> "Checking application files"
-            BootstrapState.LoadingScriptConfigurationFiles -> "Loading script configuration files"
-            BootstrapState.InitializeDiscord -> "Connecting to Discord"
-            BootstrapState.ValidatingDirectories -> "Validating application files"
-            BootstrapState.Finishing -> "Starting Cereal"
-            BootstrapState.Finished -> "Ready"
-            BootstrapState.RestoringTasks -> "Restoring tasks"
-            BootstrapState.RestoreUser -> "Checking authentication"
-            is BootstrapState.SynchronizeScripts -> countText()
-            BootstrapState.CheckingForUpdates -> "Checking for updates"
-            is BootstrapState.Interrupted -> "Waiting for your response…"
-        }
+            BootstrapState.BootingUp -> Res.string.ux_bootstrap_status_booting
+            BootstrapState.CheckingApplicationFiles -> Res.string.ux_bootstrap_status_checking_files
+            BootstrapState.LoadingScriptConfigurationFiles -> Res.string.ux_bootstrap_status_loading_script_configuration
+            BootstrapState.InitializeDiscord -> Res.string.ux_bootstrap_status_discord
+            BootstrapState.ValidatingDirectories -> Res.string.ux_bootstrap_status_validating_directories
+            BootstrapState.Finishing -> Res.string.ux_bootstrap_status_finishing
+            BootstrapState.Finished -> Res.string.ux_bootstrap_status_ready
+            BootstrapState.RestoringTasks -> Res.string.ux_bootstrap_status_restoring_tasks
+            BootstrapState.RestoreUser -> Res.string.ux_bootstrap_status_restore_user
+            is BootstrapState.SynchronizeScripts -> return countText()
+            BootstrapState.CheckingForUpdates -> Res.string.ux_bootstrap_status_checking_updates
+            is BootstrapState.Interrupted -> Res.string.ux_bootstrap_status_waiting
+        }.let { UiText.Resource(it) }
 
-    private fun BootstrapState.SynchronizeScripts.countText(): String = if (total > 0) "Updating scripts ($completed/$total)" else "Updating scripts"
+    private fun BootstrapState.SynchronizeScripts.countText(): UiText =
+        if (total > 0) {
+            UiText.Resource(Res.string.ux_bootstrap_status_updating_scripts_count, listOf(completed, total))
+        } else {
+            UiText.Resource(Res.string.ux_bootstrap_status_updating_scripts)
+        }
 
     companion object {
         const val LOADING_INDICATOR_DELAY: Long = 2500

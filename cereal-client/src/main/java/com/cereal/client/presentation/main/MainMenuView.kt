@@ -53,8 +53,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
@@ -75,6 +78,9 @@ import com.cereal_automation.cereal_client.generated.resources.application
 import com.cereal_automation.cereal_client.generated.resources.collapse_sidebar
 import com.cereal_automation.cereal_client.generated.resources.expand_sidebar
 import com.cereal_automation.cereal_client.generated.resources.nav_user_fallback
+import com.cereal_automation.cereal_client.generated.resources.ux_nav_badge_attention
+import com.cereal_automation.cereal_client.generated.resources.ux_nav_badge_count
+import com.cereal_automation.cereal_client.generated.resources.ux_update_available
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -241,6 +247,10 @@ private fun MenuNavItem(
     val accent = MaterialTheme.colorScheme.onSurface
     val label = item.titleOverride ?: stringResource(item.titleResource)
     val iconTint = if (item.selected) accent else MaterialTheme.colorScheme.onSurfaceVariant
+    val badgeDescription =
+        item.badge?.let { count ->
+            stringResource(if (item.isBadgeAttention) Res.string.ux_nav_badge_attention else Res.string.ux_nav_badge_count, count)
+        }
 
     Box(
         modifier =
@@ -270,9 +280,13 @@ private fun MenuNavItem(
                         .background(if (item.selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
                         .clickable(
                             onClick = onClick,
+                            role = Role.Tab,
                             indication = ripple(color = accent),
                             interactionSource = remember { MutableInteractionSource() },
-                        ).padding(horizontal = if (collapsed) 0.dp else 16.dp, vertical = 11.dp),
+                        ).semantics {
+                            selected = item.selected
+                            badgeDescription?.let { stateDescription = it }
+                        }.padding(horizontal = if (collapsed) 0.dp else 16.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (collapsed) Arrangement.Center else Arrangement.spacedBy(11.dp),
             ) {
@@ -296,10 +310,7 @@ private fun MenuNavItem(
                             )
                         }
                         if (item.hasNotificationDot && item.badge == null) {
-                            StatusDot(
-                                color = CerealTheme.colorScheme.success,
-                                modifier = Modifier.align(Alignment.Center).offset(x = 8.dp, y = (-8).dp),
-                            )
+                            UpdateDot(modifier = Modifier.align(Alignment.Center).offset(x = 8.dp, y = (-8).dp))
                         }
                     }
                     return@Row
@@ -322,7 +333,7 @@ private fun MenuNavItem(
                 item.badge?.let { count -> NavBadge(count = count, isAttention = item.isBadgeAttention) }
 
                 if (item.hasNotificationDot && item.badge == null) {
-                    StatusDot(color = CerealTheme.colorScheme.success)
+                    UpdateDot()
                 }
             }
         }
@@ -380,6 +391,20 @@ private fun NavBadge(
                 ),
             color = if (isAttention) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** The colour-only update dot, with a tooltip and a description so it doesn't rely on colour alone. */
+@Composable
+private fun UpdateDot(modifier: Modifier = Modifier) {
+    val label = stringResource(Res.string.ux_update_available)
+    Box(modifier = modifier) {
+        SidebarTooltip(text = label, enabled = true) {
+            StatusDot(
+                color = CerealTheme.colorScheme.success,
+                modifier = Modifier.semantics { contentDescription = label },
+            )
+        }
     }
 }
 

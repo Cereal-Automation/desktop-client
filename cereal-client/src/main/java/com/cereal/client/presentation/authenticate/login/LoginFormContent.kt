@@ -55,6 +55,7 @@ import com.cereal.client.presentation.view.CerealButtonSize
 import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
+import com.cereal.client.presentation.view.text
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.email_address
 import com.cereal_automation.cereal_client.generated.resources.email_address_placeholder
@@ -126,9 +127,10 @@ fun LoginFormContent(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            val passwordFocusRequester = remember { FocusRequester() }
             val isError = loadingState is LoadState.Error
             if (loadingState is LoadState.Error) {
-                AuthErrorMessage(errorMessage = loadingState.message)
+                AuthErrorMessage(errorMessage = loadingState.text.text())
             }
 
             AuthTextField(
@@ -138,6 +140,8 @@ fun LoginFormContent(
                 placeholder = stringResource(Res.string.email_address_placeholder),
                 icon = Icons.Outlined.Email,
                 isError = isError,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { passwordFocusRequester.requestFocus() }),
                 modifier = focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier,
             )
 
@@ -153,6 +157,7 @@ fun LoginFormContent(
                 isError = isError,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { loginViewModel.login() }),
+                modifier = Modifier.focusRequester(passwordFocusRequester),
             )
 
             CerealButton(
@@ -195,7 +200,7 @@ private fun TwoFactorFormContent(loginViewModel: LoginViewModel) {
         )
 
         if (loadingState is LoadState.Error) {
-            AuthErrorMessage(errorMessage = loadingState.message)
+            AuthErrorMessage(errorMessage = loadingState.text.text())
         }
 
         AuthTextField(

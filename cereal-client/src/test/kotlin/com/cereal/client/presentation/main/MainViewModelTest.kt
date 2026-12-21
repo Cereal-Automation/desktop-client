@@ -1,11 +1,18 @@
 package com.cereal.client.presentation.main
 
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.WindowState
 import com.cereal.client.application.ApplicationConfig
 import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.app.UpdateCheckResult
 import com.cereal.client.application.exception.CerealException
 import com.cereal.client.application.interactor.app.CheckForUpdatesInteractor
+import com.cereal.client.application.interactor.app.GetMainWindowPlacementInteractor
 import com.cereal.client.application.interactor.app.ObserveSidebarCollapsedInteractor
+import com.cereal.client.application.interactor.app.SetMainWindowPlacementInteractor
 import com.cereal.client.application.interactor.app.SetSidebarCollapsedInteractor
 import com.cereal.client.application.interactor.auth.GetAuthenticatedUserInteractor
 import com.cereal.client.application.interactor.notification.ObserveUnseenNotificationCountInteractor
@@ -18,6 +25,7 @@ import com.cereal.client.domain.model.user.User
 import com.cereal.client.domain.repository.ApplicationPreferenceRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryApplicationPreferenceRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryTasksRepository
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryWindowPlacementRepository
 import com.cereal.client.presentation.navigation.MenuReselectionCoordinator
 import com.cereal.client.presentation.navigation.Root
 import com.github.kittinunf.result.coroutines.SuspendableResult
@@ -45,6 +53,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.awt.Rectangle
 import java.util.UUID
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -61,6 +70,7 @@ class MainViewModelTest {
     private val observeTasksInteractor = ObserveTasksInteractor(tasksRepository)
     private val observeUnseenNotificationCountInteractor: ObserveUnseenNotificationCountInteractor = mockk(relaxed = true)
     private val preferenceRepository = InMemoryApplicationPreferenceRepository()
+    private val windowPlacementRepository = InMemoryWindowPlacementRepository()
 
     private fun user() = User(id = "1", name = "Jane", email = "e", encryptionKey = "k", accessToken = "t")
 
@@ -87,6 +97,10 @@ class MainViewModelTest {
             observeUnseenNotificationCountInteractor = observeUnseenNotificationCountInteractor,
             observeSidebarCollapsedInteractor = ObserveSidebarCollapsedInteractor(preferences),
             setSidebarCollapsedInteractor = SetSidebarCollapsedInteractor(preferences),
+            getMainWindowPlacementInteractor = GetMainWindowPlacementInteractor(windowPlacementRepository),
+            setMainWindowPlacementInteractor = SetMainWindowPlacementInteractor(windowPlacementRepository),
+            openUrlInteractor = mockk(relaxed = true),
+            openFileInteractor = mockk(relaxed = true),
         )
 
     @Test
@@ -316,5 +330,38 @@ class MainViewModelTest {
 
         assertTrue(received.contains(Root.Routing.Marketplace))
         job.cancel()
+    }
+
+    @Test
+    fun `a saved window state is restored while it still fits a screen`() {
+        val viewModel = createViewModel()
+        viewModel.saveWindowState(
+            WindowState(position = WindowPosition(100.dp, 80.dp), size = DpSize(1200.dp, 800.dp)),
+        )
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val onSameScreen = savedState(viewModel, listOf(Rectangle(0, 0, 1920, 1080)))
+        assertEquals(WindowPosition(100.dp, 80.dp), onSameScreen?.position)
+        assertEquals(DpSize(1200.dp, 800.dp), onSameScreen?.size)
+        assertEquals(WindowPlacement.Floating, onSameScreen?.placement)
+
+        // The monitor it was on is gone: fall back to the first-launch default.
+        assertNull(savedState(viewModel, listOf(Rectangle(-1920, 0, 1920, 1080))))
+    }
+
+    @Test
+    fun `there is no saved window state on first launch`() {
+        assertNull(savedState(createViewModel(), listOf(Rectangle(0, 0, 1920, 1080))))
+    }
+
+    /** Runs the suspending read on the test dispatcher (its interactor hops to that dispatcher too). */
+    private fun savedState(
+        viewModel: MainViewModel,
+        screens: List<Rectangle>,
+    ): WindowState? {
+        var state: WindowState? = null
+        CoroutineScope(dispatcher).launch { state = viewModel.savedWindowState(screens) }
+        dispatcher.scheduler.advanceUntilIdle()
+        return state
     }
 }

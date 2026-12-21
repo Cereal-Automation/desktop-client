@@ -59,6 +59,7 @@ import com.cereal.client.presentation.view.CerealCard
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextField
 import com.cereal.client.presentation.view.ConfirmationDialog
+import com.cereal.client.presentation.view.LoadingView
 import com.cereal.client.presentation.view.WarningBox
 import com.cereal.client.presentation.view.announceChanges
 import com.cereal.client.presentation.view.fields.state.ListFieldState
@@ -157,7 +158,9 @@ fun HomeScreen(
                     )
                 }
                 when (slot) {
-                    HomeComposerSlot.Loading -> {}
+                    HomeComposerSlot.Loading -> {
+                        LoadingView(Modifier.padding(vertical = 48.dp))
+                    }
 
                     HomeComposerSlot.NotInstalled -> {
                         InstallCard(installViewModel.installState.value, installViewModel::onInstall)

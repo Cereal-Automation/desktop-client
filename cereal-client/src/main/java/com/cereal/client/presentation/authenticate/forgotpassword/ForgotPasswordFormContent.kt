@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AlternateEmail
@@ -22,6 +24,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.authenticate.components.AuthErrorMessage
 import com.cereal.client.presentation.authenticate.components.AuthTextField
@@ -31,6 +34,7 @@ import com.cereal.client.presentation.view.CerealButtonSize
 import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
+import com.cereal.client.presentation.view.text
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.email_address
 import com.cereal_automation.cereal_client.generated.resources.email_address_placeholder
@@ -74,6 +78,8 @@ fun ForgotPasswordFormContent(
             onValueChange = { viewModel.email.value = it },
             placeholder = stringResource(Res.string.email_address_placeholder),
             icon = Icons.Default.AlternateEmail,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { viewModel.submit() }),
             modifier =
                 (focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
                     .testTag(ForgotPasswordTestTags.EMAIL_FIELD),
@@ -81,7 +87,7 @@ fun ForgotPasswordFormContent(
 
         if (loadingState is LoadState.Error) {
             Spacer(modifier = Modifier.height(16.dp))
-            AuthErrorMessage(errorMessage = loadingState.message)
+            AuthErrorMessage(errorMessage = loadingState.text.text())
         }
 
         Spacer(modifier = Modifier.height(24.dp))
