@@ -522,6 +522,26 @@ class MarketplaceApiClient(
     suspend fun getAuthenticatedUser(): User = getUser()
 
     /**
+     * Fetches the affiliate config as the raw, signature-verified body; parsing is the caller's.
+     * @throws AuthenticationException - if there is no user or guest token; nothing is sent then.
+     * @throws IOException - on a connectivity problem or timeout, or a response whose signature doesn't verify.
+     * @throws ApiException - if a non 2xx response was received.
+     */
+    @Throws(IOException::class, ApiException::class)
+    suspend fun getAffiliateConfig(): String {
+        requireToken()
+        val request =
+            Request
+                .Builder()
+                .url("${apiUrl}affiliate/config")
+                .build()
+        return apiClient.newCall(request).await().use { response ->
+            if (!response.isSuccessful) throw apiException(response, null)
+            response.body.string()
+        }
+    }
+
+    /**
      * Reports an AI browser agent run's start (ADR 0011), with the user or guest token the endpoint requires.
      * @throws AuthenticationException - if there is no token; nothing is sent then.
      * @throws IOException - on a connectivity problem or timeout.

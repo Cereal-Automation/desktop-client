@@ -194,4 +194,12 @@ interface MarketplaceDataSource {
      * @throws ApiException if the API returns an error.
      */
     suspend fun forgotPassword(email: String)
+
+    /**
+     * Fetches the affiliate config as the raw, signature-verified response body.
+     * @throws IOException if a network error occurs or the signature doesn't verify.
+     * @throws ApiException if the API returns an error.
+     * @throws AuthenticationException if there is no user or guest token.
+     */
+    suspend fun getAffiliateConfig(): String
 }

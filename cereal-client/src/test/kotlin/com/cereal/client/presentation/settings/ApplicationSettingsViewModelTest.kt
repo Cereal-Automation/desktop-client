@@ -13,8 +13,10 @@ import com.cereal.client.application.interactor.settings.developers.SetShowDebug
 import com.cereal.client.application.interactor.settings.discord.SetDiscordActivityStatusEnabledInteractor
 import com.cereal.client.application.interactor.settings.notifications.SaveAllNotificationSettingsInteractor
 import com.cereal.client.application.interactor.settings.notifications.SendNotificationTestMessageInteractor
+import com.cereal.client.application.interactor.settings.privacy.GetAffiliateLinksEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.GetCrashReportingEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.GetShareDiagnosticsEnabledInteractor
+import com.cereal.client.application.interactor.settings.privacy.SetAffiliateLinksEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.SetCrashReportingEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.SetShareDiagnosticsEnabledInteractor
 import com.cereal.client.application.interactor.settings.proxy.SetProxyHealthCheckIntervalInteractor
@@ -23,6 +25,7 @@ import com.cereal.client.domain.model.app.UpdateInstallResult
 import com.cereal.client.domain.model.app.Version
 import com.cereal.client.domain.model.settings.ApplicationPreferenceSettings
 import com.cereal.client.domain.model.settings.ProxyHealthCheckInterval
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryAffiliateLinksRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryDiagnosticsSharingRepository
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryCrashReportingProvider
 import com.cereal.client.presentation.error.ErrorResolver
@@ -72,6 +75,7 @@ class ApplicationSettingsViewModelTest {
     private val getCrashReportingEnabledInteractor = GetCrashReportingEnabledInteractor(crashReportingProvider)
     private val setCrashReportingEnabledInteractor = SetCrashReportingEnabledInteractor(crashReportingProvider)
     private val diagnosticsSharing = InMemoryDiagnosticsSharingRepository()
+    private val affiliateLinks = InMemoryAffiliateLinksRepository()
     private val sendNotificationTestMessageInteractor: SendNotificationTestMessageInteractor = mockk(relaxed = true)
     private val saveAllNotificationSettingsInteractor: SaveAllNotificationSettingsInteractor = mockk(relaxed = true)
     private val checkForUpdatesInteractor: CheckForUpdatesInteractor = mockk(relaxed = true)
@@ -109,6 +113,8 @@ class ApplicationSettingsViewModelTest {
                 setCrashReportingEnabledInteractor = setCrashReportingEnabledInteractor,
                 getShareDiagnosticsEnabledInteractor = GetShareDiagnosticsEnabledInteractor(diagnosticsSharing),
                 setShareDiagnosticsEnabledInteractor = SetShareDiagnosticsEnabledInteractor(diagnosticsSharing, mockk(relaxed = true)),
+                getAffiliateLinksEnabledInteractor = GetAffiliateLinksEnabledInteractor(affiliateLinks),
+                setAffiliateLinksEnabledInteractor = SetAffiliateLinksEnabledInteractor(affiliateLinks),
                 sendNotificationTestMessageInteractor = sendNotificationTestMessageInteractor,
                 saveAllNotificationSettingsInteractor = saveAllNotificationSettingsInteractor,
                 checkForUpdatesInteractor = checkForUpdatesInteractor,
@@ -589,5 +595,30 @@ class ApplicationSettingsViewModelTest {
             dispatcher.scheduler.advanceUntilIdle()
 
             assertFalse(viewModel.shareDiagnosticsEnabled.value)
+        }
+
+    @Test
+    fun `affiliate links starts on and turning it off is stored`() =
+        runTest {
+            createViewModel()
+            dispatcher.scheduler.advanceUntilIdle()
+            assertTrue(viewModel.affiliateLinksEnabled.value)
+
+            viewModel.setAffiliateLinksEnabled(false)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(viewModel.affiliateLinksEnabled.value)
+            assertFalse(affiliateLinks.isEnabled())
+        }
+
+    @Test
+    fun `a stored affiliate links opt-out is what the settings screen shows`() =
+        runTest {
+            affiliateLinks.setEnabled(false)
+
+            createViewModel()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(viewModel.affiliateLinksEnabled.value)
         }
 }

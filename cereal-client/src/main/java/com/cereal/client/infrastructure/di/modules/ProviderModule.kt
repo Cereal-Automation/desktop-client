@@ -1,6 +1,7 @@
 package com.cereal.client.infrastructure.di.modules
 
 import com.cereal.client.application.ApplicationConfig
+import com.cereal.client.domain.provider.AffiliateConfigProvider
 import com.cereal.client.domain.provider.AppUpdateProvider
 import com.cereal.client.domain.provider.AuthProvider
 import com.cereal.client.domain.provider.CheckoutProvider
@@ -18,6 +19,7 @@ import com.cereal.client.domain.provider.RemoteApprovalProvider
 import com.cereal.client.domain.provider.ScriptInstallProvider
 import com.cereal.client.domain.provider.SystemProvider
 import com.cereal.client.infrastructure.bootstrap.BootstrapPreferences
+import com.cereal.client.infrastructure.provider.AffiliateConfigProviderImpl
 import com.cereal.client.infrastructure.provider.AppUpdateProviderImpl
 import com.cereal.client.infrastructure.provider.AuthProviderImpl
 import com.cereal.client.infrastructure.provider.CheckoutProviderImpl
@@ -74,5 +76,6 @@ object ProviderModule {
             single<CrashReportingProvider> { CrashReportingProviderImpl(BootstrapPreferences.default, get()) }
             single<GoalRunReportProvider> { GoalRunReportProviderImpl(get()) }
             single<FailureReportProvider> { FailureReportProviderImpl(get(), get<ApplicationConfig>().versionName) }
+            single<AffiliateConfigProvider> { AffiliateConfigProviderImpl(get(), get()) }
         }
 }

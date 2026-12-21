@@ -72,4 +72,6 @@ class RealMarketplaceDataSource(
     ): PaginatedResponse<MarketplaceScript> = apiClient.getMarketplaceScripts(search, sort, direction, community, isFree, page, perPage)
 
     override suspend fun forgotPassword(email: String) = apiClient.forgotPassword(email)
+
+    override suspend fun getAffiliateConfig(): String = apiClient.getAffiliateConfig()
 }

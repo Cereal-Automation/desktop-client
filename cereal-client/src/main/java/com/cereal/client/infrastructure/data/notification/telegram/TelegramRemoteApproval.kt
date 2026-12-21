@@ -1,5 +1,6 @@
 package com.cereal.client.infrastructure.data.notification.telegram
 
+import com.cereal.client.domain.model.affiliate.AffiliateRewriter
 import com.cereal.client.domain.model.notification.ChannelAttempt
 import com.cereal.client.domain.model.notification.NotificationChannelType
 import com.cereal.client.domain.model.notification.NotificationDeliveryStatus
@@ -219,6 +220,7 @@ class TelegramRemoteApproval(
             addAll(confirmation.details)
             confirmation.url?.let(::add)
             confirmation.expiresAt?.let { add(ConfirmationText.EXPIRES_AT.format(EXPIRY_FORMAT.withZone(zone).format(it.toJavaInstant()))) }
+            if (confirmation.affiliateDisclosure) add(AffiliateRewriter.DISCLOSURE)
         }.joinToString("\n\n")
 
     private fun ending(result: ConfirmationResult): String =
