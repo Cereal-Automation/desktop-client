@@ -3,6 +3,7 @@ package com.cereal.client.presentation.authenticate.forgotpassword
 import androidx.compose.runtime.mutableStateOf
 import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.interactor.auth.ForgotPasswordInteractor
+import com.cereal.client.presentation.error.toUserMessage
 import com.cereal.client.presentation.model.LoadState
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
@@ -11,7 +12,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.cereal.client.presentation.error.toUserMessage
 
 class ForgotPasswordViewModel(
     private val dispatcherProvider: CoroutinesDispatcherProvider,

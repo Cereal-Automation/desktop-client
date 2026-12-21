@@ -21,6 +21,7 @@ import com.cereal.client.domain.repository.ScriptPreferenceRepository
 import com.cereal.client.domain.repository.ScriptRepository
 import com.cereal.client.domain.repository.SessionRepository
 import com.cereal.client.domain.repository.TasksRepository
+import com.cereal.client.domain.repository.WindowPlacementRepository
 import com.cereal.client.infrastructure.bootstrap.BootstrapPreferences
 import com.cereal.client.infrastructure.data.datasource.auth.UserSession
 import com.cereal.client.infrastructure.data.datasource.filesystem.FileSystemArtifactDataSource
@@ -45,6 +46,7 @@ import com.cereal.client.infrastructure.data.repository.ScriptPreferenceReposito
 import com.cereal.client.infrastructure.data.repository.ScriptRepositoryImpl
 import com.cereal.client.infrastructure.data.repository.SessionRepositoryImpl
 import com.cereal.client.infrastructure.data.repository.TasksRepositoryImpl
+import com.cereal.client.infrastructure.data.repository.WindowPlacementRepositoryImpl
 import com.cereal.client.infrastructure.di.UserScopeProvider
 import com.cereal_automation.cereal_client.BuildConfig
 import kotlinx.coroutines.CoroutineScope
@@ -85,6 +87,7 @@ object RepositoryModule {
             single<ScriptPreferenceRepository> { ScriptPreferenceRepositoryImpl(get(), get()) }
             single<ScriptInstanceRepository> { ScriptInstanceRepositoryImpl(get(), get(), get(), get()) }
             single<ApplicationRepository> { ApplicationRepositoryImpl(get()) }
+            single<WindowPlacementRepository> { WindowPlacementRepositoryImpl(get()) }
             single<NotificationHistoryRepository> { NotificationHistoryRepositoryImpl(get(), get()) }
             single<CustomDatasetRepository> { CustomDatasetRepositoryImpl(get(), get(), get()) }
 

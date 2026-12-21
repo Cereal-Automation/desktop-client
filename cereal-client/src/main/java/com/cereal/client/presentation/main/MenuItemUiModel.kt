@@ -41,6 +41,7 @@ data class MenuItemUiModel(
     val selected: Boolean,
     /** The sidebar section the item is listed under; null for the user card at the bottom. */
     val section: MenuSection?,
+    /** Green "update available" dot (Settings); rendered with an "Update available" tooltip and description. */
     val hasNotificationDot: Boolean = false,
     val badge: Int? = null,
     /** Red badge when true (something needs the user); neutral otherwise. */

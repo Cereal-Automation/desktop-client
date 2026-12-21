@@ -34,13 +34,13 @@ import com.cereal.client.presentation.view.CerealButtonSize
 import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
+import com.cereal.client.presentation.view.text
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.email_address
 import com.cereal_automation.cereal_client.generated.resources.email_address_placeholder
 import com.cereal_automation.cereal_client.generated.resources.forgot_password_description
 import com.cereal_automation.cereal_client.generated.resources.forgot_password_submit
 import org.jetbrains.compose.resources.stringResource
-import com.cereal.client.presentation.view.text
 
 /** Test tags exposed for UI tests targeting the forgot-password form field and submit button. */
 object ForgotPasswordTestTags {

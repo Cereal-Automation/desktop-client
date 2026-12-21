@@ -11,16 +11,26 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.WindowState
 import com.cereal.client.application.ApplicationConfig
 import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.Interactor
 import com.cereal.client.application.app.UpdateCheckResult
 import com.cereal.client.application.interactor.app.CheckForUpdatesInteractor
+import com.cereal.client.application.interactor.app.GetMainWindowPlacementInteractor
 import com.cereal.client.application.interactor.app.ObserveSidebarCollapsedInteractor
+import com.cereal.client.application.interactor.app.SetMainWindowPlacementInteractor
 import com.cereal.client.application.interactor.app.SetSidebarCollapsedInteractor
 import com.cereal.client.application.interactor.auth.GetAuthenticatedUserInteractor
 import com.cereal.client.application.interactor.notification.ObserveUnseenNotificationCountInteractor
+import com.cereal.client.application.interactor.settings.OpenFileInteractor
+import com.cereal.client.application.interactor.settings.OpenUrlInteractor
 import com.cereal.client.application.interactor.task.ObserveTasksInteractor
+import com.cereal.client.domain.model.app.ScreenArea
 import com.cereal.client.domain.model.task.TaskStatus
 import com.cereal.client.domain.model.task.needsAttention
 import com.cereal.client.presentation.navigation.MenuReselectionCoordinator
@@ -42,6 +52,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -49,6 +62,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
+import java.awt.Rectangle
+import com.cereal.client.domain.model.app.WindowPlacement as SavedPlacement
 
 @Suppress("LongParameterList")
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -62,6 +77,10 @@ class MainViewModel(
     private val observeUnseenNotificationCountInteractor: ObserveUnseenNotificationCountInteractor,
     observeSidebarCollapsedInteractor: ObserveSidebarCollapsedInteractor,
     private val setSidebarCollapsedInteractor: SetSidebarCollapsedInteractor,
+    private val getMainWindowPlacementInteractor: GetMainWindowPlacementInteractor,
+    private val setMainWindowPlacementInteractor: SetMainWindowPlacementInteractor,
+    private val openUrlInteractor: OpenUrlInteractor,
+    private val openFileInteractor: OpenFileInteractor,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcherProvider.main)
 
@@ -80,6 +99,11 @@ class MainViewModel(
 
     val menuItems = mutableStateOf(buildMenuItems())
     val isSidebarCollapsed = mutableStateOf(false)
+
+    private val _navigationRequests = MutableSharedFlow<Root.Routing>(extraBufferCapacity = 1)
+
+    /** Routes picked from the menu bar or a shortcut; the router collects them while the app is shown. */
+    val navigationRequests: SharedFlow<Root.Routing> = _navigationRequests.asSharedFlow()
 
     /** Toggles waiting to be saved; conflated, so a burst of clicks only saves the latest choice. */
     private val sidebarWrites = Channel<Boolean>(Channel.CONFLATED)
@@ -187,6 +211,66 @@ class MainViewModel(
 
     fun onMenuItemReselected(route: Root.Routing) {
         menuReselectionCoordinator.notifyReselected(route)
+    }
+
+    /** Sidebar destinations in the order they are drawn, for the View menu and its Cmd/Ctrl+number shortcuts. */
+    fun sidebarDestinations(): List<MenuItemUiModel> =
+        menuItems.value
+            .filter { it.route != null }
+            .sortedBy { it.section?.ordinal ?: Int.MAX_VALUE }
+
+    fun requestNavigation(route: Root.Routing) {
+        _navigationRequests.tryEmit(route)
+    }
+
+    fun openUrl(url: String) {
+        scope.launch(dispatcherProvider.io) { openUrlInteractor(OpenUrlInteractor.Params(url)) }
+    }
+
+    fun openLogsFolder() {
+        scope.launch(dispatcherProvider.io) { openFileInteractor(OpenFileInteractor.Params(applicationConfig.logsDirectory)) }
+    }
+
+    /** The saved window state, or null on first launch or when it no longer fits the attached [screens]. */
+    suspend fun savedWindowState(screens: List<Rectangle>): WindowState? {
+        var restored: SavedPlacement? = null
+        val params = GetMainWindowPlacementInteractor.Params(screens.map { ScreenArea(it.x, it.y, it.width, it.height) })
+        withContext(dispatcherProvider.io) {
+            getMainWindowPlacementInteractor(params) { result ->
+                restored = ((result as? SuspendableResult.Success)?.value as? GetMainWindowPlacementInteractor.Result.Restore)?.placement
+            }
+        }
+        return restored?.let {
+            WindowState(
+                placement = if (it.maximized) WindowPlacement.Maximized else WindowPlacement.Floating,
+                position = WindowPosition(it.x.dp, it.y.dp),
+                size = DpSize(it.width.dp, it.height.dp),
+            )
+        }
+    }
+
+    fun saveWindowState(state: WindowState) {
+        // A minimized window reports off-screen coordinates on some platforms; keep the last real placement.
+        if (state.isMinimized || !state.position.isSpecified) return
+        val placement =
+            SavedPlacement(
+                x =
+                    state.position.x.value
+                        .toInt(),
+                y =
+                    state.position.y.value
+                        .toInt(),
+                width =
+                    state.size.width.value
+                        .toInt(),
+                height =
+                    state.size.height.value
+                        .toInt(),
+                maximized = state.placement != WindowPlacement.Floating,
+            )
+        scope.launch(dispatcherProvider.io) {
+            setMainWindowPlacementInteractor(SetMainWindowPlacementInteractor.Params(placement))
+        }
     }
 
     fun onToggleSidebar() {

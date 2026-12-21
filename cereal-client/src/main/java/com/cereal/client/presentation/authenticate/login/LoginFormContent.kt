@@ -55,6 +55,7 @@ import com.cereal.client.presentation.view.CerealButtonSize
 import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
+import com.cereal.client.presentation.view.text
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.email_address
 import com.cereal_automation.cereal_client.generated.resources.email_address_placeholder
@@ -81,7 +82,6 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import com.cereal.client.presentation.view.text
 
 /**
  * Reusable login form content that can be used in both the full LoginScreen

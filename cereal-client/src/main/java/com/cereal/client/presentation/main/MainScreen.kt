@@ -10,6 +10,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -115,6 +116,13 @@ fun MainScreen(
                     BrandEntitlementGate(brandPaywallViewModel) {
                         CompositionLocalProvider(LocalBackPressHandler provides backPressHandler) {
                             Root.content(viewModel.landingRoute, menuComposable = { backStack ->
+                                // Menu-bar and shortcut navigation goes through the same router as the sidebar.
+                                LaunchedEffect(backStack) {
+                                    viewModel.navigationRequests.collect { route ->
+                                        backStack.newRoot(route)
+                                        viewModel.onNavigatedTo(route)
+                                    }
+                                }
                                 MainMenu(
                                     menuItems = viewModel.menuItems.value,
                                     collapsed = viewModel.isSidebarCollapsed.value,

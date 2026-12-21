@@ -7,6 +7,7 @@ import com.cereal.client.application.interactor.auth.GetAuthenticatedUserInterac
 import com.cereal.client.application.interactor.auth.RegisterInteractor
 import com.cereal.client.domain.model.auth.PasswordStrength
 import com.cereal.client.domain.model.user.User
+import com.cereal.client.presentation.error.toUserMessage
 import com.cereal.client.presentation.model.AuthType
 import com.cereal.client.presentation.model.LoadState
 import com.github.kittinunf.result.coroutines.SuspendableResult
@@ -17,7 +18,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.cereal.client.presentation.error.toUserMessage
 
 class RegistrationViewModel(
     private val dispatcherProvider: CoroutinesDispatcherProvider,

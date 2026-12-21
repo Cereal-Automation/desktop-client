@@ -23,6 +23,7 @@ import com.cereal.client.domain.repository.ScriptPreferenceRepository
 import com.cereal.client.domain.repository.ScriptRepository
 import com.cereal.client.domain.repository.SessionRepository
 import com.cereal.client.domain.repository.TasksRepository
+import com.cereal.client.domain.repository.WindowPlacementRepository
 import com.cereal.client.infrastructure.data.datasource.auth.UserSession
 import com.cereal.client.infrastructure.data.datasource.filesystem.FileSystemProxyTemplateDataSource
 import com.cereal.client.infrastructure.data.repository.FeatureFlagRepositoryImpl
@@ -46,6 +47,7 @@ import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptP
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemorySessionRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryTasksRepository
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryWindowPlacementRepository
 import com.cereal.client.infrastructure.di.UserScopeProvider
 import com.cereal_automation.cereal_client.BuildConfig
 import kotlinx.coroutines.CoroutineScope
@@ -101,6 +103,7 @@ object InMemoryRepositoryModule {
             single<ScriptPreferenceRepository> { InMemoryScriptPreferenceRepository() }
             single<ScriptInstanceRepository> { InMemoryScriptInstanceRepository() }
             single<ApplicationRepository> { InMemoryApplicationRepository() }
+            single<WindowPlacementRepository> { InMemoryWindowPlacementRepository() }
             single<NotificationHistoryRepository> { InMemoryNotificationHistoryRepository() }
             single<CustomDatasetRepository> { InMemoryCustomDatasetRepository(initialGroups = SandboxSampleData.customDatasetGroups()) }
 

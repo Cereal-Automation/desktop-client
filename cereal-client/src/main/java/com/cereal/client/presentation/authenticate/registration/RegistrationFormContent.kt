@@ -40,6 +40,7 @@ import com.cereal.client.presentation.view.CerealButtonSize
 import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
+import com.cereal.client.presentation.view.text
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.email_address
 import com.cereal_automation.cereal_client.generated.resources.email_address_placeholder
@@ -49,7 +50,6 @@ import com.cereal_automation.cereal_client.generated.resources.password
 import com.cereal_automation.cereal_client.generated.resources.password_placeholder
 import com.cereal_automation.cereal_client.generated.resources.register
 import org.jetbrains.compose.resources.stringResource
-import com.cereal.client.presentation.view.text
 
 /** Test tags exposed for UI tests targeting the registration form fields and submit button. */
 object RegistrationTestTags {
