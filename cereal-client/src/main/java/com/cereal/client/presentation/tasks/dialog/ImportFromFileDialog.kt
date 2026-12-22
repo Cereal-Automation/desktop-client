@@ -93,7 +93,7 @@ fun ImportFromFileDialog(
         modifier =
             Modifier
                 .width(600.dp)
-                .heightIn(max = 300.dp)
+                .heightIn(max = 480.dp)
                 .padding(horizontal = 6.dp),
         onDismissRequest = {
             closeDialog()
