@@ -211,9 +211,13 @@ class TaskManager(
         }
 
     /**
-     * Cancels a running task. When the task isn't running this method won't do anything.
+     * Cancels a running task; [reason] becomes the status it stops with. When the task isn't running this method won't
+     * do anything.
      */
-    suspend fun stopTask(id: String) {
+    suspend fun stopTask(
+        id: String,
+        reason: String = STOPPED_BY_USER_MESSAGE,
+    ) {
         val task = tasksRepository.getTask(id) ?: return
         // Only proceed if the task is actually running
         if (!task.status.isRunning()) return
@@ -223,8 +227,7 @@ class TaskManager(
             cancelUserInteraction(id, userInteraction)
         }
 
-        val message = "Task stopped by user"
-        task.job?.cancel(CancellationException(message))
+        task.job?.cancel(CancellationException(reason))
     }
 
     private suspend fun cancelUserInteraction(
@@ -272,3 +275,5 @@ class TaskManager(
                 .firstOrNull { it.id == scriptInstance.id } ?: scriptInstance
         ).getNumberOfConcurrentTasks()
 }
+
+private const val STOPPED_BY_USER_MESSAGE = "Task stopped by user"

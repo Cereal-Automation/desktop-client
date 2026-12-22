@@ -7,16 +7,16 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+/** How many tasks run per script package; packages without a running task are left out. */
 @OptIn(FlowPreview::class)
-class GetPackagesWithRunningTasksInteractor(
+class GetRunningTaskCountsInteractor(
     private val tasksRepository: TasksRepository,
-) : FlowInteractor<Set<String>, Interactor.None>() {
-    override suspend fun run(params: Interactor.None): Flow<Set<String>> =
+) : FlowInteractor<Map<String, Int>, Interactor.None>() {
+    override suspend fun run(params: Interactor.None): Flow<Map<String, Int>> =
         tasksRepository.getAllTasks().map { tasks ->
             tasks
-                .asSequence()
                 .filter { it.status.isRunning() }
-                .map { it.scriptInstance.packageInstance.definition.manifest.packageName }
-                .toSet()
+                .groupingBy { it.scriptInstance.packageInstance.definition.manifest.packageName }
+                .eachCount()
         }
 }
