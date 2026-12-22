@@ -164,7 +164,10 @@
     <string name="information">Information</string>
     <string name="initialize_discord">Connecting to Discord</string>
     <string name="installed_scripts">Installed scripts</string>
-    <string name="installer_timer">Installing update in %1$d seconds…</string>
+    <plurals name="installer_timer">
+        <item quantity="one">Installing update in %1$d second…</item>
+        <item quantity="other">Installing update in %1$d seconds…</item>
+    </plurals>
     <string name="installer_manual_title">Your download is here</string>
     <string name="installer_manual_message">We could not start the installer automatically. We opened the folder that contains your download:\n\n%1$s\n\nOpen it from your file manager to finish installing.</string>
     <string name="introduction_slogan">A free AI browser agent that runs on your machine, with your model and your key.</string>
@@ -699,4 +702,22 @@
     <string name="stop">Stop</string>
     <string name="task_number">Task #%1$d</string>
     <string name="task_values">Task values</string>
+    <string name="paywall_error_title">Couldn't verify your subscription</string>
+    <string name="paywall_unavailable_title">Download incomplete</string>
+    <string name="home_load_failed">Couldn't load your agent</string>
+    <string name="notification_center_load_failed">Couldn't load your notifications.</string>
+    <string name="notification_center_retry">Try again</string>
+    <string name="datasets_load_error">Couldn't load your datasets. Please try again.</string>
+    <string name="datasets_records_load_error">Couldn't load the records in this dataset. Please try again.</string>
+    <string name="ai_model_no_match">No models found.</string>
+    <string name="ai_remove_confirmation_title">Remove AI connection?</string>
+    <string name="ai_remove_confirmation_message">This deletes the saved connection, including its API key. Scripts that use AI won't work until you set one up again.</string>
+    <string name="proxies_load_error">Couldn't load your proxies. Please try again.</string>
+    <string name="proxies_delete_failing_message_one">This will permanently remove 1 proxy that failed its last health check. This cannot be undone.</string>
+    <string name="script_config_fields_need_attention">Some settings need attention. Check the fields above.</string>
+    <string name="script_config_load_failed">Couldn't load this script's settings.</string>
+    <string name="script_config_required_hint">* indicates required field</string>
+    <string name="script_selection_load_failed">Couldn't load your installed scripts.</string>
+    <string name="tasks_no_filter_match">No tasks match this filter</string>
+    <string name="tasks_load_failed">Couldn't load your task setups. Check your connection and try again.</string>
 </resources>

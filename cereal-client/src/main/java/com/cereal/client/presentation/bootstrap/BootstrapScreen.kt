@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +56,7 @@ import com.cereal_automation.cereal_client.generated.resources.update_required_t
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.parameter.parametersOf
 import org.koin.java.KoinJavaComponent
@@ -156,7 +159,7 @@ fun BootstrapScreen(
                 modifier = Modifier.widthIn(min = 400.dp),
                 onDismissRequest = { /* Bootstrap cannot continue until the user picks Retry or Quit. */ },
                 title = { CerealText(stringResource(Res.string.bootstrap_failed_title)) },
-                text = { CerealText(message) },
+                text = { CerealText(message, modifier = Modifier.verticalScroll(rememberScrollState())) },
                 confirmButton = {
                     CerealTextButton(onClick = { bootstrapViewModel.onRetryAfterFatalError() }) {
                         CerealText(stringResource(Res.string.bootstrap_retry).uppercase())
@@ -230,7 +233,7 @@ fun BootstrapScreen(
             AlertDialog(
                 modifier = Modifier.widthIn(min = 400.dp),
                 onDismissRequest = { /* No-op */ },
-                title = { CerealText(stringResource(Res.string.installer_timer, timer)) },
+                title = { CerealText(pluralStringResource(Res.plurals.installer_timer, timer, timer)) },
                 confirmButton = {
                     CerealTextButton(onClick = {
                         bootstrapViewModel.installUpdate(it)
@@ -246,7 +249,13 @@ fun BootstrapScreen(
                 modifier = Modifier.widthIn(min = 400.dp),
                 onDismissRequest = { /* No-op */ },
                 title = { CerealText(stringResource(Res.string.installer_manual_title)) },
-                text = { CerealText(stringResource(Res.string.installer_manual_message, file.absolutePath)) },
+                text = {
+                    // The message and path can be taller than the small bootstrap window.
+                    CerealText(
+                        stringResource(Res.string.installer_manual_message, file.absolutePath),
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                    )
+                },
                 confirmButton = {
                     CerealTextButton(onClick = { exitProcess(0) }) {
                         CerealText(stringResource(Res.string.close).uppercase())

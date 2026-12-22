@@ -24,13 +24,19 @@ class ForgotPasswordViewModel(
     private val _successEvent = MutableSharedFlow<String>()
     val successEvent = _successEvent.asSharedFlow()
 
+    fun onEmailChanged(value: String) {
+        email.value = value
+        if (loadingState.value is LoadState.Error) loadingState.value = LoadState.NotLoading()
+    }
+
     fun submit() {
         if (email.value.isBlank() || loadingState.value is LoadState.Loading) return
 
+        val submittedEmail = email.value.trim()
         loadingState.value = LoadState.Loading(null)
 
         scope.launch(dispatcherProvider.io) {
-            forgotPasswordInteractor(ForgotPasswordInteractor.Params(email.value)) { result ->
+            forgotPasswordInteractor(ForgotPasswordInteractor.Params(submittedEmail)) { result ->
                 withContext(dispatcherProvider.main) {
                     when (result) {
                         is SuspendableResult.Failure -> {
@@ -40,7 +46,7 @@ class ForgotPasswordViewModel(
 
                         is SuspendableResult.Success -> {
                             loadingState.value = LoadState.NotLoading()
-                            _successEvent.emit(email.value)
+                            _successEvent.emit(submittedEmail)
                         }
                     }
                 }

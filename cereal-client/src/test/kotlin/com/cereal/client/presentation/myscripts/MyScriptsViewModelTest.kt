@@ -25,6 +25,7 @@ import com.cereal.client.infrastructure.di.modules.InMemoryRepositoryModule
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryMarketplaceProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryScriptInstallProvider
 import com.cereal.client.presentation.error.ErrorAction
+import com.cereal.client.presentation.model.LoadState
 import com.cereal.client.presentation.myscripts.MyScriptsViewModel.InstalledScriptStatus
 import com.cereal.client.presentation.tasks.script.overview.ScriptRequest
 import fixtures.aScriptPackage
@@ -34,6 +35,7 @@ import fixtures.anAgentPackage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -141,6 +143,22 @@ class MyScriptsViewModelTest {
             assertFalse(row.isClickable)
             assertFalse(row.isListingLoading)
             assertEquals(ErrorAction.None, vm.errorAction.value)
+        }
+
+    @Test
+    fun `a failed script load is shown as an error and can be retried`() =
+        runTest(dispatcher) {
+            val vm = createViewModel(installed = listOf(installed("com.a", "Alpha")), failFirstLoad = true)
+
+            assertTrue(vm.loadState.value is LoadState.Error)
+            assertEquals(ErrorAction.None, vm.errorAction.value)
+
+            vm.onRetry()
+            assertTrue(vm.loadState.value is LoadState.Loading)
+            advanceUntilIdle()
+
+            assertEquals(LoadState.NotLoading(success = true), vm.loadState.value)
+            assertEquals(listOf("Alpha"), vm.rows.value.map { it.scriptPackage.manifest.name })
         }
 
     @Test
@@ -305,7 +323,10 @@ class MyScriptsViewModelTest {
         marketplace: MarketplaceProvider = InMemoryMarketplaceProvider(),
         runningPackages: List<String> = emptyList(),
         installProvider: ScriptInstallProvider = InMemoryScriptInstallProvider(),
+        failFirstLoad: Boolean = false,
     ): MyScriptsViewModel {
+        val installedScripts = InMemoryScriptRepository().apply { seed(installed) }
+        val scriptRepository = if (failFirstLoad) FailingOnceScriptRepository(installedScripts) else installedScripts
         stopKoin()
         startKoin {
             modules(
@@ -314,10 +335,10 @@ class MyScriptsViewModelTest {
                         factory { CoroutinesDispatcherProvider(dispatcher, dispatcher, dispatcher) }
                         single<MarketplaceProvider> { marketplace }
                         single<ScriptInstallProvider> { installProvider }
+                        single<ScriptRepository> { scriptRepository }
                     },
             )
         }
-        (KoinJavaComponent.get<ScriptRepository>(ScriptRepository::class.java) as InMemoryScriptRepository).seed(installed)
         val tasksRepository = KoinJavaComponent.get<TasksRepository>(TasksRepository::class.java)
         val runningTasks = runningPackages.map { aTask("task-$it", it, running = true) }
         runningTasks.forEach { tasksRepository.addTask(it) }
@@ -368,6 +389,20 @@ class MyScriptsViewModelTest {
             packageName: String,
             release: Release,
         ): ScriptPackage = throw ClientUpdateRequiredException("9.0.0")
+    }
+
+    private class FailingOnceScriptRepository(
+        private val delegate: ScriptRepository,
+    ) : ScriptRepository by delegate {
+        private var failed = false
+
+        override suspend fun getInstalledScripts(): Flow<List<ScriptPackage>> {
+            if (!failed) {
+                failed = true
+                throw java.io.IOException("Subscriptions unreachable")
+            }
+            return delegate.getInstalledScripts()
+        }
     }
 
     private object FailingMarketplaceProvider : MarketplaceProvider {

@@ -513,6 +513,22 @@ class FileSystemScriptsDataSourceTest {
         }
 
     @Test
+    fun `an older jar left behind by an update is not listed next to the new version`() =
+        runTest {
+            fun manifest(version: Int) = """{ "package_name": "com.example.agent", "name": "Agent", "version_code": $version, "script": "fixtures.scripts.DefaultEntryScript" }"""
+            writeJar(manifest(1))
+            val dataSource = realBuilderDataSource()
+            dataSource.getScriptDefinitions(testUser).first()
+
+            dataSource.storeScript("com.example.agent", Release("2.0.0", 2, null), jarBytes(manifest(2)).inputStream(), testUser, SemVer(2, 0, 0))
+
+            // Both jars are on disk: neither this session nor the next start may list the package twice.
+            for (source in listOf(dataSource, realBuilderDataSource())) {
+                assertEquals(listOf(2L), source.getScriptDefinitions(testUser).first().map { it.manifest.versionCode })
+            }
+        }
+
+    @Test
     fun `storeScript should reject packageName that escapes the user directory`() =
         runTest {
             // Given - a packageName containing path separators that would escape the user script dir

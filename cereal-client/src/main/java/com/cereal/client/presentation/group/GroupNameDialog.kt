@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonType
@@ -37,7 +38,7 @@ import org.jetbrains.compose.resources.stringResource
  * - **Edit** ([onDeleteClicked] != null): titled "Editing group", the name field wrapped in a
  *   [CerealCard], a surface-styled "Delete" button on the left and an "Edit" confirm button.
  *
- * @param onConfirmClicked invoked with the entered name when the confirm button is clicked.
+ * @param onConfirmClicked invoked with the entered name, trimmed and never blank, on the confirm button or Enter.
  * @param initialValue pre-filled name, used in edit mode.
  * @param onDeleteClicked when provided, switches the dialog to edit mode and renders a delete button.
  */
@@ -51,6 +52,10 @@ fun GroupNameDialog(
 ) {
     val isEditMode = onDeleteClicked != null
     val textFieldState = remember { StringTextFieldState(initialValue = initialValue) }
+    val confirm = {
+        val name = textFieldState.text.trim()
+        if (name.isNotEmpty()) onConfirmClicked(name)
+    }
     Dialog(
         title = stringResource(if (isEditMode) Res.string.editing_group else Res.string.creating_group),
         modifier =
@@ -68,6 +73,8 @@ fun GroupNameDialog(
                     modifier = Modifier.padding(8.dp),
                     title = stringResource(Res.string.name),
                     state = textFieldState,
+                    imeAction = ImeAction.Done,
+                    onImeAction = confirm,
                 )
             }
 
@@ -98,9 +105,8 @@ fun GroupNameDialog(
                     content = {
                         CerealText(stringResource(if (isEditMode) Res.string.edit else Res.string.create))
                     },
-                    onClick = {
-                        onConfirmClicked(textFieldState.text)
-                    },
+                    enabled = textFieldState.text.isNotBlank(),
+                    onClick = confirm,
                 )
             }
         }

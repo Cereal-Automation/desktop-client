@@ -1,6 +1,7 @@
 package com.cereal.client.infrastructure.provider
 
 import com.cereal.client.application.ApplicationConfig
+import com.cereal.client.application.exception.CerealException
 import com.cereal.client.domain.model.OpenFileResult
 import com.cereal.client.domain.model.OperatingSystemType
 import com.cereal.client.domain.model.app.UpdateInstallResult
@@ -67,6 +68,8 @@ class SystemProviderImpl(
             logger.debug("Opened url through Desktop#browse to $safeUrl")
             return
         }
+
+        throw CerealException("Your browser couldn't be opened.")
     }
 
     override suspend fun open(directory: File): OpenFileResult {

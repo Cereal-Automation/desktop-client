@@ -37,6 +37,10 @@ class HomeActivityViewModel(
     private val _recentRuns = mutableStateOf<List<RecentRunUiModel>>(emptyList())
     val recentRuns: State<List<RecentRunUiModel>> = _recentRuns
 
+    /** False until the runs are read, so Home doesn't claim there are none. */
+    private val _isLoaded = mutableStateOf(false)
+    val isLoaded: State<Boolean> = _isLoaded
+
     init {
         scope.launch(dispatcherProvider.io) {
             observeTasksInteractor(Interactor.None()).collectLatest { result ->
@@ -46,7 +50,10 @@ class HomeActivityViewModel(
                             .sortedByDescending { it.createdAt }
                             .take(RECENT_RUNS)
                             .map { it.toRecentRun() }
-                    withContext(dispatcherProvider.main) { _recentRuns.value = runs }
+                    withContext(dispatcherProvider.main) {
+                        _recentRuns.value = runs
+                        _isLoaded.value = true
+                    }
                 }
             }
         }

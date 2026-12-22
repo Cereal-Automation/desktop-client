@@ -8,6 +8,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.cereal.client.domain.repository.SessionRepository
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemorySessionRepository
+import kotlinx.coroutines.runBlocking
+import org.koin.java.KoinJavaComponent
 import testutil.runScreenTest
 import testutil.setScreenContent
 import kotlin.test.Test
@@ -46,6 +51,30 @@ class MainScreenTest {
             onNodeWithText("Proxies").assertIsDisplayed()
             onNodeWithText("Datasets").assertIsDisplayed()
             onNodeWithText("Settings").assertIsDisplayed()
+        }
+
+    @Test
+    fun loggingOutAfterRegisteringShowsLogin() =
+        runScreenTest {
+            val sessionRepository = KoinJavaComponent.get<SessionRepository>(SessionRepository::class.java)
+            runBlocking { sessionRepository.setSessionUser(null) }
+            setScreenContent { MainScreen() }
+
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodesWithText("Sign in to Cereal").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Create account").performScrollTo().performClick()
+            onNodeWithText("Already have an account?", substring = true).assertExists()
+
+            runBlocking { sessionRepository.setSessionUser(InMemorySessionRepository.DEFAULT_USER) }
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodesWithText("Settings").fetchSemanticsNodes().isNotEmpty()
+            }
+            runBlocking { sessionRepository.setSessionUser(null) }
+
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodesWithText("Sign in to Cereal").fetchSemanticsNodes().isNotEmpty()
+            }
         }
 
     @Test

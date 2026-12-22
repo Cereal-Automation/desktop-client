@@ -70,6 +70,7 @@ private fun MarketplaceContent(viewModel: MarketplaceViewModel) {
     val communityFilter = viewModel.communityFilter.value
     val selectedScript = viewModel.selectedScript.value
     val isLoadingMore = viewModel.isLoadingMore.value
+    val loadMoreError = viewModel.loadMoreError.value
 
     errorView(viewModel.errorAction)
 
@@ -135,12 +136,14 @@ private fun MarketplaceContent(viewModel: MarketplaceViewModel) {
                 } else {
                     val gridState = rememberLazyGridState()
 
-                    LaunchedEffect(gridState) {
+                    // Restarts per page: when a page doesn't fill the window the end stays in view, and nothing
+                    // else would ask for the next one. Compares against the scripts rather than the grid's item
+                    // count, as the footer coming and going would otherwise retry a failed page in a loop.
+                    LaunchedEffect(gridState, scripts.size) {
                         snapshotFlow {
-                            val layoutInfo = gridState.layoutInfo
-                            val totalItems = layoutInfo.totalItemsCount
-                            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                            totalItems > 0 && lastVisible >= totalItems - 4
+                            val visibleItems = gridState.layoutInfo.visibleItemsInfo
+                            val lastVisible = visibleItems.lastOrNull()?.index ?: 0
+                            scripts.isNotEmpty() && lastVisible >= scripts.size - 4
                         }.distinctUntilChanged()
                             .filter { it }
                             .collect { viewModel.loadNextPage() }
@@ -174,6 +177,29 @@ private fun MarketplaceContent(viewModel: MarketplaceViewModel) {
                                         modifier = Modifier.size(32.dp),
                                         color = MaterialTheme.colorScheme.primary,
                                         strokeWidth = 2.dp,
+                                    )
+                                }
+                            }
+                        }
+
+                        if (loadMoreError != null) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Column(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = CerealTheme.spacing.xl),
+                                    verticalArrangement = Arrangement.spacedBy(CerealTheme.spacing.sm),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    CerealText(
+                                        text = loadMoreError,
+                                        textAlign = TextAlign.Center,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    CerealButton(
+                                        onClick = viewModel::loadNextPage,
+                                        text = stringResource(Res.string.marketplace_retry),
                                     )
                                 }
                             }

@@ -26,6 +26,7 @@ data class SyncTargetGroupUiModel(
 /** Outcome shown on the Done step. */
 data class SyncDoneUiModel(
     val syncedCount: Int,
+    val groupId: String,
     val groupName: String,
     val newGroup: Boolean,
     // True once a background health check has been kicked off for the synced group. The Done step
@@ -52,6 +53,7 @@ sealed interface SyncWizardState {
      * @param existingGroups The existing proxy groups the user can sync into.
      * @param zeroTraffic Whether the connected account reports 0 GB of available traffic.
      * @param failed Whether the last sync attempt failed (shows an inline retry message).
+     * @param failureMessage Why the last attempt failed, shown under the inline retry message.
      * @param done Set once a sync completes; drives the Done step summary.
      */
     data class Open(
@@ -68,6 +70,7 @@ sealed interface SyncWizardState {
         val zeroTraffic: Boolean,
         val failed: Boolean,
         val done: SyncDoneUiModel?,
+        val failureMessage: String? = null,
     ) : SyncWizardState {
         /** Whether the Configure form is currently submittable. */
         val canSync: Boolean

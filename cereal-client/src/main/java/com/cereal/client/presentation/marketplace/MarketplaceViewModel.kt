@@ -36,6 +36,9 @@ class MarketplaceViewModel(
 
     // Infinite scroll state
     val isLoadingMore = mutableStateOf(false)
+
+    /** Set when fetching a further page failed; the pages already loaded stay on screen. */
+    val loadMoreError = mutableStateOf<String?>(null)
     private var currentPage = 1
     private var lastPage = 1
     private var isLoading = false
@@ -121,17 +124,16 @@ class MarketplaceViewModel(
     ) {
         if (isLoading) return
         isLoading = true
+        loadMoreError.value = null
+        // Set before launching, so the emptied list never shows as "no scripts found".
+        if (append) {
+            isLoadingMore.value = true
+        } else {
+            loadState.value = LoadState.Loading()
+        }
 
         loadJob =
             scope.launch(dispatcherProvider.io) {
-                withContext(dispatcherProvider.main) {
-                    if (append) {
-                        isLoadingMore.value = true
-                    } else {
-                        loadState.value = LoadState.Loading()
-                    }
-                }
-
                 val isFreeParam =
                     when (priceFilter.value) {
                         PriceFilter.ALL -> null
@@ -147,7 +149,7 @@ class MarketplaceViewModel(
 
                 val params =
                     GetMarketplaceScriptsInteractor.Params(
-                        search = searchQuery.value.ifBlank { null },
+                        search = searchQuery.value.trim().ifEmpty { null },
                         sort = MarketplaceSort.RATING,
                         direction = MarketplaceDirection.DESC,
                         isFree = isFreeParam,
@@ -165,19 +167,19 @@ class MarketplaceViewModel(
                                 val message =
                                     result.error.localizedMessage
                                         ?: "An unexpected error occurred."
-                                loadState.value = LoadState.Error(message)
+                                if (append) {
+                                    loadMoreError.value = message
+                                } else {
+                                    loadState.value = LoadState.Error(message)
+                                }
                             }
 
                             is SuspendableResult.Success -> {
                                 val paginated = result.value
                                 currentPage = paginated.currentPage
                                 lastPage = paginated.lastPage
-                                scripts.value =
-                                    if (append) {
-                                        (scripts.value + paginated.items).distinctBy { it.id }
-                                    } else {
-                                        paginated.items
-                                    }
+                                // The ids key the grid, where a duplicate would crash.
+                                scripts.value = (if (append) scripts.value + paginated.items else paginated.items).distinctBy { it.id }
                                 loadState.value = LoadState.NotLoading(success = true)
                             }
                         }

@@ -54,6 +54,7 @@ class AgentInstallViewModel(
 
     /** Runs the normal marketplace install. */
     fun onInstall() {
+        if (_installState.value == AgentInstallState.Installing) return
         _installState.value = AgentInstallState.Installing
         scope.launch(dispatcherProvider.io) {
             installAiBrowserAgentInteractor(Interactor.None()) { result ->

@@ -1,10 +1,9 @@
 package com.cereal.client.presentation.settings.state
 
-import com.cereal.client.presentation.view.fields.state.StringTextFieldState
 import com.cereal.client.presentation.view.fields.validator.RequiredStringFieldValidator
 import com.cereal.client.presentation.view.fields.validator.StringFieldValidator
 
-class TelegramChatIdState : StringTextFieldState(validators = listOf(RequiredStringFieldValidator(), TelegramChatIdValidator()))
+class TelegramChatIdState : TrimmedTextFieldState(validators = listOf(RequiredStringFieldValidator(), TelegramChatIdValidator()))
 
 class TelegramChatIdValidator : StringFieldValidator {
     override fun validate(value: String?): String? =

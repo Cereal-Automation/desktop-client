@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
@@ -244,19 +245,27 @@ fun PaneDetailsHeader(
             contentDescription = backContentDescription,
             onClick = onBack,
         )
-        CerealText(
-            text = title,
-            style = CerealTypography.paneTitle,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        if (crumb != null) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             CerealText(
-                text = crumb,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = CerealTheme.colorScheme.contentTertiary,
+                modifier = Modifier.weight(1f, fill = false),
+                text = title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = CerealTypography.paneTitle,
+                color = MaterialTheme.colorScheme.onBackground,
             )
+            if (crumb != null) {
+                CerealText(
+                    text = crumb,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = CerealTheme.colorScheme.contentTertiary,
+                )
+            }
         }
-        Spacer(modifier = Modifier.weight(1f))
         actions()
     }
 }

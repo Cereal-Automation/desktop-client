@@ -33,8 +33,10 @@ import com.cereal.client.presentation.view.fields.state.DropDownFieldState
 import com.cereal.client.presentation.view.fields.state.FormFieldState
 import com.cereal.client.presentation.view.fields.state.ListFieldState
 import com.cereal.sdk.statemodifier.Visibility
+import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 // Constructor parameters are injected dependencies and screen arguments.
@@ -58,7 +60,14 @@ class ScriptConfigurationViewModel(
     modelList: ModelListLoader,
 ) {
     val scriptConfigurationForm: MutableState<ConfigurationItemsForm?> = mutableStateOf(null)
-    val notificationOverridesForm = NotificationOverridesForm()
+    val notificationOverridesForm =
+        NotificationOverridesForm().apply {
+            // Saving replaces the setup's overrides, so an edit or duplicate must start from the existing ones.
+            initialScriptPackageInstance?.notificationOverrides?.let { applyOverrides(it) }
+        }
+
+    /** The form couldn't be built; [load] tries again. */
+    val formLoadFailed = mutableStateOf(false)
     val showIndicatesRequiredFieldsHint = mutableStateOf(true)
     val errorAction = errorResolver.errorAction
     val fileImportConfig = mutableStateOf<FileImportConfig?>(null)
@@ -104,30 +113,39 @@ class ScriptConfigurationViewModel(
         scriptConfigurationForm.value?.applyConfigurationFromInstance(scriptPackageInstance)
     }
 
-    private fun load() {
-        interactorRunner.launch(
-            getScriptConfigDefinitionInteractor,
+    fun load() {
+        formLoadFailed.value = false
+        val params =
             GetScriptConfigDefinitionInteractor.Params(
                 scriptPackage = scriptPackage,
                 scriptPackageInstance = null,
                 variantId = variantId,
-            ),
-        ) { result ->
-            scriptConfigurationForm.value =
-                ConfigurationItemsForm(
-                    mainConfiguration = result.mainConfiguration,
-                    childConfigurations = result.childConfigurations,
-                ) { item, state, formSection ->
-                    onImportClicked(item, state, formSection)
+            )
+        scope.launch(dispatcherProvider.io) {
+            getScriptConfigDefinitionInteractor(params) { result ->
+                withContext(dispatcherProvider.main) {
+                    formLoadFailed.value = result is SuspendableResult.Failure
+                    result.handleFailureOrElse(errorResolver) { showForm(it) }
                 }
-
-            // Set initial state of fields.
-            scriptConfigurationForm.value?.applyStateModifiers()
-
-            // Apply values from initial instance if provided (for duplication).
-            initialScriptPackageInstance?.let { instance ->
-                scriptConfigurationForm.value?.applyConfigurationFromInstance(instance)
             }
+        }
+    }
+
+    private fun showForm(definition: GetScriptConfigDefinitionInteractor.Result) {
+        scriptConfigurationForm.value =
+            ConfigurationItemsForm(
+                mainConfiguration = definition.mainConfiguration,
+                childConfigurations = definition.childConfigurations,
+            ) { item, state, formSection ->
+                onImportClicked(item, state, formSection)
+            }
+
+        // Set initial state of fields.
+        scriptConfigurationForm.value?.applyStateModifiers()
+
+        // Apply values from initial instance if provided (for duplication).
+        initialScriptPackageInstance?.let { instance ->
+            scriptConfigurationForm.value?.applyConfigurationFromInstance(instance)
         }
     }
 
@@ -259,19 +277,10 @@ class ScriptConfigurationViewModel(
         state: DropDownFieldState<ProxyGroup>,
         file: File,
     ) {
-        scope.launch(dispatcherProvider.io) {
-            val params =
-                ReadProxyFileInteractor.Params(
-                    file,
-                    scriptPackage.manifest,
-                )
-            readProxyFileInteractor(params) { result ->
-                result.handleFailureOrElse(errorResolver) {
-                    // Append item to list of options and select it.
-                    state.values.value = listOf(it.group) + state.values.value
-                    state.onValueChange(it.group)
-                }
-            }
+        interactorRunner.launch(readProxyFileInteractor, ReadProxyFileInteractor.Params(file, scriptPackage.manifest)) {
+            // Append item to list of options and select it.
+            state.values.value = listOf(it.group) + state.values.value
+            state.onValueChange(it.group)
         }
     }
 
@@ -280,20 +289,13 @@ class ScriptConfigurationViewModel(
         state: DropDownFieldState<CustomDatasetGroup>,
         file: File,
     ) {
-        scope.launch(dispatcherProvider.io) {
-            val params =
-                ReadCustomDatasetFileInteractor.Params(
-                    file,
-                    scriptPackage.manifest,
-                    definitions,
-                )
-            readCustomDatasetFileInteractor(params) { result ->
-                result.handleFailureOrElse(errorResolver) {
-                    // Append item to list of options and select it.
-                    state.values.value = listOf(it.group) + state.values.value
-                    state.onValueChange(it.group)
-                }
-            }
+        interactorRunner.launch(
+            readCustomDatasetFileInteractor,
+            ReadCustomDatasetFileInteractor.Params(file, scriptPackage.manifest, definitions),
+        ) {
+            // Append item to list of options and select it.
+            state.values.value = listOf(it.group) + state.values.value
+            state.onValueChange(it.group)
         }
     }
 
@@ -307,28 +309,24 @@ class ScriptConfigurationViewModel(
         state: ListFieldState,
         file: File,
     ) {
-        scope.launch(dispatcherProvider.io) {
-            val params = ReadListFileInteractor.Params(file, definitions)
-            readListFileInteractor(params) { result ->
-                result.handleFailureOrElse(errorResolver) {
-                    val existingRowCount = state.enteredRowCount()
-                    if (existingRowCount > 0) {
-                        listReplaceConfirmation.value =
-                            ListReplaceConfirmation(
-                                fieldState = state,
-                                rows = it.rows,
-                                existingRowCount = existingRowCount,
-                            )
-                    } else {
-                        state.replaceRows(it.rows)
-                    }
-                }
+        interactorRunner.launch(readListFileInteractor, ReadListFileInteractor.Params(file, definitions)) {
+            val existingRowCount = state.enteredRowCount()
+            if (existingRowCount > 0) {
+                listReplaceConfirmation.value =
+                    ListReplaceConfirmation(
+                        fieldState = state,
+                        rows = it.rows,
+                        existingRowCount = existingRowCount,
+                    )
+            } else {
+                state.replaceRows(it.rows)
             }
         }
     }
 
     private fun validateConfigurationForm(): Boolean {
-        val form = scriptConfigurationForm.value ?: return true
+        // Nothing to save until the form has loaded.
+        val form = scriptConfigurationForm.value ?: return false
         val fields = form.getAllFormFieldStates()
         var isValid = true
 

@@ -27,6 +27,17 @@ class NotificationDeliveryPanelTest {
         }
 
     @Test
+    fun doesNotClaimNothingWasDeliveredWhileAttemptsAreLoading() =
+        runScreenTest {
+            setScreenContent {
+                NotificationDeliveryPanel(attempts = null, taskName = "Walmart PS5", onOpenTask = {})
+            }
+
+            onNodeWithText("Not delivered to any channel").assertDoesNotExist()
+            onNodeWithText("Recorded only").assertDoesNotExist()
+        }
+
+    @Test
     fun showsErrorMessageForAFailedChannel() =
         runScreenTest {
             setScreenContent {

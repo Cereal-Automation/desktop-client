@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -18,19 +21,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.rememberWindowState
 import com.cereal.client.application.exception.ChromeNotInstalledException
 import com.cereal.client.domain.model.task.UserInteraction
+import com.cereal.client.domain.model.url.isWebUrl
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonType
@@ -76,20 +86,24 @@ fun UserInteractionWindow(
     reviewRequests: Int = 0,
     closeWindow: () -> Unit,
 ) {
-    when (userInteraction) {
-        is UserInteraction.Confirmation -> {
-            ConfirmationWindow(userInteraction, taskNumber, reviewRequests, closeWindow)
-        }
+    // A script's next interaction can replace this one without a frame in between: it must start fresh, not inherit
+    // the typed text or an already finished browser session.
+    key(userInteraction) {
+        when (userInteraction) {
+            is UserInteraction.Confirmation -> {
+                ConfirmationWindow(userInteraction, taskNumber, reviewRequests)
+            }
 
-        is UserInteraction.Browser -> {
-            BrowserWindow(userInteraction, taskNumber, closeWindow)
-        }
+            is UserInteraction.Browser -> {
+                BrowserWindow(userInteraction, taskNumber, closeWindow)
+            }
 
-        is UserInteraction.TextInput -> {
-            TextInputWindow(userInteraction, taskNumber, closeWindow)
-        }
+            is UserInteraction.TextInput -> {
+                TextInputWindow(userInteraction, taskNumber, closeWindow)
+            }
 
-        else -> {}
+            else -> {}
+        }
     }
 }
 
@@ -128,6 +142,7 @@ private fun BrowserWindow(
 
 private const val MAX_BROWSER_GET_RETRIES = 20
 private const val BROWSER_GET_RETRY_DELAY_MS = 250L
+private const val BROWSER_CLOSED_POLL_MS = 500L
 
 // Single linear browser-setup flow; splitting it would obscure the sequence more than it helps.
 @Suppress("LongMethod", "CyclomaticComplexMethod")
@@ -138,6 +153,11 @@ private suspend fun launchBrowserInteraction(
     closeWindow: () -> Unit,
 ) {
     val continuation = userInteraction.continuation
+    // Already answered or canceled (e.g. by leaving the Tasks screen, which stops the browser): don't open it again.
+    if (continuation.isCompleted) {
+        closeWindow()
+        return
+    }
     var browser: Browser? = null
     try {
         browser = createBrowser(coroutineScope = scope, headless = false)
@@ -146,6 +166,7 @@ private suspend fun launchBrowserInteraction(
         userInteraction.onStatusUpdate("Waiting for browser interaction...")
 
         val url = if (userInteraction.url?.isNotEmpty() == true) userInteraction.url else "about:blank"
+        val hasHeaders = !userInteraction.headers.isNullOrEmpty()
 
         var tab: dev.kdriver.core.tab.Tab? = null
         var retries = 0
@@ -155,11 +176,23 @@ private suspend fun launchBrowserInteraction(
         // NoSuchElementException. We retry with a delay to allow the browser to initialize its targets.
         while (tab == null) {
             try {
-                tab = browser.get(url)
+                // Headers can only be set on an open tab, so with headers the page itself loads further down.
+                tab = browser.get(if (hasHeaders) "about:blank" else url)
             } catch (e: NoSuchElementException) {
                 if (retries >= MAX_BROWSER_GET_RETRIES) throw e
                 delay(BROWSER_GET_RETRY_DELAY_MS)
                 retries++
+            }
+        }
+
+        // The user closed the browser, or the script gave up waiting (a timeout): neither shows up as a network event.
+        scope.launch {
+            while (continuation.isActive && !browser.stopped && browser.tabs.isNotEmpty()) delay(BROWSER_CLOSED_POLL_MS)
+            if (continuation.isActive) {
+                continuation.resumeWithException(UserInteractionCanceledException())
+                closeWindow()
+            } else if (continuation.isCancelled) {
+                closeWindow()
             }
         }
 
@@ -176,12 +209,14 @@ private suspend fun launchBrowserInteraction(
             tab.network.setExtraHTTPHeaders(
                 userInteraction.headers.mapValues { (_, v) -> JsonPrimitive(v) },
             )
+            tab.page.navigate(url)
         }
 
-        // Monitor loading failures for DOCUMENT resources
+        // Monitor loading failures for DOCUMENT resources. A canceled load is no failure: the user followed another
+        // link before the page finished, or the page started a download.
         scope.launch {
             tab.network.loadingFailed.collect { event ->
-                if (event.type == Network.ResourceType.DOCUMENT && !continuation.isCompleted) {
+                if (event.type == Network.ResourceType.DOCUMENT && event.canceled != true && !continuation.isCompleted) {
                     continuation.resumeWithException(
                         WebResourceException(
                             failedUrl = "",
@@ -247,9 +282,9 @@ internal fun mapBrowserException(e: Exception): ChromeNotInstalledException? =
 
 /**
  * Parses URL-encoded form POST data into a key-value map.
- * Only parses if the content type is `application/x-www-form-urlencoded`.
+ * Only parses if the content type is `application/x-www-form-urlencoded`. A malformed escape stays as sent.
  */
-private fun parseFormPostData(
+internal fun parseFormPostData(
     rawPostData: String?,
     contentType: String?,
 ): Map<String, String>? {
@@ -260,13 +295,20 @@ private fun parseFormPostData(
     rawPostData.split("&").forEach { param ->
         val keyValue = param.split("=", limit = 2)
         if (keyValue.size == 2) {
-            val key = URLDecoder.decode(keyValue[0], "UTF-8")
-            val value = URLDecoder.decode(keyValue[1], "UTF-8")
+            val key = decodeFormValue(keyValue[0])
+            val value = decodeFormValue(keyValue[1])
             result[key] = value
         }
     }
     return result
 }
+
+private fun decodeFormValue(raw: String): String =
+    try {
+        URLDecoder.decode(raw, "UTF-8")
+    } catch (_: IllegalArgumentException) {
+        raw
+    }
 
 @Composable
 private fun TextInputWindow(
@@ -275,15 +317,19 @@ private fun TextInputWindow(
     closeWindow: () -> Unit,
 ) {
     val windowState = rememberWindowState(width = 400.dp, height = 250.dp)
-    var text by remember { mutableStateOf("") }
+    var finished by remember { mutableStateOf(false) }
+
+    // Closes even when the continuation is already completed: a script that stopped waiting (a timeout) leaves this
+    // window behind. Only once, so a double click can't dismiss the script's next interaction.
+    fun finish(answer: () -> Unit) {
+        if (finished) return
+        finished = true
+        if (!userInteraction.continuation.isCompleted) answer()
+        closeWindow()
+    }
 
     Window(
-        onCloseRequest = {
-            if (!userInteraction.continuation.isCompleted) {
-                userInteraction.continuation.resumeWithException(UserInteractionCanceledException())
-                closeWindow()
-            }
-        },
+        onCloseRequest = { finish { userInteraction.continuation.resumeWithException(UserInteractionCanceledException()) } },
         title =
             taskNumber?.let { stringResource(Res.string.task_title_with_number, it, userInteraction.title) }
                 ?: userInteraction.title,
@@ -295,36 +341,53 @@ private fun TextInputWindow(
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.background,
             ) {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    CerealText(text = userInteraction.description)
-                    CerealTextField(
-                        value = text,
-                        onValueChange = { text = it },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    CerealButton(
-                        onClick = {
-                            if (!userInteraction.continuation.isCompleted) {
-                                userInteraction.continuation.resume(text)
-                                closeWindow()
-                            }
-                        },
-                        modifier = Modifier.align(Alignment.End),
-                    ) {
-                        CerealText(stringResource(Res.string.submit))
-                    }
-                }
+                TextInputContent(
+                    description = userInteraction.description,
+                    onSubmit = { text -> finish { userInteraction.continuation.resume(text) } },
+                )
             }
         }
     }
 }
 
+/** The script's prompt, which scrolls when long so the field and button stay reachable, and the answer. Enter submits. */
+@Composable
+internal fun TextInputContent(
+    description: String,
+    onSubmit: (String) -> Unit,
+) {
+    var text by remember { mutableStateOf("") }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        CerealText(
+            text = description,
+            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+        )
+        CerealTextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onSubmit(text) }),
+        )
+        CerealButton(
+            onClick = { onSubmit(text) },
+            modifier = Modifier.align(Alignment.End),
+        ) {
+            CerealText(stringResource(Res.string.submit))
+        }
+    }
+}
+
 /**
- * A script's `requestConfirmation`, always on top. Closing it declines. Expiry and a stopped task need nothing
- * here: the component clears the interaction, which removes the window.
+ * A script's `requestConfirmation`, always on top. Closing it declines. Nothing here clears the interaction: the
+ * component does so on any answer, expiry or a stopped task, which removes the window. A second clear from here could
+ * land late and remove the script's next interaction.
  */
 @OptIn(ExperimentalTime::class)
 @Composable
@@ -332,7 +395,6 @@ private fun ConfirmationWindow(
     confirmation: UserInteraction.Confirmation,
     taskNumber: Int?,
     reviewRequests: Int,
-    closeWindow: () -> Unit,
 ) {
     var now by remember { mutableStateOf(Clock.System.now()) }
     LaunchedEffect(confirmation) {
@@ -342,10 +404,7 @@ private fun ConfirmationWindow(
         }
     }
     Window(
-        onCloseRequest = {
-            confirmation.answer.complete(ConfirmationResult.Declined)
-            closeWindow()
-        },
+        onCloseRequest = { confirmation.answer.complete(ConfirmationResult.Declined) },
         title =
             taskNumber?.let { stringResource(Res.string.task_title_with_number, it, confirmation.title) }
                 ?: confirmation.title,
@@ -367,6 +426,9 @@ private fun ConfirmationWindow(
         }
     }
 }
+
+/** Leaves room for both buttons and the countdown, however long the script's labels are. */
+private val MAX_ANSWER_BUTTON_WIDTH = 168.dp
 
 /** The confirmation's question, details, page link, countdown and buttons; every text is shown as plain text. */
 @OptIn(ExperimentalTime::class)
@@ -412,32 +474,38 @@ internal fun ConfirmationContent(
                             ),
                         color = CerealTheme.colorScheme.contentTertiary,
                         style = MaterialTheme.typography.labelMedium,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
             CerealOutlinedButton(
                 onClick = { confirmation.answer.complete(ConfirmationResult.Declined) },
+                modifier = Modifier.widthIn(max = MAX_ANSWER_BUTTON_WIDTH),
                 type = CerealButtonType.Neutral,
             ) {
-                CerealText(confirmation.declineLabel)
+                CerealText(confirmation.declineLabel, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            CerealButton(onClick = { confirmation.answer.complete(ConfirmationResult.Confirmed) }) {
-                CerealText(confirmation.confirmLabel)
+            CerealButton(
+                onClick = { confirmation.answer.complete(ConfirmationResult.Confirmed) },
+                modifier = Modifier.widthIn(max = MAX_ANSWER_BUTTON_WIDTH),
+            ) {
+                CerealText(confirmation.confirmLabel, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
-/** The step's page; only a web address opens, anything else stays plain text. */
+/** The step's page; only a valid web address opens, anything else stays plain text. */
 @Composable
 private fun PageLink(url: String) {
     val uriHandler = LocalUriHandler.current
-    val isWeb = url.startsWith("https://") || url.startsWith("http://")
+    val isWeb = isWebUrl(url)
     CerealText(
         text = url,
         color = if (isWeb) CerealTheme.colorScheme.link else CerealTheme.colorScheme.contentSecondary,
         style = MaterialTheme.typography.bodySmall,
-        modifier = if (isWeb) Modifier.clickable { uriHandler.openUri(url) } else Modifier,
+        modifier = if (isWeb) Modifier.clickable(role = Role.Button) { uriHandler.openUri(url) } else Modifier,
     )
 }
 

@@ -8,6 +8,8 @@ import com.cereal.client.application.interactor.script.GetScriptConfigDefinition
 import com.cereal.client.application.interactor.script.GetScriptPackageInstancesByPackageNameInteractor
 import com.cereal.client.domain.model.datasets.CustomDatasetGroup
 import com.cereal.client.domain.model.datasets.DatasetType
+import com.cereal.client.domain.model.notification.DiscordOverrides
+import com.cereal.client.domain.model.notification.ScriptNotificationOverrides
 import com.cereal.client.domain.model.proxy.ProxyGroup
 import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.ScriptPackageInstance
@@ -132,6 +134,45 @@ class ScriptConfigurationViewModelTest {
 
         assertNull(viewModel.scriptConfigurationForm.value)
         verify { errorResolver.setError(any<Exception>()) }
+    }
+
+    @Test
+    fun `loading again after a failure builds the form`() {
+        var fails = true
+        coEvery { getScriptConfigDefinitionInteractor(any(), any()) } coAnswers {
+            secondArg<suspend (SuspendableResult<GetScriptConfigDefinitionInteractor.Result, Exception>) -> Unit>()(
+                if (fails) {
+                    SuspendableResult.Failure(RuntimeException("boom"))
+                } else {
+                    SuspendableResult.Success(GetScriptConfigDefinitionInteractor.Result(emptyList(), emptyMap()))
+                },
+            )
+        }
+        val viewModel = createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.formLoadFailed.value)
+
+        fails = false
+        viewModel.load()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.formLoadFailed.value)
+        assertNotNull(viewModel.scriptConfigurationForm.value)
+    }
+
+    @Test
+    fun `validate fails while the form hasn't loaded`() {
+        assertFalse(createViewModel().validate())
+    }
+
+    @Test
+    fun `an edited setup keeps its notification overrides`() {
+        val overrides = ScriptNotificationOverrides(discordOverrides = DiscordOverrides("https://discord.com/api/webhooks/123/token"))
+        val setup = fixtures.aScriptPackageInstance(id = "1", packageName = "com.example").copy(notificationOverrides = overrides)
+
+        val viewModel = createViewModel(initialInstance = setup)
+
+        assertEquals(overrides, viewModel.notificationOverridesForm.toOverrides())
     }
 
     @Test

@@ -81,6 +81,8 @@ class TasksViewModel(
 
     // Every group's task setups in list order; null until they first load.
     private val groupedSetups = mutableStateOf<List<Pair<ScriptPackageGroup, List<ScriptPackageInstance>>>?>(null, referentialEqualityPolicy())
+    private val groupsLoadFailed = mutableStateOf(false)
+    private var observeGroupsJob: Job? = null
     private val allTasks = mutableStateOf<List<Task>>(emptyList())
     private val statusFilter = mutableStateOf(TaskFilter.ALL)
     private val groupFilter = mutableStateOf<String?>(null)
@@ -99,6 +101,7 @@ class TasksViewModel(
      */
     val listState: State<TaskViewState.ListState> =
         derivedStateOf {
+            if (groupsLoadFailed.value && groupedSetups.value == null) return@derivedStateOf TaskViewState.ListState.LoadFailed
             val sort = setupSort.value ?: return@derivedStateOf TaskViewState.ListState.Loading
             TasksViewStateBuilder.buildListState(
                 groupedSetups.value,
@@ -182,18 +185,26 @@ class TasksViewModel(
     private val tasks: List<Task> get() = allTasks.value
     private val tasksFlow = MutableStateFlow<List<Task>>(emptyList())
 
+    private val ensureDefaultGroupJob = ensureDefaultGroupExists()
+
     init {
-        ensureDefaultGroupExists()
         observeTaskGroups()
         observeTasks()
         loadSetupSort()
     }
 
-    private fun ensureDefaultGroupExists() {
+    private fun ensureDefaultGroupExists(): Job =
         // Guarantee the user always has at least one group to work with when they haven't created any.
         // This is a deliberate one-shot command on screen entry — NOT a side effect of observing
         // getTaskGroups() — so the observed group list stays a pure read with no feedback loop (#419).
-        interactorRunner.launch(getOrCreateDefaultTaskGroupInteractor, Interactor.None()) {}
+        interactorRunner.launch(getOrCreateDefaultTaskGroupInteractor, Interactor.None())
+
+    /** Waits for the group the screen creates on entry: two creations at once would leave two default groups. */
+    private fun withDefaultGroup(onGroup: (ScriptPackageGroup) -> Unit) {
+        scope.launch {
+            ensureDefaultGroupJob.join()
+            interactorRunner.launch(getOrCreateDefaultTaskGroupInteractor, Interactor.None(), onGroup)
+        }
     }
 
     private fun onTaskSelected(task: Task?) {
@@ -226,7 +237,7 @@ class TasksViewModel(
 
     /** "New task setup": opens script selection for the default group. */
     fun onAddScriptClicked() {
-        interactorRunner.launch(getOrCreateDefaultTaskGroupInteractor, Interactor.None()) { group ->
+        withDefaultGroup { group ->
             dialogManager.showSelectingScript(group)
         }
     }
@@ -294,7 +305,7 @@ class TasksViewModel(
     }
 
     fun openScriptSelection(request: ScriptRequest) {
-        interactorRunner.launch(getOrCreateDefaultTaskGroupInteractor, Interactor.None()) { group ->
+        withDefaultGroup { group ->
             dialogState.value =
                 TaskViewState.DialogState.SelectingScript(
                     scriptPackageGroup = group,
@@ -330,20 +341,28 @@ class TasksViewModel(
         }
     }
 
+    private var dialogActionJob: Job? = null
+
+    /** A dialog stays open until its action succeeds, so a second click on its button must not run the action again. */
+    private fun runDialogAction(action: () -> Job) {
+        if (dialogActionJob?.isActive == true) return
+        dialogActionJob = action()
+    }
+
     fun confirmGroupDeletion(group: ScriptPackageGroup) {
         // The list follows the change through its flows.
-        tasksActionHandler.deleteGroupInternal(scope, group) { closeDialog() }
+        runDialogAction { tasksActionHandler.deleteGroupInternal(scope, group) { closeDialog() } }
     }
 
     fun changeGroup(
         scriptPackageInstance: ScriptPackageInstance,
         newGroup: ScriptPackageGroup,
     ) {
-        tasksActionHandler.changeGroup(scope, scriptPackageInstance, newGroup) { closeDialog() }
+        runDialogAction { tasksActionHandler.changeGroup(scope, scriptPackageInstance, newGroup) { closeDialog() } }
     }
 
     fun confirmScriptInstanceDeletion(scriptPackageInstance: ScriptPackageInstance) {
-        tasksActionHandler.deleteScriptInstance(scope, scriptPackageInstance) { closeDialog() }
+        runDialogAction { tasksActionHandler.deleteScriptInstance(scope, scriptPackageInstance) { closeDialog() } }
     }
 
     /** A task setup row's "···" menu; acts on the setup as last observed, which carries its latest saved values. */
@@ -391,6 +410,8 @@ class TasksViewModel(
 
     fun decreaseConcurrentTasks(setupId: String) = changeConcurrentTaskCount(setupId, -1)
 
+    private var changeTaskCountJob: Job? = null
+
     private fun changeConcurrentTaskCount(
         setupId: String,
         step: Int,
@@ -398,11 +419,13 @@ class TasksViewModel(
         val (_, setup) = observedSetup(setupId) ?: return
         val stepper = TasksViewStateBuilder.stepperOf(setup, tasks) ?: return
         val allowed = if (step > 0) stepper.canIncrease else stepper.canDecrease
-        if (!allowed) return
-        interactorRunner.launch(
-            setConcurrentTaskCountInteractor,
-            SetConcurrentTaskCountInteractor.Params(setup, stepper.count + step),
-        )
+        // Two changes at once would each create the missing tasks, leaving more tasks than the count.
+        if (!allowed || changeTaskCountJob?.isActive == true) return
+        changeTaskCountJob =
+            interactorRunner.launch(
+                setConcurrentTaskCountInteractor,
+                SetConcurrentTaskCountInteractor.Params(setup, stepper.count + step),
+            )
     }
 
     /** The setup with [id] as last observed in the list, with the group that holds it. */
@@ -412,16 +435,14 @@ class TasksViewModel(
         }
 
     fun createGroup(groupName: String) {
-        tasksActionHandler.createGroup(scope, groupName) { closeDialog() }
+        runDialogAction { tasksActionHandler.createGroup(scope, groupName) { closeDialog() } }
     }
 
     fun editGroup(
         group: ScriptPackageGroup,
         groupName: String,
     ) {
-        tasksActionHandler.editGroup(scope, group.id, groupName) {
-            closeDialog()
-        }
+        runDialogAction { tasksActionHandler.editGroup(scope, group.id, groupName) { closeDialog() } }
     }
 
     fun startAllTasks(setupId: String) {
@@ -503,8 +524,14 @@ class TasksViewModel(
     }
 
     private fun observeTaskGroups() {
-        tasksListObserver.observeTaskGroups(scope) { groupedSetups.value = it }
+        observeGroupsJob?.cancel()
+        groupsLoadFailed.value = false
+        observeGroupsJob =
+            tasksListObserver.observeTaskGroups(scope, onLoadFailed = { groupsLoadFailed.value = true }) { groupedSetups.value = it }
     }
+
+    /** Try again after the task setups failed to load. */
+    fun retryLoad() = observeTaskGroups()
 
     /** Reads the saved sort once; only this screen changes it, and it already knows its own picks. */
     private fun loadSetupSort() {

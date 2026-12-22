@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ fun BrandEntitlementGate(
     content: @Composable () -> Unit,
 ) {
     LaunchedEffect(Unit) { viewModel.check() }
+    DisposableEffect(Unit) { onDispose { viewModel.reset() } }
 
     when (viewModel.state.value) {
         BrandEntitlementViewState.Entitled -> {
@@ -45,7 +47,8 @@ fun BrandEntitlementGate(
                 reason = BrandPaywallReason.NEEDS_SUBSCRIPTION,
                 hasPurchaseUrl = viewModel.hasPurchaseUrl,
                 onPurchase = viewModel::openPurchasePage,
-                onRetry = viewModel::check,
+                // A subscription bought since login has nothing installed yet, so download before re-checking.
+                onRetry = viewModel::retryDownload,
                 onLogout = viewModel::logout,
             )
         }

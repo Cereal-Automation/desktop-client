@@ -49,6 +49,9 @@ sealed interface HomeComposerSlot {
     /** The installed scripts or the AI provider aren't read yet: nothing shows, so no wrong card flashes. */
     data object Loading : HomeComposerSlot
 
+    /** The installed scripts couldn't be read, e.g. offline: a card with Try again. */
+    data object LoadFailed : HomeComposerSlot
+
     data object NotInstalled : HomeComposerSlot
 
     data object UpdateRequired : HomeComposerSlot
@@ -124,8 +127,8 @@ sealed interface HomeDialog {
 class HomeViewModel(
     private val scope: CoroutineScope,
     private val dispatcherProvider: CoroutinesDispatcherProvider,
-    getScriptsInteractor: GetScriptsInteractor,
-    getSdkVersionInteractor: GetSdkVersionInteractor,
+    private val getScriptsInteractor: GetScriptsInteractor,
+    private val getSdkVersionInteractor: GetSdkVersionInteractor,
     private val getScriptConfigDefinitionInteractor: GetScriptConfigDefinitionInteractor,
     private val prefillGoalRunFormInteractor: PrefillGoalRunFormInteractor,
     private val startGoalRunInteractor: StartGoalRunInteractor,
@@ -164,6 +167,7 @@ class HomeViewModel(
 
     val dialog = mutableStateOf<HomeDialog?>(null)
     val isStarting = mutableStateOf(false)
+    private var isOpeningMoreOptions = false
 
     /** The task a start just launched: the screen opens Tasks on it. */
     private val _startedTaskId = mutableStateOf<String?>(null)
@@ -179,19 +183,56 @@ class HomeViewModel(
     private var hasAiProvider: Boolean? = null
 
     init {
+        loadAgent()
+    }
+
+    /** Try again on the [HomeComposerSlot.LoadFailed] card. */
+    fun onRetryLoad() {
+        if (_slot.value != HomeComposerSlot.LoadFailed) return
+        _slot.value = HomeComposerSlot.Loading
+        loadAgent()
+    }
+
+    private fun loadAgent() {
         scope.launch(dispatcherProvider.io) {
             var sdkVersion: SemVer? = null
-            getSdkVersionInteractor(Interactor.None()) { result -> sdkVersion = (result as? SuspendableResult.Success)?.value }
+            getSdkVersionInteractor(Interactor.None()) { result ->
+                when (result) {
+                    is SuspendableResult.Success -> {
+                        sdkVersion = result.value
+                    }
+
+                    is SuspendableResult.Failure -> {
+                        onLoadFailed(result.error)
+                    }
+                }
+            }
             val clientSdk = sdkVersion ?: return@launch
             getScriptsInteractor(Interactor.None()).collectLatest { result ->
-                if (result !is SuspendableResult.Success) return@collectLatest
-                val installed = result.value.firstOrNull { it.isAiBrowserAgent }
-                val rebuild = withContext(dispatcherProvider.main) { onScriptsLoaded(installed, clientSdk) }
-                if (installed == null || !rebuild) return@collectLatest
-                // Read here, off the main thread: a newer emission cancels a read that's gone stale.
-                val previousModels = previousRunModels(installed)
-                withContext(dispatcherProvider.main) { onAgentUpdated(installed, previousModels) }
+                when (result) {
+                    is SuspendableResult.Success -> showAgent(result.value.firstOrNull { it.isAiBrowserAgent }, clientSdk)
+                    is SuspendableResult.Failure -> onLoadFailed(result.error)
+                }
             }
+        }
+    }
+
+    private suspend fun showAgent(
+        installed: ScriptPackage?,
+        clientSdk: SemVer,
+    ) {
+        val rebuild = withContext(dispatcherProvider.main) { onScriptsLoaded(installed, clientSdk) }
+        if (installed == null || !rebuild) return
+        // Read here, off the main thread: a newer emission cancels a read that's gone stale.
+        val previousModels = previousRunModels(installed)
+        withContext(dispatcherProvider.main) { onAgentUpdated(installed, previousModels) }
+    }
+
+    private suspend fun onLoadFailed(error: Exception) {
+        withContext(dispatcherProvider.main) {
+            errorResolver.setError(error)
+            // Once loaded, what's on screen still works.
+            if (clientSdk == null) _slot.value = HomeComposerSlot.LoadFailed
         }
     }
 
@@ -367,10 +408,14 @@ class HomeViewModel(
         agent: ScriptPackage,
         startOnCreate: Boolean,
     ) {
+        // A double click would open it twice, and could create the Default group twice.
+        if (isOpeningMoreOptions) return
         val configuration = configuration() ?: return
+        isOpeningMoreOptions = true
         scope.launch(dispatcherProvider.io) {
             prefillGoalRunFormInteractor(PrefillGoalRunFormInteractor.Params(agent, configuration, selectedEntry.value?.variantId, model())) { result ->
                 withContext(dispatcherProvider.main) {
+                    isOpeningMoreOptions = false
                     result.handleFailureOrElse(errorResolver) { prefill ->
                         dialog.value = HomeDialog.MoreOptions(prefill, startOnCreate)
                     }
@@ -383,6 +428,8 @@ class HomeViewModel(
         agent: ScriptPackage,
         ignoreMissingNotificationChannels: Boolean,
     ) {
+        // A second click can land before the disabled button renders.
+        if (isStarting.value) return
         val configuration = configuration() ?: return
         isStarting.value = true
         scope.launch(dispatcherProvider.io) {

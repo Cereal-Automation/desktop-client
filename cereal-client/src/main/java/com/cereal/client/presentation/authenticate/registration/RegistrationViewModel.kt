@@ -11,6 +11,7 @@ import com.cereal.client.presentation.model.AuthType
 import com.cereal.client.presentation.model.LoadState
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -38,7 +39,7 @@ class RegistrationViewModel(
     val user = mutableStateOf<User?>(null)
     private var authenticatedUser: User? = null
 
-    init {
+    private val userJob: Job =
         scope.launch(dispatcherProvider.io) {
             getAuthenticatedUserInteractor(Interactor.None()).collectLatest { result ->
                 withContext(dispatcherProvider.main) {
@@ -52,10 +53,14 @@ class RegistrationViewModel(
 
                     isAuthenticated.value =
                         authenticatedUser != null &&
-                        loadingState.value is LoadState.NotLoading
+                        loadingState.value !is LoadState.Loading
                 }
             }
         }
+
+    /** Stops following the signed-in user, which would otherwise outlive the dialog that created this view model. */
+    fun dispose() {
+        userJob.cancel()
     }
 
     fun register() {
@@ -72,7 +77,7 @@ class RegistrationViewModel(
         loadingState.value = LoadState.Loading(AuthType.REGULAR)
 
         scope.launch(dispatcherProvider.io) {
-            val params = RegisterInteractor.Params(name.value, username.value, password.value)
+            val params = RegisterInteractor.Params(name.value.trim(), username.value.trim(), password.value)
             registerInteractor(params) { result ->
                 withContext(dispatcherProvider.main) {
                     when (result) {
@@ -83,6 +88,8 @@ class RegistrationViewModel(
 
                         is SuspendableResult.Success -> {
                             loadingState.value = LoadState.NotLoading()
+                            // The main screen keeps this view model for the app's lifetime: don't offer the password after a sign-out.
+                            updatePassword("")
                             isAuthenticated.value = true
                             _registrationSuccess.emit(Unit)
                         }
@@ -92,8 +99,24 @@ class RegistrationViewModel(
         }
     }
 
+    fun onNameChanged(value: String) {
+        name.value = value
+        clearError()
+    }
+
+    fun onUsernameChanged(value: String) {
+        username.value = value
+        clearError()
+    }
+
     fun updatePassword(newPassword: String) {
         password.value = newPassword
         passwordStrength.value = PasswordStrength.evaluate(newPassword)
+        clearError()
+    }
+
+    /** Editing any field dismisses a failed registration's error. */
+    private fun clearError() {
+        if (loadingState.value is LoadState.Error) loadingState.value = LoadState.NotLoading()
     }
 }

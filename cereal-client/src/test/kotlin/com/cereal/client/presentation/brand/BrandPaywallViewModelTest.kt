@@ -134,4 +134,47 @@ class BrandPaywallViewModelTest {
         coVerify(exactly = 1) { syncBrandScriptsInteractor(any(), any()) }
         assertEquals(BrandEntitlementViewState.Entitled, viewModel.state.value)
     }
+
+    @Test
+    fun `a double retry downloads once`() {
+        every { applicationConfig.isBranded } returns true
+        stubStatus(BrandGateStatus.Ready)
+        val viewModel = createViewModel()
+
+        viewModel.retryDownload()
+        viewModel.retryDownload()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { syncBrandScriptsInteractor(any(), any()) }
+    }
+
+    @Test
+    fun `reset drops an entitled verdict so the next user is checked again`() {
+        every { applicationConfig.isBranded } returns true
+        stubStatus(BrandGateStatus.Ready)
+        val viewModel = createViewModel()
+        viewModel.check()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.reset()
+        assertEquals(BrandEntitlementViewState.Loading, viewModel.state.value)
+
+        stubStatus(BrandGateStatus.NeedsSubscription)
+        viewModel.check()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(BrandEntitlementViewState.Locked, viewModel.state.value)
+    }
+
+    @Test
+    fun `reset discards an evaluation still in flight`() {
+        every { applicationConfig.isBranded } returns true
+        stubStatus(BrandGateStatus.Ready)
+        val viewModel = createViewModel()
+
+        viewModel.check()
+        viewModel.reset()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(BrandEntitlementViewState.Loading, viewModel.state.value)
+    }
 }

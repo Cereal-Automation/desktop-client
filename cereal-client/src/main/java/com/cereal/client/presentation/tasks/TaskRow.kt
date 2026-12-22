@@ -73,6 +73,8 @@ internal fun TaskRow(
     onStopTask: () -> Unit,
     onRowClick: () -> Unit,
     onContinueClick: (() -> Unit)? = null,
+    // Leaves out the time, so the action button still fits a narrow list.
+    compact: Boolean = false,
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val interactionSource = remember { MutableInteractionSource() }
@@ -146,7 +148,7 @@ internal fun TaskRow(
                 }
             }
 
-            TimeSince(taskItem.statusSince)
+            if (!compact) TimeSince(taskItem.statusSince)
 
             if (taskItem.isRunning) {
                 ActivityIndicator(size = 18.dp)

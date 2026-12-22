@@ -58,7 +58,7 @@ class BootstrapViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() =
+    private fun createViewModel(dispatcherProvider: CoroutinesDispatcherProvider = this.dispatcherProvider) =
         BootstrapViewModel(
             scope = CoroutineScope(dispatcher),
             dispatcherProvider = dispatcherProvider,
@@ -139,6 +139,26 @@ class BootstrapViewModelTest {
         coVerify { bootstrapInteractor(BootstrapInteractor.Params(BootstrapInteractor.BootstrapSequenceIdentifier.CheckingAppFiles)) }
         assertEquals(null, viewModel.fatalError.value)
         assertTrue(viewModel.windowClosed.value)
+    }
+
+    @Test
+    fun `retry does not rerun startup when main was too busy to show the states before the failure`() {
+        coEvery { bootstrapInteractor(any()) } returns
+            flowOf(
+                SuspendableResult.Success(BootstrapProgress(BootstrapState.CheckingApplicationFiles, 0.1f)),
+                SuspendableResult.Failure(IllegalStateException("offline")),
+            )
+        // A separate main dispatcher, so the flow can emit again before main has handled a state.
+        val main = StandardTestDispatcher(dispatcher.scheduler)
+
+        val viewModel = createViewModel(CoroutinesDispatcherProvider(main, dispatcher, dispatcher))
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onRetryAfterFatalError()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            bootstrapInteractor(BootstrapInteractor.Params(BootstrapInteractor.BootstrapSequenceIdentifier.CheckingAppFiles))
+        }
     }
 
     @Test
@@ -269,6 +289,42 @@ class BootstrapViewModelTest {
         assertFalse(viewModel.shouldExitApp.value)
         assertEquals(file, viewModel.installerLocation.value)
         assertNull(viewModel.openInstaller.value)
+    }
+
+    @Test
+    fun `a failed install offers a new download instead of the same installer`() {
+        coEvery { downloadLatestAppVersionInteractor(any()) } returns
+            flowOf(SuspendableResult.Success(DownloadStatus.Finished(File("installer.dmg"))))
+        coEvery { installUpdateInteractor(any(), any()) } coAnswers {
+            val onResult = secondArg<suspend (SuspendableResult<UpdateInstallResult, Exception>) -> Unit>()
+            onResult(SuspendableResult.Failure(IllegalStateException("corrupt")))
+        }
+        val viewModel = createViewModel()
+        viewModel.onConfirmUserAction()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.installUpdate(File("installer.dmg"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(viewModel.openInstaller.value)
+        assertEquals("corrupt", viewModel.fatalError.value)
+
+        viewModel.onRetryAfterFatalError()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 2) { downloadLatestAppVersionInteractor(any()) }
+        assertNotNull(viewModel.openInstaller.value)
+    }
+
+    @Test
+    fun `confirming the update shows it is downloading before any progress arrives`() {
+        coEvery { downloadLatestAppVersionInteractor(any()) } returns flowOf()
+        val viewModel = createViewModel()
+
+        viewModel.onConfirmUserAction()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("Downloading update...", viewModel.progressStatus.value)
     }
 
     @Test

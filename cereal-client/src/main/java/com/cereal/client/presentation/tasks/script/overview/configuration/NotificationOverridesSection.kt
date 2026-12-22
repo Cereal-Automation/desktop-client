@@ -19,10 +19,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.settings.components.ConfigurationContainer
 import com.cereal.client.presentation.settings.components.DiscordWebhookUrlField
@@ -51,7 +52,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun NotificationOverridesSection(form: NotificationOverridesForm) {
-    val expanded = remember { mutableStateOf(false) }
+    val expanded = form.expanded
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -63,12 +64,12 @@ fun NotificationOverridesSection(form: NotificationOverridesForm) {
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .clickable { expanded.value = !expanded.value }
+                    .clickable(role = Role.Button) { expanded.value = !expanded.value }
                     .padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
+            Column(Modifier.weight(1f)) {
                 Body2Text(stringResource(Res.string.notification_overrides))
                 CaptionText(
                     text = stringResource(Res.string.notification_overrides_desc),
@@ -111,13 +112,15 @@ fun NotificationOverridesSection(form: NotificationOverridesForm) {
 @Composable
 private fun DiscordOverrideSection(form: NotificationOverridesForm) {
     Column(modifier = Modifier.fillMaxWidth()) {
+        val title = stringResource(Res.string.override_discord_settings)
         SettingsItem(
-            title = stringResource(Res.string.override_discord_settings),
+            title = title,
             description = stringResource(Res.string.override_discord_settings_desc),
         ) {
             Switch(
                 checked = form.discordOverrideEnabled.value,
                 onCheckedChange = { form.discordOverrideEnabled.value = it },
+                modifier = Modifier.semantics { contentDescription = title },
             )
         }
 
@@ -138,13 +141,15 @@ private fun DiscordOverrideSection(form: NotificationOverridesForm) {
 @Composable
 private fun TelegramOverrideSection(form: NotificationOverridesForm) {
     Column(modifier = Modifier.fillMaxWidth()) {
+        val title = stringResource(Res.string.override_telegram_settings)
         SettingsItem(
-            title = stringResource(Res.string.override_telegram_settings),
+            title = title,
             description = stringResource(Res.string.override_telegram_settings_desc),
         ) {
             Switch(
                 checked = form.telegramOverrideEnabled.value,
                 onCheckedChange = { form.telegramOverrideEnabled.value = it },
+                modifier = Modifier.semantics { contentDescription = title },
             )
         }
 
@@ -168,13 +173,15 @@ private fun TelegramOverrideSection(form: NotificationOverridesForm) {
 @Composable
 private fun EmailOverrideSection(form: NotificationOverridesForm) {
     Column(modifier = Modifier.fillMaxWidth()) {
+        val title = stringResource(Res.string.override_email_settings)
         SettingsItem(
-            title = stringResource(Res.string.override_email_settings),
+            title = title,
             description = stringResource(Res.string.override_email_settings_desc),
         ) {
             Switch(
                 checked = form.emailOverrideEnabled.value,
                 onCheckedChange = { form.emailOverrideEnabled.value = it },
+                modifier = Modifier.semantics { contentDescription = title },
             )
         }
 

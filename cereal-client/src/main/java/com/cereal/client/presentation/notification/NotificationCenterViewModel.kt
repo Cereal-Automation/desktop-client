@@ -47,6 +47,9 @@ class NotificationCenterViewModel(
     private val _isLoading = mutableStateOf(true)
     val isLoading: State<Boolean> = _isLoading
 
+    private val _loadFailed = mutableStateOf(false)
+    val loadFailed: State<Boolean> = _loadFailed
+
     private val _unseenCount = mutableStateOf(0)
     val unseenCount: State<Int> = _unseenCount
 
@@ -56,36 +59,77 @@ class NotificationCenterViewModel(
     private val _expandedAttempts = mutableStateOf<List<NotificationDeliveryUiModel>>(emptyList())
     val expandedAttempts: State<List<NotificationDeliveryUiModel>> = _expandedAttempts
 
+    /** False while the expanded row's attempts are still loading, so "none" is not confused with "not yet". */
+    private val _attemptsLoaded = mutableStateOf(false)
+    val attemptsLoaded: State<Boolean> = _attemptsLoaded
+
     val errorAction = errorResolver.errorAction
 
     private var attemptsJob: Job? = null
 
-    init {
-        scope.launch(dispatcherProvider.io) {
-            // Baseline for "unseen" row styling: what was unseen the last time the user looked.
-            // Captured once before we advance the watermark below.
-            val seenBaseline =
-                runCatching { getNotificationCenterLastSeenAtInteractor.run(Interactor.None()) }.getOrDefault(0L)
+    private var observeJob: Job? = null
 
-            combine(
-                observeNotificationCenterInteractor(Interactor.None()).map { it.valueOrEmpty() },
-                observeTasksInteractor(Interactor.None()).map { it.valueOrEmpty() },
-            ) { history, tasks ->
-                Snapshot(
-                    items = history.map { it.toUiModel(tasks, seenBaseline) },
-                    newestTimestamp = history.maxOfOrNull { it.timestamp },
-                )
-            }.collectLatest { snapshot ->
-                withContext(dispatcherProvider.main) {
-                    _notifications.value = snapshot.items
-                    _unseenCount.value = snapshot.items.count { it.unseen }
-                    _isLoading.value = false
+    // Baseline for "unseen" row styling: what was unseen the last time the user looked. Captured once,
+    // before the watermark is advanced, and kept across retries.
+    private var seenBaseline: Long? = null
+
+    private var lastMarkedSeen: Long? = null
+
+    init {
+        observeNotifications()
+    }
+
+    /** Restarts observing after a failed load; a failed flow has terminated and never recovers by itself. */
+    fun onRetry() {
+        _loadFailed.value = false
+        _isLoading.value = true
+        observeNotifications()
+    }
+
+    private fun observeNotifications() {
+        observeJob?.cancel()
+        observeJob =
+            scope.launch(dispatcherProvider.io) {
+                val baseline = seenBaseline ?: loadSeenBaseline().also { seenBaseline = it }
+
+                combine(
+                    observeNotificationCenterInteractor(Interactor.None()),
+                    observeTasksInteractor(Interactor.None()).map { it.valueOrEmpty() },
+                ) { history, tasks ->
+                    when (history) {
+                        is SuspendableResult.Success -> {
+                            Snapshot(
+                                items = history.value.map { it.toUiModel(tasks, baseline) },
+                                newestTimestamp = history.value.maxOfOrNull { it.timestamp },
+                            )
+                        }
+
+                        is SuspendableResult.Failure -> {
+                            null
+                        }
+                    }
+                }.collectLatest { snapshot ->
+                    withContext(dispatcherProvider.main) {
+                        if (snapshot != null) {
+                            _notifications.value = snapshot.items
+                            _unseenCount.value = snapshot.items.count { it.unseen }
+                        }
+                        _loadFailed.value = snapshot == null
+                        _isLoading.value = false
+                    }
+                    // Hold the watermark at the newest notification for as long as the center is the
+                    // active screen, so live arrivals viewed here never re-badge.
+                    snapshot?.newestTimestamp?.let { advanceLastSeen(it) }
                 }
-                // Hold the watermark at the newest notification for as long as the center is the
-                // active screen, so live arrivals viewed here never re-badge.
-                snapshot.newestTimestamp?.let { advanceLastSeen(it) }
             }
+    }
+
+    private suspend fun loadSeenBaseline(): Long {
+        var baseline = 0L
+        getNotificationCenterLastSeenAtInteractor(Interactor.None()) { result ->
+            if (result is SuspendableResult.Success) baseline = result.value
         }
+        return baseline
     }
 
     fun onToggleExpand(notificationId: String) {
@@ -95,14 +139,24 @@ class NotificationCenterViewModel(
         }
         _expandedId.value = notificationId
         _expandedAttempts.value = emptyList()
+        _attemptsLoaded.value = false
         attemptsJob?.cancel()
         attemptsJob =
             scope.launch(dispatcherProvider.io) {
                 observeNotificationAttemptsInteractor(ObserveNotificationAttemptsInteractor.Params(notificationId))
-                    .map { it.valueOrEmpty() }
-                    .collectLatest { attempts ->
+                    .collectLatest { result ->
                         withContext(dispatcherProvider.main) {
-                            _expandedAttempts.value = attempts.map { it.toUiModel() }
+                            when (result) {
+                                is SuspendableResult.Success -> {
+                                    _expandedAttempts.value = result.value.map { it.toUiModel() }
+                                    _attemptsLoaded.value = true
+                                }
+
+                                is SuspendableResult.Failure -> {
+                                    errorResolver.setError(result.error)
+                                    collapse()
+                                }
+                            }
                         }
                     }
             }
@@ -113,11 +167,14 @@ class NotificationCenterViewModel(
         attemptsJob?.cancel()
         attemptsJob = null
         _expandedAttempts.value = emptyList()
+        _attemptsLoaded.value = false
     }
 
-    private fun advanceLastSeen(timestamp: Long) {
-        scope.launch(dispatcherProvider.io) {
-            markNotificationsSeenInteractor(MarkNotificationsSeenInteractor.Params(timestamp))
+    /** Runs inside the collector so writes stay ordered; skips the write when only task updates re-emitted. */
+    private suspend fun advanceLastSeen(timestamp: Long) {
+        if (timestamp == lastMarkedSeen) return
+        markNotificationsSeenInteractor(MarkNotificationsSeenInteractor.Params(timestamp)) { result ->
+            if (result is SuspendableResult.Success) lastMarkedSeen = timestamp
         }
     }
 
@@ -140,7 +197,7 @@ class NotificationCenterViewModel(
             taskName = taskName,
             title = title,
             message = message,
-            relativeTime = formatRelativeTime(timestamp),
+            timestamp = timestamp,
             unseen = timestamp > seenBaseline,
         )
     }

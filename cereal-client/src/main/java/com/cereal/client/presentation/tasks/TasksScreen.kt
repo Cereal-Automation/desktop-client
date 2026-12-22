@@ -39,6 +39,7 @@ import com.cereal.client.presentation.tasks.script.overview.ScriptRequest
 import com.cereal.client.presentation.tasks.script.overview.ScriptSelectionDialog
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.ConfirmationDialog
+import com.cereal.client.presentation.view.EmptyListView
 import com.cereal.client.presentation.view.VerticalDivider
 import com.cereal.client.presentation.view.cursorForHorizontalResize
 import com.cereal.client.presentation.view.rememberFileDialogLauncher
@@ -52,6 +53,7 @@ import com.cereal_automation.cereal_client.generated.resources.delete_script_ins
 import com.cereal_automation.cereal_client.generated.resources.restart
 import com.cereal_automation.cereal_client.generated.resources.restart_task
 import com.cereal_automation.cereal_client.generated.resources.restart_task_message
+import com.cereal_automation.cereal_client.generated.resources.tasks_no_filter_match
 import org.jetbrains.compose.resources.stringResource
 import org.koin.java.KoinJavaComponent
 import java.awt.FileDialog
@@ -93,7 +95,7 @@ fun TasksScreen(
                 when (val state = listState) {
                     is TaskViewState.ListState.Filled -> state.setupCount to state.taskCount
                     TaskViewState.ListState.Empty -> 0 to 0
-                    TaskViewState.ListState.Loading -> null
+                    TaskViewState.ListState.Loading, TaskViewState.ListState.LoadFailed -> null
                 },
             onNewGroup = viewModel::onCreateTaskGroup,
             onNewTaskSetup = viewModel::onAddScriptClicked,
@@ -129,6 +131,10 @@ fun TasksScreen(
                                     onNewTaskSetup = viewModel::onAddScriptClicked,
                                     onNavigateToHome = onNavigateToHome,
                                 )
+                            }
+
+                            TaskViewState.ListState.LoadFailed -> {
+                                TasksLoadFailed(onRetry = viewModel::retryLoad)
                             }
 
                             // Loading is the brief window before the groups first load. Render nothing here so the
@@ -384,9 +390,15 @@ private fun TaskListContent(
             viewModel.onScrolledToTask()
         }
     }
+    if (items.isEmpty()) {
+        // Only a status chip leaves no items, e.g. Failed once its last task restarted.
+        EmptyListView(stringResource(Res.string.tasks_no_filter_match))
+        return
+    }
     val cardFill = MaterialTheme.colorScheme.surface
     val cardBorder = CerealTheme.colorScheme.border
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val compact = maxWidth < CompactListWidth
         LazyColumn(state = lazyListState, contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp)) {
             items(items, key = { it.key }) { item ->
                 when (item) {
@@ -410,6 +422,7 @@ private fun TaskListContent(
                                     onDecreaseTasks = { viewModel.decreaseConcurrentTasks(setup) },
                                     onIncreaseTasks = { viewModel.increaseConcurrentTasks(setup) },
                                     onMenuOptionSelected = { option -> viewModel.onSetupMenuOptionSelected(setup, option) },
+                                    compact = compact,
                                 )
                             } else {
                                 TaskSetupRow(
@@ -420,6 +433,7 @@ private fun TaskListContent(
                                     onDecreaseTasks = { viewModel.decreaseConcurrentTasks(setup) },
                                     onIncreaseTasks = { viewModel.increaseConcurrentTasks(setup) },
                                     onMenuOptionSelected = { option -> viewModel.onSetupMenuOptionSelected(setup, option) },
+                                    compact = compact,
                                 )
                             }
                         }
@@ -433,7 +447,7 @@ private fun TaskListContent(
 
                     is TaskListItem.Row -> {
                         Box(Modifier.setupCardSlice(first = false, last = item.last, fill = cardFill, border = cardBorder)) {
-                            TaskListRow(item.task, viewModel)
+                            TaskListRow(item.task, viewModel, compact)
                         }
                     }
                 }
@@ -451,6 +465,7 @@ private fun TaskListContent(
 private fun TaskListRow(
     task: TaskUiModel,
     viewModel: TasksViewModel,
+    compact: Boolean,
 ) {
     TaskRow(
         taskItem = task,
@@ -459,6 +474,7 @@ private fun TaskListRow(
         onStopTask = { viewModel.stopTask(task) },
         onRowClick = { viewModel.onTaskClicked(task.id) },
         onContinueClick = { continueTask(task, viewModel) },
+        compact = compact,
     )
 }
 

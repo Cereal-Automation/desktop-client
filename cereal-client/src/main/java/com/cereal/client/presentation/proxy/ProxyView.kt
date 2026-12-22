@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -72,12 +73,14 @@ import com.cereal.client.presentation.proxy.provider.SyncWizardState
 import com.cereal.client.presentation.proxy.provider.display
 import com.cereal.client.presentation.tasks.dialog.ImportFromFileDialog
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.EmptyListView
 import com.cereal.client.presentation.view.LoadingView
 import com.cereal.client.presentation.view.group.DetailListViewItem
 import com.cereal.client.presentation.view.group.DetailViewState
+import com.cereal.client.presentation.view.group.GroupViewState
 import com.cereal.client.presentation.view.table.EncryptedBanner
 import com.cereal.client.presentation.view.table.PaneDetailsHeader
 import com.cereal.client.presentation.view.table.PaneIconActionButton
@@ -113,6 +116,7 @@ import com.cereal_automation.cereal_client.generated.resources.proxies_column_en
 import com.cereal_automation.cereal_client.generated.resources.proxies_column_name
 import com.cereal_automation.cereal_client.generated.resources.proxies_delete_failing_confirm
 import com.cereal_automation.cereal_client.generated.resources.proxies_delete_failing_message
+import com.cereal_automation.cereal_client.generated.resources.proxies_delete_failing_message_one
 import com.cereal_automation.cereal_client.generated.resources.proxies_delete_failing_title
 import com.cereal_automation.cereal_client.generated.resources.proxies_delete_group_message
 import com.cereal_automation.cereal_client.generated.resources.proxies_delete_group_title
@@ -122,6 +126,7 @@ import com.cereal_automation.cereal_client.generated.resources.proxies_disconnec
 import com.cereal_automation.cereal_client.generated.resources.proxies_empty_placeholder
 import com.cereal_automation.cereal_client.generated.resources.proxies_encrypted_subtitle
 import com.cereal_automation.cereal_client.generated.resources.proxies_encrypted_title
+import com.cereal_automation.cereal_client.generated.resources.proxies_load_error
 import com.cereal_automation.cereal_client.generated.resources.proxies_meta_endpoints
 import com.cereal_automation.cereal_client.generated.resources.proxies_meta_failed
 import com.cereal_automation.cereal_client.generated.resources.proxies_meta_healthy
@@ -129,6 +134,7 @@ import com.cereal_automation.cereal_client.generated.resources.proxies_meta_no_a
 import com.cereal_automation.cereal_client.generated.resources.proxies_meta_with_auth
 import com.cereal_automation.cereal_client.generated.resources.proxies_records_crumb
 import com.cereal_automation.cereal_client.generated.resources.proxies_source_file
+import com.cereal_automation.cereal_client.generated.resources.proxies_sync_failed_retry
 import com.cereal_automation.cereal_client.generated.resources.status
 import kotlinx.coroutines.CoroutineScope
 import org.jetbrains.compose.resources.pluralStringResource
@@ -171,6 +177,10 @@ fun ProxiesScreen(
 ) {
     val dialogState by remember { viewModel.dialogState }
     val groups by remember { viewModel.groups }
+    val isImporting by remember { viewModel.isImporting }
+    val groupViewState by remember { viewModel.groupViewState }
+    val groupsLoadFailed by remember { viewModel.groupsLoadFailed }
+    val detailsLoadFailed by remember { viewModel.detailsLoadFailed }
     val selectedGroup by remember { viewModel.selectedGroup }
     val detailsViewState by remember { viewModel.detailsViewState }
     val inFlightProxyIds by remember { viewModel.inFlightProxyIds }
@@ -191,6 +201,8 @@ fun ProxiesScreen(
             ProxyDetailsView(
                 group = currentGroup,
                 detailsViewState = detailsViewState,
+                loadFailed = detailsLoadFailed,
+                onRetry = viewModel::onRetryLoadDetails,
                 inFlightProxyIds = inFlightProxyIds,
                 failedCount = failedCount,
                 onBack = viewModel::onCloseDetails,
@@ -221,7 +233,11 @@ fun ProxiesScreen(
                     onSync = { syncViewModel.onSyncClicked() },
                 )
             }
-            if (groups.isEmpty()) {
+            if (groups.isEmpty() && groupsLoadFailed) {
+                LoadFailedView(onRetry = viewModel::onRetryLoadGroups)
+            } else if (groups.isEmpty() && groupViewState is GroupViewState.Loading) {
+                LoadingView()
+            } else if (groups.isEmpty()) {
                 EmptyListView(stringResource(Res.string.proxies_empty_placeholder))
             } else {
                 EncryptedBanner(
@@ -281,7 +297,11 @@ fun ProxiesScreen(
                 onExistingGroupSelected = syncViewModel::onExistingGroupSelected,
                 onStartSync = { syncViewModel.onStartSync() },
                 onRunInBackground = syncViewModel::onRunInBackground,
-                onSyncMore = syncViewModel::onSyncMore,
+                onSyncMore = { syncViewModel.onSyncMore() },
+                onViewGroup = { groupId ->
+                    syncViewModel.onClose()
+                    groups.firstOrNull { it.id == groupId }?.let(viewModel::onShowDetails)
+                },
             )
         }
 
@@ -335,21 +355,43 @@ fun ProxiesScreen(
         is ProxyViewState.DialogState.ImportFromFile -> {
             ImportFromFileDialog(
                 datasetType = DatasetType.Proxy,
-                closeDialog = { viewModel.onCloseImportFromFileDialog() },
+                closeDialog = { viewModel.closeDialog() },
                 importFile = { file -> viewModel.onDatasetFileSelected(file) },
+                isImporting = isImporting,
             )
         }
 
         is ProxyViewState.DialogState.ConfirmDeleteFailing -> {
             ConfirmationDialog(
                 title = stringResource(Res.string.proxies_delete_failing_title),
-                message = stringResource(Res.string.proxies_delete_failing_message, state.failedCount),
+                message =
+                    if (state.failedCount == 1) {
+                        stringResource(Res.string.proxies_delete_failing_message_one)
+                    } else {
+                        stringResource(Res.string.proxies_delete_failing_message, state.failedCount)
+                    },
                 confirmButtonText = stringResource(Res.string.proxies_delete_failing_confirm),
                 isDestructive = true,
                 onConfirm = { viewModel.onDeleteFailingProxiesConfirmed() },
                 onDismiss = { viewModel.closeDialog() },
             )
         }
+    }
+}
+
+@Composable
+private fun LoadFailedView(onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CerealText(
+            text = stringResource(Res.string.proxies_load_error),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        CerealButton(onClick = onRetry, text = stringResource(Res.string.proxies_sync_failed_retry))
     }
 }
 
@@ -554,6 +596,8 @@ private fun SourceTag(provider: ProxyVendor?) {
 private fun ProxyDetailsView(
     group: ProxyGroup,
     detailsViewState: DetailViewState,
+    loadFailed: Boolean,
+    onRetry: () -> Unit,
     inFlightProxyIds: Set<UUID>,
     failedCount: Int,
     onBack: () -> Unit,
@@ -597,7 +641,7 @@ private fun ProxyDetailsView(
 
     when (detailsViewState) {
         is DetailViewState.Loading -> {
-            LoadingView()
+            if (loadFailed) LoadFailedView(onRetry) else LoadingView()
         }
 
         is DetailViewState.Empty -> {

@@ -14,7 +14,7 @@ data class NotificationCenterUiModel(
     val taskName: String,
     val title: String?,
     val message: String,
-    val relativeTime: String,
+    val timestamp: Long,
     val unseen: Boolean,
 )
 

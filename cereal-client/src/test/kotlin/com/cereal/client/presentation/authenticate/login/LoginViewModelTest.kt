@@ -9,6 +9,7 @@ import com.cereal.client.application.interactor.auth.AuthenticateWithOAuthIntera
 import com.cereal.client.application.interactor.auth.GetAuthenticatedUserInteractor
 import com.cereal.client.domain.model.auth.OAuthProvider
 import com.cereal.client.domain.model.auth.TwoFactorCode
+import com.cereal.client.domain.model.user.User
 import com.cereal.client.presentation.model.LoadState
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import io.mockk.coEvery
@@ -18,6 +19,8 @@ import io.mockk.slot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -144,6 +147,60 @@ class LoginViewModelTest {
             assertEquals(1, emittedEvents.size)
 
             collectionJob.cancel()
+        }
+
+    @Test
+    fun `cancelling a browser sign-in unblocks the form`() =
+        runTest {
+            coEvery { authenticateWithOAuthInteractor(any()) } coAnswers { awaitCancellation() }
+            viewModel.loginWithGoogle()
+            assertTrue(viewModel.awaitingBrowser.value)
+
+            viewModel.cancelBrowserSignIn()
+
+            assertFalse(viewModel.awaitingBrowser.value)
+            assertTrue(viewModel.loadingState.value is LoadState.NotLoading)
+            assertTrue(viewModel.isAuthenticated.value != true)
+        }
+
+    @Test
+    fun `login trims the email and forgets the password once signed in`() =
+        runTest {
+            val state: UserAuthenticatingState = UserAuthenticatingState.RestoreTasks
+            coEvery { authenticateInteractor(any()) } returns flowOf(SuspendableResult.of(state))
+            viewModel.onUsernameChanged(" user@example.com ")
+            viewModel.onPasswordChanged("pass")
+
+            viewModel.login()
+
+            coVerify { authenticateInteractor(AuthenticateInteractor.Params("user@example.com", "pass", null)) }
+            assertEquals("", viewModel.password.value)
+        }
+
+    @Test
+    fun `a user signed in elsewhere counts as authenticated after a failed login`() =
+        runTest {
+            val users = MutableStateFlow<SuspendableResult<User?, Exception>>(SuspendableResult.Success(null))
+            coEvery { getAuthenticatedUserInteractor(any()) } returns users
+            coEvery { authenticateInteractor(any()) } returns flowOf(SuspendableResult.Failure(Exception("boom")))
+            val viewModel =
+                LoginViewModel(
+                    TestScope(UnconfinedTestDispatcher(testScheduler)),
+                    dispatcherProvider,
+                    authenticateInteractor,
+                    authenticateGuestInteractor,
+                    getAuthenticatedUserInteractor,
+                    authenticateWithOAuthInteractor,
+                )
+            viewModel.onPasswordChanged("pass")
+            viewModel.login()
+            assertTrue(viewModel.loadingState.value is LoadState.Error)
+            // A failed attempt keeps the input.
+            assertEquals("pass", viewModel.password.value)
+
+            users.value = SuspendableResult.Success(User(id = "1", name = "Jane", email = "jane@example.com", encryptionKey = "k", accessToken = "t", isGuest = false))
+
+            assertTrue(viewModel.isAuthenticated.value == true)
         }
 
     private fun twoFactorFailure(message: String) = flowOf<SuspendableResult<UserAuthenticatingState, Exception>>(SuspendableResult.Failure(TwoFactorRequiredException(message)))

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,12 +25,14 @@ import com.cereal.client.presentation.view.CerealTextButton
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.logout
 import com.cereal_automation.cereal_client.generated.resources.paywall_error_message
+import com.cereal_automation.cereal_client.generated.resources.paywall_error_title
 import com.cereal_automation.cereal_client.generated.resources.paywall_get_action
 import com.cereal_automation.cereal_client.generated.resources.paywall_message
 import com.cereal_automation.cereal_client.generated.resources.paywall_refresh_action
 import com.cereal_automation.cereal_client.generated.resources.paywall_retry_action
 import com.cereal_automation.cereal_client.generated.resources.paywall_title
 import com.cereal_automation.cereal_client.generated.resources.paywall_unavailable_message
+import com.cereal_automation.cereal_client.generated.resources.paywall_unavailable_title
 import org.jetbrains.compose.resources.stringResource
 
 /** Why the branded gate is blocking the app — drives the message and the primary action. */
@@ -65,7 +69,7 @@ fun BrandPaywallScreen(
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(CerealTheme.spacing.xxl),
         ) {
@@ -80,7 +84,12 @@ fun BrandPaywallScreen(
                     textAlign = TextAlign.Center,
                 )
                 CerealText(
-                    text = stringResource(Res.string.paywall_title),
+                    text =
+                        when (reason) {
+                            BrandPaywallReason.NEEDS_SUBSCRIPTION -> stringResource(Res.string.paywall_title)
+                            BrandPaywallReason.SCRIPTS_UNAVAILABLE -> stringResource(Res.string.paywall_unavailable_title)
+                            BrandPaywallReason.VERIFICATION_ERROR -> stringResource(Res.string.paywall_error_title)
+                        },
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
