@@ -42,6 +42,7 @@ import androidx.compose.ui.window.PopupProperties
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
 import com.cereal.client.presentation.authenticate.AuthenticationDialog
 import com.cereal.client.presentation.authenticate.AuthenticationDialogMode
+import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealCard
 import com.cereal.client.presentation.view.CerealIconButton
@@ -256,4 +257,6 @@ fun ScriptDetailDialog(
             }
         }
     }
+
+    errorView(viewModel.errorAction)
 }

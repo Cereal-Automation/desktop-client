@@ -19,8 +19,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +39,7 @@ import com.cereal.client.presentation.group.GroupNameDialog
 import com.cereal.client.presentation.tasks.dialog.ImportFromFileDialog
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealText
+import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.EmptyListView
 import com.cereal.client.presentation.view.LoadingView
 import com.cereal.client.presentation.view.group.DetailListViewItem
@@ -60,6 +63,8 @@ import com.cereal.client.presentation.view.table.PaneTableRowDivider
 import com.cereal.client.presentation.view.table.SchemaColumn
 import com.cereal.client.presentation.view.table.SchemaStrip
 import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.custom_dataset_delete_group_message
+import com.cereal_automation.cereal_client.generated.resources.custom_dataset_delete_group_title
 import com.cereal_automation.cereal_client.generated.resources.datasets_action_back
 import com.cereal_automation.cereal_client.generated.resources.datasets_action_edit
 import com.cereal_automation.cereal_client.generated.resources.datasets_action_import
@@ -161,12 +166,26 @@ fun CustomDatasetsScreen(
         is CustomDatasetViewState.DialogState.Hidden -> {}
 
         is CustomDatasetViewState.DialogState.EditingCustomDatasetGroup -> {
+            var confirmDelete by remember { mutableStateOf(false) }
             GroupNameDialog(
                 initialValue = state.initialValue,
                 onDismissRequest = { viewModel.closeDialog() },
-                onDeleteClicked = { viewModel.deleteGroup() },
+                onDeleteClicked = { confirmDelete = true },
                 onConfirmClicked = { value -> viewModel.updateGroup(value) },
             )
+            if (confirmDelete) {
+                ConfirmationDialog(
+                    title = stringResource(Res.string.custom_dataset_delete_group_title),
+                    message = stringResource(Res.string.custom_dataset_delete_group_message),
+                    confirmButtonText = stringResource(Res.string.delete),
+                    isDestructive = true,
+                    onConfirm = {
+                        confirmDelete = false
+                        viewModel.deleteGroup()
+                    },
+                    onDismiss = { confirmDelete = false },
+                )
+            }
         }
 
         is CustomDatasetViewState.DialogState.ImportFromFile -> {

@@ -12,6 +12,7 @@ import com.cereal.client.application.interactor.settings.OpenUrlInteractor
 import com.cereal.client.domain.model.app.DownloadStatus
 import com.cereal.client.domain.model.app.UpdateInstallResult
 import com.cereal.client.domain.provider.AppUpdateProvider
+import com.cereal.client.presentation.error.DEFAULT_ERROR_MESSAGE
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
 import com.cereal.client.presentation.util.InteractorRunner
@@ -55,6 +56,13 @@ class BootstrapViewModel(
     val showUserAction = mutableStateOf<UserAction?>(null)
     val showLoadingIndicator = mutableStateOf(false)
     val shouldExitApp = mutableStateOf(false)
+
+    /** Message of a failure that stopped bootstrap; the screen offers Retry or Quit while it is set. */
+    val fatalError = mutableStateOf<String?>(null)
+    private var retryAfterFatalError: () -> Unit = {}
+
+    // startup() starts schedulers and the tray icon, so a retry must not run it twice.
+    private var startupCompleted = false
     val errorAction = errorResolver.errorAction
     var bootstrapJob: Job? = null
     private var loadingIndicatorJob: Job? = null
@@ -78,7 +86,7 @@ class BootstrapViewModel(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        withContext(dispatcherProvider.main) { failFatally(e) }
+                        withContext(dispatcherProvider.main) { failFatally(e, ::onUpdateApp) }
                         return@launch
                     }
                 if (storeUrl != null) {
@@ -92,7 +100,7 @@ class BootstrapViewModel(
             downloadLatestAppVersionInteractor(Interactor.None()).collectLatest {
                 withContext(dispatcherProvider.main) {
                     if (it is SuspendableResult.Failure) {
-                        failFatally(it.error)
+                        failFatally(it.error, ::onUpdateApp)
                         return@withContext
                     }
                     it.handleFailureOrElse(errorResolver) {
@@ -127,21 +135,31 @@ class BootstrapViewModel(
         val state = currentInterruptedState ?: return
         showUserAction.value = null
         currentInterruptedState = null
-        bootstrap(state)
+        bootstrap(state.continueAt)
     }
 
-    private fun bootstrap(continueAfterInterruption: BootstrapState.Interrupted? = null) {
+    fun onRetryAfterFatalError() {
+        fatalError.value = null
+        retryAfterFatalError()
+    }
+
+    fun onQuit() {
+        shouldExitApp.value = true
+    }
+
+    private fun bootstrap(startAt: BootstrapInteractor.BootstrapSequenceIdentifier? = null) {
         bootstrapJob?.cancel()
         resetLoadingIndicatorTimer()
         bootstrapJob =
             scope.launch(dispatcherProvider.io) {
-                bootstrapInteractor(BootstrapInteractor.Params(continueAfterInterruption?.continueAt)).collectLatest {
+                bootstrapInteractor(BootstrapInteractor.Params(startAt)).collectLatest {
                     withContext(dispatcherProvider.main) {
                         if (it is SuspendableResult.Failure) {
-                            failFatally(it.error)
+                            failFatally(it.error, ::retryBootstrap)
                             return@withContext
                         }
                         it.handleFailureOrElse(errorResolver) {
+                            if (it.state == BootstrapState.CheckingApplicationFiles) startupCompleted = true
                             progress.value = it.progress
                             progressStatus.value = it.state.toText()
                             resetLoadingIndicatorTimer()
@@ -158,13 +176,21 @@ class BootstrapViewModel(
             }
     }
 
+    private fun retryBootstrap() {
+        bootstrap(if (startupCompleted) BootstrapInteractor.BootstrapSequenceIdentifier.CheckingAppFiles else null)
+    }
+
     /**
      * The bootstrap window is undecorated with no other way out, so a failure that stops bootstrap
-     * must quit the app once the user dismisses the error instead of leaving a frozen splash.
+     * is shown with Retry and Quit instead of leaving a frozen splash.
      */
-    private fun failFatally(error: Exception) {
+    private fun failFatally(
+        error: Exception,
+        retry: () -> Unit,
+    ) {
         cancelLoadingIndicatorTimer()
-        errorResolver.setError(error) { shouldExitApp.value = true }
+        retryAfterFatalError = retry
+        fatalError.value = error.localizedMessage ?: DEFAULT_ERROR_MESSAGE
     }
 
     private fun handleInterruptedState(state: BootstrapState.Interrupted) {

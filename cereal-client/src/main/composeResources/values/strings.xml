@@ -25,6 +25,9 @@
     <string name="checking_authentication">Checking authentication</string>
     <string name="checking_for_updates">Checking for updates</string>
     <string name="close">Close</string>
+    <string name="bootstrap_failed_title">Cereal couldn't start</string>
+    <string name="bootstrap_retry">Try again</string>
+    <string name="bootstrap_quit">Quit</string>
     <string name="collapse">Collapse</string>
     <string name="configuration_for">Configuration for "%1$s"</string>
     <string name="crash_reporting">Send crash reports</string>
@@ -53,6 +56,10 @@
     <string name="delete_all">Delete all</string>
     <string name="delete_group_confirmation_message">Deleting this group also deletes its task setups. This can't be undone.</string>
     <string name="delete_group_confirmation_title">Delete group and its setups?</string>
+    <string name="proxies_delete_group_title">Delete group and its proxies?</string>
+    <string name="proxies_delete_group_message">Deleting this group also deletes all proxies in it. This can't be undone.</string>
+    <string name="custom_dataset_delete_group_title">Delete dataset and its records?</string>
+    <string name="custom_dataset_delete_group_message">Deleting this dataset also deletes all records in it. This can't be undone.</string>
     <string name="delete_script_instance_confirmation_title">Delete task setup?</string>
     <string name="delete_script_instance_confirmation_message">Delete &#8220;%1$s&#8221;? This will stop and remove all running tasks.</string>
     <string name="desktop_notifications">Desktop</string>

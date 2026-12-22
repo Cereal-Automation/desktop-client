@@ -355,6 +355,25 @@ class ApplicationSettingsViewModelTest {
         }
 
     @Test
+    fun `saveAllNotifications does not save an enabled channel with invalid fields`() =
+        runTest {
+            createViewModel()
+            viewModel.setEmailEnabled(true)
+            dispatcher.scheduler.advanceUntilIdle()
+            viewModel.emailSmtpHostState.text = "smtp.example.com"
+            viewModel.emailSmtpPortState.text = "abc"
+            viewModel.emailFromState.text = "me@example.com"
+            viewModel.emailToState.text = "you@example.com"
+
+            viewModel.saveAllNotifications()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            coVerify(exactly = 0) { saveAllNotificationSettingsInteractor(match { it.emailSmtpHost != null }, any()) }
+            assertTrue(viewModel.emailSmtpPortState.showErrors())
+            assertIs<FeedbackAction.None>(viewModel.feedbackAction.value)
+        }
+
+    @Test
     fun `checkForUpdates shows up-to-date feedback when no update is available`() =
         runTest {
             coEvery { checkForUpdatesInteractor(any(), any()) } coAnswers {

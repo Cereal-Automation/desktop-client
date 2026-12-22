@@ -29,9 +29,7 @@ fun errorView(errorAction: State<ErrorAction>) {
                     CerealText(stringResource(Res.string.close))
                 }
             },
-            onDismissRequest = {
-                // No-op
-            },
+            onDismissRequest = { it.dismiss() },
         )
     }
 }
