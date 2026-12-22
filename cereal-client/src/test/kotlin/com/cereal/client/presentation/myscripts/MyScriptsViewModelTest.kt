@@ -14,6 +14,7 @@ import com.cereal.client.domain.model.script.Release
 import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.provider.MarketplaceProvider
 import com.cereal.client.domain.provider.ScriptInstallProvider
+import com.cereal.client.domain.repository.ApplicationPreferenceRepository
 import com.cereal.client.domain.repository.ScriptInstanceRepository
 import com.cereal.client.domain.repository.ScriptRepository
 import com.cereal.client.domain.repository.TasksRepository
@@ -26,6 +27,7 @@ import com.cereal.client.infrastructure.provider.inmemory.InMemoryMarketplacePro
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryScriptInstallProvider
 import com.cereal.client.presentation.error.ErrorAction
 import com.cereal.client.presentation.model.LoadState
+import com.cereal.client.presentation.myscripts.MyScriptsViewModel.Filter
 import com.cereal.client.presentation.myscripts.MyScriptsViewModel.InstalledScriptStatus
 import com.cereal.client.presentation.tasks.script.overview.ScriptRequest
 import fixtures.aScriptPackage
@@ -36,6 +38,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -318,6 +321,124 @@ class MyScriptsViewModelTest {
             )
         }
 
+    @Test
+    fun `scripts without a listing get their own group`() =
+        runTest(dispatcher) {
+            val vm =
+                createViewModel(
+                    installed = listOf(installed("com.team", "Team Script"), installed("com.a", "Alpha")),
+                    marketplace = InMemoryMarketplaceProvider(listOf(listing("com.a"))),
+                )
+
+            assertEquals(listOf("com.a"), vm.marketplaceRows.value.map { it.scriptPackage.manifest.packageName })
+            assertEquals(listOf("com.team"), vm.unlistedRows.value.map { it.scriptPackage.manifest.packageName })
+        }
+
+    @Test
+    fun `a failed marketplace fetch keeps rows in the grid instead of calling them unlisted`() =
+        runTest(dispatcher) {
+            val vm = createViewModel(installed = listOf(installed("com.a", "Alpha")), marketplace = FailingMarketplaceProvider)
+
+            val row = vm.marketplaceRows.value.single()
+            assertTrue(row.isListingUnknown)
+            assertFalse(row.isUnlisted)
+            assertTrue(vm.unlistedRows.value.isEmpty())
+        }
+
+    @Test
+    fun `search matches the name, the developer and the tags`() =
+        runTest(dispatcher) {
+            val vm =
+                createViewModel(
+                    installed = listOf(installed("com.a", "Alpha"), installed("com.b", "Beta"), installed("com.c", "Gamma")),
+                    marketplace =
+                        InMemoryMarketplaceProvider(
+                            listOf(
+                                listing("com.a", title = "Alpha"),
+                                listing("com.b", title = "Beta", tags = listOf("Steam")),
+                                listing("com.c", title = "Gamma", developer = "acme"),
+                            ),
+                        ),
+                )
+
+            vm.onSearchQueryChanged("steam")
+            assertEquals(listOf("com.b"), vm.marketplaceRows.value.map { it.scriptPackage.manifest.packageName })
+
+            vm.onSearchQueryChanged("  ACME ")
+            assertEquals(listOf("com.c"), vm.marketplaceRows.value.map { it.scriptPackage.manifest.packageName })
+
+            vm.onSearchQueryChanged("alp")
+            assertEquals(listOf("com.a"), vm.marketplaceRows.value.map { it.scriptPackage.manifest.packageName })
+
+            vm.onSearchQueryChanged("")
+            assertEquals(3, vm.marketplaceRows.value.size)
+        }
+
+    @Test
+    fun `quick filters show updates or running scripts and count each`() =
+        runTest(dispatcher) {
+            val vm =
+                createViewModel(
+                    installed =
+                        listOf(
+                            installed("com.a", "A", versionCode = 1),
+                            installed("com.b", "B"),
+                            installed("com.c", "C"),
+                        ),
+                    marketplace = InMemoryMarketplaceProvider(listOf(listing("com.a", versionCode = 2), listing("com.b"), listing("com.c"))),
+                    runningPackages = listOf("com.a", "com.b"),
+                )
+
+            assertEquals(mapOf(Filter.ALL to 3, Filter.UPDATES to 1, Filter.RUNNING to 2), vm.filterCounts.value)
+
+            vm.onFilterChanged(Filter.UPDATES)
+            assertEquals(listOf("com.a"), vm.marketplaceRows.value.map { it.scriptPackage.manifest.packageName })
+
+            // com.a shows "Update available" as its status, but it still has running tasks.
+            vm.onFilterChanged(Filter.RUNNING)
+            assertEquals(listOf("com.a", "com.b"), vm.marketplaceRows.value.map { it.scriptPackage.manifest.packageName })
+        }
+
+    @Test
+    fun `filter counts follow the search`() =
+        runTest(dispatcher) {
+            val vm =
+                createViewModel(
+                    installed = listOf(installed("com.a", "Alpha"), installed("com.b", "Beta")),
+                    runningPackages = listOf("com.a", "com.b"),
+                )
+
+            vm.onSearchQueryChanged("beta")
+
+            assertEquals(1, vm.filterCounts.value[Filter.RUNNING])
+        }
+
+    @Test
+    fun `create task from a card opens the new-task flow for that entry`() =
+        runTest(dispatcher) {
+            val agent = aScriptPackageWithVariant(AI_BROWSER_AGENT_PACKAGE, variantId = "checkout", variantName = "Checkout")
+            val vm = createViewModel(installed = listOf(agent, installed("com.a", "Alpha")))
+
+            vm.onCreateTask(vm.rows.value.single { it.variantId == "checkout" })
+            vm.onCreateTask(vm.rows.value.single { it.scriptPackage.manifest.packageName == "com.a" })
+
+            assertEquals(listOf(ScriptRequest(AI_BROWSER_AGENT_PACKAGE, "checkout"), ScriptRequest("com.a")), startedInstances)
+        }
+
+    @Test
+    fun `the intro shows until the user hides it, and stays hidden`() =
+        runTest(dispatcher) {
+            val vm = createViewModel(installed = listOf(installed("com.a", "Alpha")))
+            assertTrue(vm.showIntro.value)
+
+            vm.onDismissIntro()
+            advanceUntilIdle()
+
+            assertFalse(vm.showIntro.value)
+            val preferences = KoinJavaComponent.get<ApplicationPreferenceRepository>(ApplicationPreferenceRepository::class.java)
+            assertTrue(preferences.isMyScriptsIntroDismissed().first())
+        }
+
     private suspend fun TestScope.createViewModel(
         installed: List<ScriptPackage>,
         marketplace: MarketplaceProvider = InMemoryMarketplaceProvider(),
@@ -369,12 +490,15 @@ class MyScriptsViewModelTest {
         publicIdentifier: String,
         title: String = publicIdentifier,
         versionCode: Long = 1,
+        tags: List<String> = emptyList(),
+        developer: String = "dev",
     ) = MarketplaceScript(
         id = publicIdentifier,
         publicIdentifier = publicIdentifier,
         title = title,
         shortDescription = "About $title",
-        developer = ScriptOwner(name = "dev"),
+        developer = ScriptOwner(name = developer),
+        tags = tags,
         latestRelease = Release(versionName = "1.0.$versionCode", versionCode = versionCode, releaseNotes = null),
     )
 

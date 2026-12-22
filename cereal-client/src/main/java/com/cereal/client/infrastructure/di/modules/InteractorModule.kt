@@ -11,7 +11,9 @@ import com.cereal.client.application.interactor.agent.StartGoalRunInteractor
 import com.cereal.client.application.interactor.app.CheckForUpdatesInteractor
 import com.cereal.client.application.interactor.app.DownloadLatestAppVersionInteractor
 import com.cereal.client.application.interactor.app.InstallUpdateInteractor
+import com.cereal.client.application.interactor.app.ObserveMyScriptsIntroDismissedInteractor
 import com.cereal.client.application.interactor.app.ObserveSidebarCollapsedInteractor
+import com.cereal.client.application.interactor.app.SetMyScriptsIntroDismissedInteractor
 import com.cereal.client.application.interactor.app.SetSidebarCollapsedInteractor
 import com.cereal.client.application.interactor.artifact.ObserveArtifactsInteractor
 import com.cereal.client.application.interactor.artifact.SaveArtifactToFileInteractor
@@ -131,6 +133,8 @@ object InteractorModule {
             factory { CheckForUpdatesInteractor(get()) }
             factory { ObserveSidebarCollapsedInteractor(get()) }
             factory { SetSidebarCollapsedInteractor(get()) }
+            factory { ObserveMyScriptsIntroDismissedInteractor(get()) }
+            factory { SetMyScriptsIntroDismissedInteractor(get()) }
             factory { GetBrandEntitlementInteractor(get(), get()) }
             factory { GetBrandGateStatusInteractor(get(), get(), get()) }
             factory { SyncBrandScriptsInteractor(get()) }

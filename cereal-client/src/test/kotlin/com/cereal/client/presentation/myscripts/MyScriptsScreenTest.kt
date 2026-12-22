@@ -6,9 +6,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import com.cereal.client.application.agent.AI_BROWSER_AGENT_PACKAGE
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
 import com.cereal.client.domain.model.marketplace.ScriptOwner
@@ -18,6 +21,7 @@ import com.cereal.client.domain.repository.ScriptRepository
 import com.cereal.client.domain.repository.TasksRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptRepository
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryMarketplaceProvider
+import com.cereal.client.presentation.tasks.script.overview.ScriptRequest
 import fixtures.aScriptPackage
 import fixtures.aScriptPackageWithVariant
 import fixtures.aTask
@@ -30,6 +34,7 @@ import org.koin.java.KoinJavaComponent
 import testutil.runScreenTest
 import testutil.setScreenContent
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -142,6 +147,44 @@ class MyScriptsScreenTest {
             onNodeWithText("Listed Script").performClick()
 
             waitForText("The full description.")
+        }
+
+    @Test
+    fun createTaskOnACardStartsTheNewTaskFlowForThatScript() =
+        runScreenTest(overrides = listOf(marketplaceWith(listedScript))) {
+            val started = mutableListOf<ScriptRequest>()
+            seedInstalled(aScriptPackage(listedScript.publicIdentifier))
+            setScreenContent { MyScriptsScreen(onOpenMarketplace = {}, onStartNewInstance = { started += it }) }
+
+            waitForText("Listed Script")
+            onNodeWithText("Create task").performClick()
+
+            assertEquals(listOf(ScriptRequest(listedScript.publicIdentifier)), started)
+        }
+
+    @Test
+    fun searchHidesScriptsThatDoNotMatch() =
+        runScreenTest(overrides = listOf(marketplaceWith(listedScript))) {
+            seedInstalled(aScriptPackage(listedScript.publicIdentifier))
+            setScreenContent { MyScriptsScreen(onOpenMarketplace = {}) }
+
+            waitForText("Listed Script")
+            onNode(hasSetTextAction()).performTextInput("nothing like it")
+
+            waitForText("No installed script matches your search or filter.")
+            onAllNodesWithText("Listed Script").assertCountEquals(0)
+        }
+
+    @Test
+    fun theIntroCanBeHidden() =
+        runScreenTest(overrides = listOf(marketplaceWith(listedScript))) {
+            seedInstalled(aScriptPackage(listedScript.publicIdentifier))
+            setScreenContent { MyScriptsScreen(onOpenMarketplace = {}) }
+
+            waitForText("Pick a script")
+            onNodeWithContentDescription("Hide tips").performClick()
+
+            waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Pick a script").fetchSemanticsNodes().isEmpty() }
         }
 
     private val listedScript =
