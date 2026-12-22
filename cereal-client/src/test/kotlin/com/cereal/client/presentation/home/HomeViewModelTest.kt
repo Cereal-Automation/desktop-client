@@ -79,6 +79,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /** Home's ViewModels over the real goal-run graph ([GoalRunWorld]) and in-memory repositories. */
 @OptIn(ExperimentalCoroutinesApi::class)
+// Covers Home's three view models on one shared world, so it naturally exceeds the LargeClass threshold.
+@Suppress("LargeClass")
 class HomeViewModelTest {
     private val world = GoalRunWorld()
     private val scripts = InMemoryScriptRepository()

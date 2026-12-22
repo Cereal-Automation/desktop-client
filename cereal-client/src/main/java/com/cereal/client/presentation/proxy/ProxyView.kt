@@ -355,7 +355,7 @@ fun ProxiesScreen(
         is ProxyViewState.DialogState.ImportFromFile -> {
             ImportFromFileDialog(
                 datasetType = DatasetType.Proxy,
-                closeDialog = { viewModel.onCloseImportFromFileDialog() },
+                closeDialog = { viewModel.closeDialog() },
                 importFile = { file -> viewModel.onDatasetFileSelected(file) },
                 isImporting = isImporting,
             )

@@ -323,11 +323,11 @@ class SyncProxiesViewModelTest {
         }
 
     private class BrokenGroupsRepository : ProxyRepository by InMemoryProxyRepository() {
-        override suspend fun getProxyGroups(): Flow<List<ProxyGroup>> = flow { throw IllegalStateException("db") }
+        override suspend fun getProxyGroups(): Flow<List<ProxyGroup>> = flow { error("db") }
     }
 
     private class BrokenHealthChecker : ProxyHealthChecker {
-        override suspend fun check(proxy: Proxy): ProxyHealth = throw IllegalStateException("db")
+        override suspend fun check(proxy: Proxy): ProxyHealth = error("db")
     }
 
     private class NoopHealthChecker : ProxyHealthChecker {

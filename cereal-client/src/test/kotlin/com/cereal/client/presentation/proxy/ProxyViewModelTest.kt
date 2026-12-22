@@ -130,13 +130,13 @@ class ProxyViewModelTest {
     }
 
     @Test
-    fun `onCloseImportFromFileDialog should hide dialog`() {
+    fun `closeDialog should hide the import dialog`() {
         createViewModel()
 
         viewModel.onImportFromFile(stubGroup())
         assertTrue(viewModel.dialogState.value is ProxyViewState.DialogState.ImportFromFile)
 
-        viewModel.onCloseImportFromFileDialog()
+        viewModel.closeDialog()
 
         assertTrue(viewModel.dialogState.value is ProxyViewState.DialogState.Hidden)
     }

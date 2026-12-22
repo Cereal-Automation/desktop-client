@@ -161,10 +161,6 @@ class ProxyViewModel(
         dialogState.value = ProxyViewState.DialogState.ImportFromFile()
     }
 
-    fun onCloseImportFromFileDialog() {
-        dialogState.value = ProxyViewState.DialogState.Hidden
-    }
-
     fun onDatasetFileSelected(file: File) {
         val proxyGroup = proxyGroupsListViewModel.selectedItem ?: return
         // The dialog stays open while importing; a second click would add every proxy again.
