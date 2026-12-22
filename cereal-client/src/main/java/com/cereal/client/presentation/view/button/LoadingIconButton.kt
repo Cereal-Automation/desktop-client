@@ -80,17 +80,6 @@ fun SyncIconButton(
                 )
             }
         } else {
-            val infiniteTransition = rememberInfiniteTransition()
-            val angle by
-                infiniteTransition.animateFloat(
-                    initialValue = 0F,
-                    targetValue = 360F,
-                    animationSpec =
-                        infiniteRepeatable(
-                            animation = tween(SPIN_DURATION_MILLIS, easing = LinearEasing),
-                        ),
-                )
-
             // Keyed on loadState so a new sync started within the 1s window cancels this and clears the
             // checkmark instead of leaving it stuck on.
             LaunchedEffect(loadState) {
@@ -105,15 +94,25 @@ fun SyncIconButton(
 
             Icon(
                 icon,
-                modifier =
-                    if (loadState is LoadState.Loading) {
-                        Modifier.graphicsLayer { rotationZ = angle }
-                    } else {
-                        Modifier
-                    },
+                modifier = if (loadState is LoadState.Loading) Modifier.spinning() else Modifier,
                 contentDescription = stringResource(Res.string.synchronize),
                 tint = MaterialTheme.colorScheme.onBackground,
             )
         }
     }
+}
+
+/** Applied only while loading: a composed infinite transition keeps the window drawing frames, even when nothing reads it. */
+@Composable
+private fun Modifier.spinning(): Modifier {
+    val angle by
+        rememberInfiniteTransition().animateFloat(
+            initialValue = 0F,
+            targetValue = 360F,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(SPIN_DURATION_MILLIS, easing = LinearEasing),
+                ),
+        )
+    return graphicsLayer { rotationZ = angle }
 }

@@ -1,12 +1,17 @@
 package com.cereal.client.presentation.logs
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import com.cereal.client.domain.model.artifact.Artifact
 import com.cereal.client.domain.model.logging.LoggingEvent
 import com.cereal.client.domain.model.logging.LoggingPriority
@@ -114,6 +119,45 @@ class LogViewTest {
             onNodeWithText("info-line-message").assertDoesNotExist()
             onNodeWithText("warning-line-message").assertDoesNotExist()
         }
+
+    /** A full log drops its oldest line for each new one, so neither its size nor a line's index tells what's new. */
+    private fun fullLog(newest: Int) = (newest - 499..newest).map { logEvent(LoggingPriority.INFO, "line $it").copy(timestamp = Date(it.toLong())) }
+
+    @Test
+    fun autoScrollFollowsAFullLog() =
+        runScreenTest {
+            var events by mutableStateOf(fullLog(newest = 1000))
+            setScreenContent { TaskLogSection(events = events, onClear = {}) }
+            waitForIdle()
+            onNodeWithText("line 1000").assertIsDisplayed()
+
+            events = fullLog(newest = 1040)
+            waitForIdle()
+
+            onNodeWithText("line 1040").assertIsDisplayed()
+        }
+
+    @Test
+    fun aFullLogKeepsItsPlaceWithAutoScrollOff() =
+        runScreenTest {
+            var events by mutableStateOf(fullLog(newest = 1000))
+            setScreenContent { TaskLogSection(events = events, onClear = {}) }
+            onNodeWithText("Auto-scroll").performClick()
+            onNode(hasScrollToIndexAction()).performScrollToIndex(200)
+            onNodeWithText("line 701").assertIsDisplayed()
+
+            events = fullLog(newest = 1040)
+            waitForIdle()
+
+            onNodeWithText("line 701").assertIsDisplayed()
+        }
+
+    @Test
+    fun linesLoggedInTheSameMillisecondGetUniqueKeys() {
+        val events = listOf(0L, 0L, 5L, 5L, 5L, 6L).map { logEvent(LoggingPriority.INFO, "same").copy(timestamp = Date(it)) }
+
+        assertEquals(events.size, events.withKeys().distinctBy { it.key }.size)
+    }
 
     @Test
     fun listsArtifactsAndDownloadsTheClickedOne() =

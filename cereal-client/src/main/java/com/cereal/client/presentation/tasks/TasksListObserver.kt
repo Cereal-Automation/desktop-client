@@ -75,7 +75,7 @@ class TasksListObserver(
                             withContext(dispatcherProvider.main) {
                                 if (result is SuspendableResult.Failure) onLoadFailed()
                                 result.handleFailureOrElse(errorResolver) { setups ->
-                                    setupsByGroupId[group.id] = setups.map { it.scriptPackageInstance }
+                                    setupsByGroupId[group.id] = setups
                                     report()
                                 }
                             }

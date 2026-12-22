@@ -165,7 +165,7 @@ class TasksScreenWorld(
                 errorResolver,
                 GetTaskGroupsInteractor(tasksRepository),
                 ObserveTasksInteractor(tasksRepository),
-                GetScriptsInGroupInteractor(scriptInstances, tasksRepository),
+                GetScriptsInGroupInteractor(scriptInstances),
             ),
             errorResolver,
             ReportScriptIssueInteractor(systemProvider, GitHubIssueUrlBuilder()),
