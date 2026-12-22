@@ -36,6 +36,10 @@ class EmailNotificationStrategy : NotificationStrategy<EmailNotificationData> {
                         put("mail.smtp.host", smtpHost)
                         put("mail.smtp.port", smtpPort.toString())
                         put("mail.smtp.auth", "true")
+                        // Jakarta Mail waits forever by default.
+                        put("mail.smtp.connectiontimeout", TIMEOUT_MS)
+                        put("mail.smtp.timeout", TIMEOUT_MS)
+                        put("mail.smtp.writetimeout", TIMEOUT_MS)
                         if (useTls) {
                             put("mail.smtp.starttls.enable", "true")
                         }
@@ -64,5 +68,9 @@ class EmailNotificationStrategy : NotificationStrategy<EmailNotificationData> {
             logger.error("Failed to send email notification", e)
             throw e
         }
+    }
+
+    private companion object {
+        const val TIMEOUT_MS = "15000"
     }
 }

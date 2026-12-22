@@ -39,6 +39,7 @@ import com.cereal.client.presentation.tasks.script.overview.ScriptRequest
 import com.cereal.client.presentation.tasks.script.overview.ScriptSelectionViewModel
 import com.cereal.client.presentation.tasks.script.overview.configuration.ScriptConfigurationViewModel
 import kotlinx.coroutines.CoroutineScope
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 
 object ViewModelModule {
@@ -101,10 +102,10 @@ object ViewModelModule {
                     get(),
                 )
             }
-            factory {
+            factory { (errorResolver: ErrorResolver) ->
                 TasksActionHandler(
                     get(),
-                    get(),
+                    errorResolver,
                     get(),
                     get(),
                     get(),
@@ -117,22 +118,24 @@ object ViewModelModule {
                     get(),
                 )
             }
-            factory {
+            factory { (errorResolver: ErrorResolver) ->
                 TasksListObserver(
                     get(),
-                    get(),
+                    errorResolver,
                     get(),
                     get(),
                     get(),
                 )
             }
             factory {
+                // Shared, so failures in the handler and the observer reach the dialog this page shows.
+                val errorResolver = get<ErrorResolver>()
                 TasksViewModel(
                     get(),
                     get(),
-                    get(),
-                    get(),
-                    get(),
+                    get { parametersOf(errorResolver) },
+                    get { parametersOf(errorResolver) },
+                    errorResolver,
                     get(),
                     get(),
                     get(),
@@ -256,7 +259,7 @@ object ViewModelModule {
                     get(),
                 )
             }
-            factory { (scope: CoroutineScope) -> ProfileViewModel(scope, get(), get(), get(), get()) }
+            factory { (scope: CoroutineScope) -> ProfileViewModel(scope, get(), get(), get(), get(), get()) }
             factory { (scope: CoroutineScope) ->
                 NotificationCenterViewModel(
                     scope = scope,

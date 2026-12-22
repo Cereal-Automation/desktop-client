@@ -352,6 +352,60 @@ class ScriptSelectionViewModelTest {
         coVerify(exactly = 0) { startScriptInteractor(any(), any()) }
     }
 
+    @Test
+    fun `editing a setup whose script is gone opens no other script's form`() {
+        coEvery { getScriptsInteractor(any()) } returns flowOf(SuspendableResult.Success(listOf(aScriptPackage("com.example.other", "Other"))))
+
+        val viewModel = createViewModel(initialScriptPackageInstance = fixtures.aScriptPackageInstance("setup-1", "com.example.gone"), editing = true)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.configurationViewState.value is ScriptSelectionState.Config.None)
+    }
+
+    @Test
+    fun `a failed load of the installed scripts can be retried`() {
+        coEvery { getScriptsInteractor(any()) } returnsMany
+            listOf(
+                flowOf(SuspendableResult.Failure(RuntimeException("boom"))),
+                flowOf(SuspendableResult.Success(listOf(aScriptPackage("com.example.a", "A")))),
+            )
+        val viewModel = createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.overviewViewState.value is ScriptSelectionState.Overview.Failed)
+
+        viewModel.retryLoadInstalledScripts()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.overviewViewState.value is ScriptSelectionState.Overview.Single)
+    }
+
+    @Test
+    fun `a double click on start creates one setup`() {
+        stubNotificationChannelsConfigured(true)
+        stubStartScriptSucceeds()
+        val viewModel = createViewModelWithSelectedScript(emptySet())
+
+        viewModel.launchScript()
+        viewModel.launchScript()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { startScriptInteractor(any(), any()) }
+    }
+
+    @Test
+    fun `a double click on start doesn't skip the notification warning`() {
+        stubNotificationChannelsConfigured(false)
+        stubStartScriptSucceeds()
+        val viewModel = createViewModelWithSelectedScript(emptySet())
+
+        viewModel.launchScript()
+        viewModel.launchScript()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.showNoNotificationChannelsWarning.value)
+        coVerify(exactly = 0) { startScriptInteractor(any(), any()) }
+    }
+
     private fun launch(viewModel: ScriptSelectionViewModel) {
         viewModel.launchScript()
         dispatcher.scheduler.advanceUntilIdle()

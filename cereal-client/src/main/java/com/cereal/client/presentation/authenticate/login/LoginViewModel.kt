@@ -78,6 +78,13 @@ class LoginViewModel(
      */
     val setupState: State<SetupProgress?> = _setupState
 
+    private val _awaitingBrowser = mutableStateOf(false)
+
+    /** True while an SSO sign-in waits for the user to finish in the browser; see [cancelBrowserSignIn]. */
+    val awaitingBrowser: State<Boolean> = _awaitingBrowser
+
+    private var authenticationJob: Job? = null
+
     private var authenticatedUser: User? = null
 
     init {
@@ -99,7 +106,7 @@ class LoginViewModel(
 
                     _isAuthenticated.value =
                         authenticatedUser != null &&
-                        _loadingState.value is LoadState.NotLoading
+                        _loadingState.value !is LoadState.Loading
                 }
             }
         }
@@ -148,6 +155,7 @@ class LoginViewModel(
     /** Pre-fills the username field, e.g. after a successful forgot-password flow. */
     fun prefillUsername(email: String) {
         _username.value = email
+        clearError()
     }
 
     fun login() {
@@ -158,7 +166,7 @@ class LoginViewModel(
         authenticate(AuthType.REGULAR) {
             authenticateInteractor(
                 AuthenticateInteractor.Params(
-                    username = _username.value,
+                    username = _username.value.trim(),
                     password = _password.value,
                     twoFactorCode = currentTwoFactorCode(),
                 ),
@@ -193,6 +201,18 @@ class LoginViewModel(
     }
 
     /**
+     * Abandons an SSO sign-in the user did not finish in the browser. Closing the browser tab sends no
+     * signal back, so without this the form stays blocked until the sign-in times out.
+     */
+    fun cancelBrowserSignIn() {
+        if (!_awaitingBrowser.value) return
+
+        authenticationJob?.cancel()
+        _awaitingBrowser.value = false
+        _loadingState.value = LoadState.NotLoading()
+    }
+
+    /**
      * A sign-in attempt is a no-op when already signed in as a non-guest (guests may still upgrade
      * via a real login) or while another authentication is in flight.
      */
@@ -211,63 +231,68 @@ class LoginViewModel(
     ) {
         _loadingState.value = LoadState.Loading(authType)
         _setupState.value = null
+        _awaitingBrowser.value = authType == AuthType.GOOGLE || authType == AuthType.DISCORD
 
-        coroutineScope.launch(dispatcherProvider.io) {
-            // Bookkeeping is confined to the main dispatcher (below), so plain vars are race-free.
-            var failed = false
-            var graceElapsed = false
-            var latestProgress: SetupProgress? = null
-            var graceJob: Job? = null
+        authenticationJob =
+            coroutineScope.launch(dispatcherProvider.io) {
+                // Bookkeeping is confined to the main dispatcher (below), so plain vars are race-free.
+                var failed = false
+                var graceElapsed = false
+                var latestProgress: SetupProgress? = null
+                var graceJob: Job? = null
 
-            obtainResults().collect { result ->
-                withContext(dispatcherProvider.main) {
-                    when (result) {
-                        is SuspendableResult.Failure -> {
-                            failed = true
-                            graceJob?.cancel()
-                            _setupState.value = null
-                            if (result.error is TwoFactorRequiredException && !_twoFactorRequired.value) {
-                                // Password accepted; move to the code step. Not an error to show yet.
-                                _twoFactorRequired.value = true
-                                _loadingState.value = LoadState.NotLoading()
-                            } else {
-                                _loadingState.value = LoadState.Error(result.error.localizedMessage)
+                obtainResults().collect { result ->
+                    withContext(dispatcherProvider.main) {
+                        _awaitingBrowser.value = false
+                        when (result) {
+                            is SuspendableResult.Failure -> {
+                                failed = true
+                                graceJob?.cancel()
+                                _setupState.value = null
+                                if (result.error is TwoFactorRequiredException && !_twoFactorRequired.value) {
+                                    // Password accepted; move to the code step. Not an error to show yet.
+                                    _twoFactorRequired.value = true
+                                    _loadingState.value = LoadState.NotLoading()
+                                } else {
+                                    _loadingState.value = LoadState.Error(result.error.localizedMessage)
+                                }
                             }
-                        }
 
-                        is SuspendableResult.Success -> {
-                            val progress = result.value.toSetupProgress()
-                            latestProgress = progress
-                            if (graceJob == null) {
-                                // Only reveal the setup view if setup is still running after a short grace
-                                // period, so fast (cached) logins go straight into the app without a flash.
-                                graceJob =
-                                    coroutineScope.launch(dispatcherProvider.main) {
-                                        delay(SETUP_VIEW_GRACE_MILLIS)
-                                        graceElapsed = true
-                                        if (!failed) {
-                                            _setupState.value = latestProgress
+                            is SuspendableResult.Success -> {
+                                val progress = result.value.toSetupProgress()
+                                latestProgress = progress
+                                if (graceJob == null) {
+                                    // Only reveal the setup view if setup is still running after a short grace
+                                    // period, so fast (cached) logins go straight into the app without a flash.
+                                    graceJob =
+                                        coroutineScope.launch(dispatcherProvider.main) {
+                                            delay(SETUP_VIEW_GRACE_MILLIS)
+                                            graceElapsed = true
+                                            if (!failed) {
+                                                _setupState.value = latestProgress
+                                            }
                                         }
-                                    }
-                            } else if (graceElapsed) {
-                                _setupState.value = progress
+                                } else if (graceElapsed) {
+                                    _setupState.value = progress
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            withContext(dispatcherProvider.main) {
-                if (!failed) {
-                    graceJob?.cancel()
-                    resetTwoFactor()
-                    _setupState.value = null
-                    _loadingState.value = LoadState.NotLoading()
-                    _isAuthenticated.value = true
-                    _loginSuccess.emit(Unit)
+                withContext(dispatcherProvider.main) {
+                    if (!failed) {
+                        graceJob?.cancel()
+                        resetTwoFactor()
+                        // The main screen keeps this view model for the app's lifetime: don't offer the password after a sign-out.
+                        _password.value = ""
+                        _setupState.value = null
+                        _loadingState.value = LoadState.NotLoading()
+                        _isAuthenticated.value = true
+                        _loginSuccess.emit(Unit)
+                    }
                 }
             }
-        }
     }
 
     fun loginAsGuest() {

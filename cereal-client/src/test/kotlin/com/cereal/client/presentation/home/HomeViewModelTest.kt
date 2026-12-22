@@ -23,7 +23,9 @@ import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.configuration.ConfigItemType
 import com.cereal.client.domain.model.script.configuration.ConfigValue
 import com.cereal.client.domain.model.task.ScriptPackageGroup
+import com.cereal.client.domain.repository.LlmProviderConfigRepository
 import com.cereal.client.domain.repository.ScriptInstanceRepository
+import com.cereal.client.domain.repository.ScriptRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryApplicationRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryCustomDatasetRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryLlmProviderConfigRepository
@@ -59,6 +61,7 @@ import io.mockk.coVerify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -94,6 +97,7 @@ class HomeViewModelTest {
         agent: ScriptPackage? = anAgentPackage(),
         hasAiProvider: Boolean? = true,
         previousRuns: ScriptInstanceRepository = world.scriptInstances,
+        scriptRepository: ScriptRepository = scripts,
     ): HomeViewModel {
         scripts.seed(listOfNotNull(agent))
         val dispatchers = dispatcherProvider()
@@ -101,7 +105,7 @@ class HomeViewModelTest {
             HomeViewModel(
                 scope = CoroutineScope(dispatchers.main),
                 dispatcherProvider = dispatchers,
-                getScriptsInteractor = GetScriptsInteractor(scripts),
+                getScriptsInteractor = GetScriptsInteractor(scriptRepository),
                 getSdkVersionInteractor = GetSdkVersionInteractor(InMemoryApplicationRepository()),
                 getScriptConfigDefinitionInteractor = GetScriptConfigDefinitionInteractor(InMemoryProxyRepository(), InMemoryCustomDatasetRepository()),
                 prefillGoalRunFormInteractor = world.prefillGoalRunFormInteractor,
@@ -135,13 +139,13 @@ class HomeViewModelTest {
         return vm
     }
 
-    private suspend fun TestScope.aiProvider(): HomeAiProviderViewModel {
+    private suspend fun TestScope.aiProvider(configs: LlmProviderConfigRepository = llmConfigs): HomeAiProviderViewModel {
         val dispatchers = dispatcherProvider()
         val vm =
             HomeAiProviderViewModel(
                 scope = CoroutineScope(dispatchers.main),
                 dispatcherProvider = dispatchers,
-                getLlmProviderConfigInteractor = GetLlmProviderConfigInteractor(llmConfigs),
+                getLlmProviderConfigInteractor = GetLlmProviderConfigInteractor(configs),
                 connectLlmProviderInteractor = ConnectLlmProviderInteractor(llmProvider, llmConfigs),
                 errorResolver = ErrorResolver(),
             )
@@ -163,6 +167,20 @@ class HomeViewModelTest {
             val vm = homeWith(agent = anAgentRequiringNewerClient())
 
             assertEquals(HomeComposerSlot.UpdateRequired, vm.slot.value)
+        }
+
+    @Test
+    fun `scripts that fail to load show Try again, which loads them`() =
+        runTest {
+            val flaky = FlakyScripts(scripts)
+            val vm = homeWith(scriptRepository = flaky)
+            assertEquals(HomeComposerSlot.LoadFailed, vm.slot.value)
+
+            flaky.fails = false
+            vm.onRetryLoad()
+            advanceUntilIdle()
+
+            assertEquals(HomeComposerSlot.Composer, vm.slot.value)
         }
 
     @Test
@@ -326,6 +344,20 @@ class HomeViewModelTest {
                     .id,
                 vm.startedTaskId.value,
             )
+        }
+
+    @Test
+    fun `a double click on Start creates one goal run`() =
+        runTest {
+            world.notificationSettings.setDiscordWebhookEnabled(true)
+            val vm = homeWith()
+            vm.fillIn()
+
+            vm.onStart()
+            vm.onStart()
+            advanceUntilIdle()
+
+            assertEquals(1, world.scriptInstances.getScriptPackageInstances().size)
         }
 
     @Test
@@ -754,6 +786,52 @@ class HomeViewModelTest {
         }
 
     @Test
+    fun `picking another provider while connecting drops the first one's result`() =
+        runTest {
+            llmConfigs.clear()
+            llmProvider.listModelsLatencyMillis = 1_000
+            llmProvider.listModelsError = LlmCallException.Authentication()
+            val vm = aiProvider()
+            vm.setup.apiKeyState.text = "bad-key"
+
+            vm.onConnect()
+            runCurrent()
+            vm.onSelectPreset(LlmPreset.ANTHROPIC)
+            assertFalse(vm.isConnecting.value)
+            advanceUntilIdle()
+
+            assertNull(vm.connectError.value)
+        }
+
+    @Test
+    fun `submitting twice connects once`() =
+        runTest {
+            llmConfigs.clear()
+            val vm = aiProvider()
+            vm.setup.apiKeyState.text = "good-key"
+
+            vm.onConnect()
+            vm.onConnect()
+            advanceUntilIdle()
+
+            assertEquals(1, llmProvider.listModelsRequests.size)
+        }
+
+    @Test
+    fun `a connection that fails to load can be loaded again`() =
+        runTest {
+            val flaky = FlakyLlmConfigs(llmConfigs)
+            val vm = aiProvider(flaky)
+            assertEquals(HomeAiProviderState.Failed, vm.state.value)
+
+            flaky.fails = false
+            vm.onRetryLoad()
+            advanceUntilIdle()
+
+            assertEquals(HomeAiProviderState.Configured(AiProviderUiModel(LlmPreset.ANTHROPIC)), vm.state.value)
+        }
+
+    @Test
     fun `a passing Connect saves the connection, with no model, and reports the provider`() =
         runTest {
             llmConfigs.clear()
@@ -774,6 +852,30 @@ class HomeViewModelTest {
 
             assertEquals(HomeAiProviderState.Configured(AiProviderUiModel(LlmPreset.ANTHROPIC)), vm.state.value)
         }
+}
+
+/** Fails to list the installed scripts while [fails]. */
+private class FlakyScripts(
+    private val delegate: ScriptRepository,
+) : ScriptRepository by delegate {
+    var fails = true
+
+    override suspend fun getInstalledScripts(): Flow<List<ScriptPackage>> {
+        if (fails) throw CerealException("Offline")
+        return delegate.getInstalledScripts()
+    }
+}
+
+/** Fails to read the saved connection while [fails]. */
+private class FlakyLlmConfigs(
+    private val delegate: LlmProviderConfigRepository,
+) : LlmProviderConfigRepository by delegate {
+    var fails = true
+
+    override suspend fun get(): LlmConnection? {
+        if (fails) throw CerealException("Unreadable")
+        return delegate.get()
+    }
 }
 
 /** Holds back the previous runs' read while [slow], to catch Home between an agent update and its reselect. */

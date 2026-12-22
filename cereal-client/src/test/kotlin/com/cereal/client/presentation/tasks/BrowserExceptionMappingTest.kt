@@ -4,6 +4,7 @@ import com.cereal.client.application.exception.ChromeNotInstalledException
 import dev.kdriver.core.exceptions.BrowserExecutableNotFoundException
 import dev.kdriver.core.exceptions.NoBrowserExecutablePathException
 import org.junit.jupiter.api.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -30,5 +31,12 @@ class BrowserExceptionMappingTest {
         val input = RuntimeException("unrelated")
         val result = mapBrowserException(input)
         assertNull(result)
+    }
+
+    @Test
+    fun `parseFormPostData keeps a malformed escape as sent instead of failing the interaction`() {
+        val result = parseFormPostData("discount=100%&name=a%20b", "application/x-www-form-urlencoded")
+
+        assertEquals(mapOf("discount" to "100%", "name" to "a b"), result)
     }
 }

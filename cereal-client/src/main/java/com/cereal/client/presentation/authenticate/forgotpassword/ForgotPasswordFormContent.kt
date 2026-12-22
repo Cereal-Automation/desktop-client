@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AlternateEmail
@@ -22,6 +24,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.authenticate.components.AuthErrorMessage
 import com.cereal.client.presentation.authenticate.components.AuthTextField
@@ -71,9 +74,11 @@ fun ForgotPasswordFormContent(
         AuthTextField(
             label = stringResource(Res.string.email_address),
             value = viewModel.email.value,
-            onValueChange = { viewModel.email.value = it },
+            onValueChange = { viewModel.onEmailChanged(it) },
             placeholder = stringResource(Res.string.email_address_placeholder),
             icon = Icons.Default.AlternateEmail,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { viewModel.submit() }),
             modifier =
                 (focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
                     .testTag(ForgotPasswordTestTags.EMAIL_FIELD),
@@ -88,6 +93,7 @@ fun ForgotPasswordFormContent(
 
         CerealButton(
             onClick = { viewModel.submit() },
+            enabled = viewModel.email.value.isNotBlank(),
             modifier = Modifier.fillMaxWidth().testTag(ForgotPasswordTestTags.SUBMIT_BUTTON),
             type = CerealButtonType.Primary,
             size = CerealButtonSize.Large,

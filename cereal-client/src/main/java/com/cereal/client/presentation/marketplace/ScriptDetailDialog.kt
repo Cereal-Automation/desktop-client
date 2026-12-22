@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -101,10 +105,28 @@ fun ScriptDetailDialog(
     LaunchedEffect(script.id) {
         viewModel.onScriptLoaded(script)
     }
+
+    // Closing the dialog cancels its work, e.g. a checkout the user is paying for in the browser, so a stray
+    // click or Escape must not. The close button stays as the way out, except halfway through an uninstall.
+    val dismissUnlessBusy: () -> Unit = {
+        val state = viewModel.installState.value
+        val busy =
+            state == ScriptDetailViewModel.InstallState.Installing ||
+                state == ScriptDetailViewModel.InstallState.AwaitingCheckout ||
+                state == ScriptDetailViewModel.InstallState.Removing
+        if (!busy) onDismiss()
+    }
+    // The description is written by the script's author: open its links through the http(s)-only check.
+    val uriHandler =
+        remember(viewModel) {
+            object : UriHandler {
+                override fun openUri(uri: String) = viewModel.onOpenUrl(uri)
+            }
+        }
     Popup(
         alignment = Alignment.Center,
         properties = PopupProperties(focusable = true),
-        onDismissRequest = onDismiss,
+        onDismissRequest = dismissUnlessBusy,
     ) {
         // Full-window scrim: dims the marketplace behind the dialog, and a click on it dismisses.
         Box(
@@ -112,7 +134,7 @@ fun ScriptDetailDialog(
                 Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f))
-                    .clickable(interactionSource = null, indication = null, onClick = onDismiss),
+                    .clickable(interactionSource = null, indication = null, onClick = dismissUnlessBusy),
             contentAlignment = Alignment.Center,
         ) {
             CerealCard(
@@ -125,7 +147,7 @@ fun ScriptDetailDialog(
                         .clickable(interactionSource = null, indication = null) {}
                         .onKeyEvent { event ->
                             if (event.key == Key.Escape && event.type == KeyEventType.KeyDown) {
-                                onDismiss()
+                                dismissUnlessBusy()
                                 true
                             } else {
                                 false
@@ -144,12 +166,13 @@ fun ScriptDetailDialog(
                                     text = script.title,
                                     style = MaterialTheme.typography.headlineSmall,
                                     maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false),
                                 )
                             }
                         },
                         actions = {
-                            CerealIconButton(onClick = onDismiss) {
+                            CerealIconButton(onClick = onDismiss, enabled = installState != ScriptDetailViewModel.InstallState.Removing) {
                                 Icon(Icons.Filled.Close, stringResource(Res.string.close))
                             }
                         },
@@ -181,10 +204,12 @@ fun ScriptDetailDialog(
                         script.description?.let { desc ->
                             if (desc.isNotBlank()) {
                                 DetailSection(title = null) {
-                                    MarkdownText(
-                                        text = desc,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
+                                    CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                                        MarkdownText(
+                                            text = desc,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    }
                                 }
                             }
                         }

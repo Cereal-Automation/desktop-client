@@ -171,6 +171,8 @@ class TaskManager(
             // avoiding a race condition where a stale task object (with a null job) passes
             // the pre-start check after another coroutine has already started the same task.
             val freshTask = tasksRepository.getTask(task.id) ?: return@withLock
+            // A double click on start: the task already does what was asked.
+            if (freshTask.job?.isActive == true) return@withLock
             performPreStartCheck(freshTask)
 
             val executor =

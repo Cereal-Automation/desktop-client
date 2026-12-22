@@ -10,6 +10,7 @@ import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
 import com.cereal.client.presentation.tasks.dialog.models.SelectedCsvFile
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -26,6 +27,10 @@ class ImportFromFileViewModel(
     val fileErrorMessage = mutableStateOf<String?>(null)
     val fileTypeName = mutableStateOf<String?>(null)
 
+    val errorAction = errorResolver.errorAction
+
+    private var openFileJob: Job? = null
+
     init {
         when (datasetType) {
             is DatasetType.Custom, is DatasetType.ConfigList -> fileTypeName.value = "CSV"
@@ -34,35 +39,43 @@ class ImportFromFileViewModel(
     }
 
     fun onOpenFile(file: File) {
-        scope.launch(dispatcherProvider.io) {
-            openDatasetFileInteractor(
-                OpenDatasetFileInteractor.Params(datasetType, file),
-            ) { result ->
-                withContext(dispatcherProvider.main) {
-                    result.fold({ result ->
-                        selectedFile.value = SelectedCsvFile(file, result.fileInfo)
-                    }, { error ->
-                        fileErrorMessage.value =
-                            when (error) {
-                                is InvalidFileException -> {
-                                    error.message ?: "File contains invalid data."
-                                }
+        // Drop the previous pick: its error must not linger next to a valid file, and it must not stay
+        // importable when the new file turns out to be invalid or finishes reading later.
+        openFileJob?.cancel()
+        selectedFile.value = null
+        fileErrorMessage.value = null
+        openFileJob =
+            scope.launch(dispatcherProvider.io) {
+                openDatasetFileInteractor(
+                    OpenDatasetFileInteractor.Params(datasetType, file),
+                ) { result ->
+                    withContext(dispatcherProvider.main) {
+                        result.fold({ result ->
+                            selectedFile.value = SelectedCsvFile(file, result.fileInfo)
+                        }, { error ->
+                            fileErrorMessage.value =
+                                when (error) {
+                                    is InvalidFileException -> {
+                                        error.message ?: "File contains invalid data."
+                                    }
 
-                                else -> {
-                                    error.message ?: "We couldn't read that file. Please check it and try again."
+                                    else -> {
+                                        error.message ?: "We couldn't read that file. Please check it and try again."
+                                    }
                                 }
-                            }
-                    })
+                        })
+                    }
                 }
             }
-        }
     }
 
     fun onDownloadTemplate(file: File) {
         scope.launch(dispatcherProvider.io) {
             downloadDatasetFileInteractor(DownloadDatasetTemplateFileInteractor.Params(datasetType, file)) { result ->
-                result.handleFailureOrElse(errorResolver) {
-                    // No-op
+                withContext(dispatcherProvider.main) {
+                    result.handleFailureOrElse(errorResolver) {
+                        // No-op
+                    }
                 }
             }
         }

@@ -121,6 +121,37 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `the notification badge follows login and logout`() {
+        val authenticatedUser = MutableStateFlow<SuspendableResult<User?, Exception>>(SuspendableResult.Success(null))
+        coEvery { getAuthenticatedUserInteractor(any()) } returns authenticatedUser
+        // Like the real repository: observing without a logged-in user fails and ends the flow.
+        coEvery { observeUnseenNotificationCountInteractor(any()) } answers {
+            flowOf(
+                if ((authenticatedUser.value as SuspendableResult.Success).value == null) {
+                    SuspendableResult.Failure(CerealException("not logged in"))
+                } else {
+                    SuspendableResult.Success(3)
+                },
+            )
+        }
+        val viewModel = createViewModel()
+
+        fun badge(): Int? {
+            dispatcher.scheduler.advanceUntilIdle()
+            return viewModel.menuItems.value
+                .first { it.route is Root.Routing.NotificationCenter }
+                .badge
+        }
+        assertNull(badge())
+
+        authenticatedUser.value = SuspendableResult.Success(user())
+        assertEquals(3, badge())
+
+        authenticatedUser.value = SuspendableResult.Success(null)
+        assertNull(badge())
+    }
+
+    @Test
     fun `a white-label build keeps landing on Tasks and has no Home item`() {
         every { applicationConfig.isBranded } returns true
         val viewModel = createViewModel()

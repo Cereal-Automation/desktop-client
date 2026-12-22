@@ -19,6 +19,7 @@ import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.navigation.MenuReselectionCoordinator
 import com.cereal.client.presentation.navigation.Root
 import com.cereal.client.presentation.view.group.DetailListViewItem
+import com.cereal.client.presentation.view.group.DetailViewState
 import com.cereal.client.presentation.view.group.GroupViewState
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import io.mockk.coEvery
@@ -27,6 +28,9 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -358,6 +362,109 @@ class ProxyViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(null, viewModel.selectedGroup.value)
+    }
+
+    @Test
+    fun `a failed groups load is flagged and can be retried`() {
+        coEvery { getProxyGroupsInteractor(any()) } returnsMany
+            listOf(
+                flowOf(SuspendableResult.Failure(Exception("db"))),
+                flowOf(SuspendableResult.Success(listOf(stubGroup()))),
+            )
+        createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.groupsLoadFailed.value)
+
+        viewModel.onRetryLoadGroups()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(false, viewModel.groupsLoadFailed.value)
+        assertEquals(listOf(stubGroup()), viewModel.groups.value)
+    }
+
+    @Test
+    fun `a failed details load is flagged and can be retried`() {
+        coEvery { getProxiesInteractor(any()) } returnsMany
+            listOf(
+                flowOf(SuspendableResult.Failure(Exception("db"))),
+                flowOf(SuspendableResult.Success(listOf(failedProxy()))),
+            )
+        createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onShowDetails(stubGroup())
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.detailsLoadFailed.value)
+
+        viewModel.onRetryLoadDetails()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(false, viewModel.detailsLoadFailed.value)
+        assertTrue(viewModel.detailsViewState.value is DetailViewState.Filled)
+    }
+
+    @Test
+    fun `double-clicking create only creates one group`() {
+        createViewModel()
+        viewModel.onCreateProxyGroup()
+
+        viewModel.createGroup("New group")
+        viewModel.createGroup("New group")
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { createProxyGroupInteractor(any(), any()) }
+    }
+
+    @Test
+    fun `double-clicking import only imports once and import is possible again afterwards`() {
+        createViewModel()
+        viewModel.onImportFromFile(stubGroup())
+
+        viewModel.onDatasetFileSelected(File("proxies.txt"))
+        viewModel.onDatasetFileSelected(File("proxies.txt"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { addProxiesFromFileToGroupInteractor(any(), any()) }
+        assertEquals(false, viewModel.isImporting.value)
+    }
+
+    @Test
+    fun `a groups update keeps the group a table dialog was opened for`() {
+        val other = stubGroup().copy(id = "group-0", name = "Group 0")
+        val updates = MutableSharedFlow<SuspendableResult<List<ProxyGroup>, Exception>>(replay = 1)
+        updates.tryEmit(SuspendableResult.Success(listOf(other, stubGroup())))
+        coEvery { getProxyGroupsInteractor(any()) } returns updates
+        createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onEditProxyGroup(stubGroup())
+
+        updates.tryEmit(SuspendableResult.Success(listOf(other, stubGroup().copy(numberOfItems = 5))))
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.editGroup("Renamed")
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { updateProxyGroupInteractor(UpdateProxyGroupInteractor.Params("group-1", "Renamed"), any()) }
+    }
+
+    @Test
+    fun `deleting a group stops its running test so another group can be tested`() {
+        coEvery { getProxiesInteractor(any()) } returns flowOf(SuspendableResult.Success(listOf(failedProxy())))
+        every { checkProxiesInGroupInteractor.run(any()) } returns flow { awaitCancellation() }
+        coEvery { deleteProxyGroupInteractor(any(), any()) } coAnswers {
+            secondArg<suspend (SuspendableResult<Unit, Exception>) -> Unit>()(SuspendableResult.Success(Unit))
+        }
+        createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onShowDetails(stubGroup())
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onTestAllInGroup()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.isCheckingGroup.value)
+
+        viewModel.deleteGroup()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(false, viewModel.isCheckingGroup.value)
+        assertTrue(viewModel.inFlightProxyIds.value.isEmpty())
     }
 
     private fun failedProxy() =

@@ -141,9 +141,9 @@ internal fun TaskGroupLabel(
     ) {
         SectionLabel(
             text = "${section.name.uppercase()} · ${section.setups.size}",
+            modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(),
         )
-        Spacer(Modifier.weight(1f))
         MoreOptionsMenu(tint = CerealTheme.colorScheme.contentTertiary, buttonModifier = Modifier.size(28.dp)) { close ->
             GroupMenuOption.entries.forEach { option ->
                 MenuItem(stringResource(option.label)) {
@@ -155,7 +155,16 @@ internal fun TaskGroupLabel(
     }
 }
 
-/** A task setup's header row: chevron, avatar, name, counts, stepper, Start all / Stop all and its "···" menu. */
+/**
+ * Below this list width (the inspector open in a window that isn't maximized) a row's fixed-width items don't all fit,
+ * and the last ones, its action and "···" menu, would be pushed out. Compact rows leave out what they can do without.
+ */
+internal val CompactListWidth = 600.dp
+
+/**
+ * A task setup's header row: chevron, avatar, name, counts, stepper, Start all / Stop all and its "···" menu. The
+ * counts are left out when [compact].
+ */
 @Composable
 internal fun TaskSetupRow(
     section: TaskSetupSection,
@@ -165,6 +174,7 @@ internal fun TaskSetupRow(
     onDecreaseTasks: () -> Unit,
     onIncreaseTasks: () -> Unit,
     onMenuOptionSelected: (SetupMenuOption) -> Unit,
+    compact: Boolean = false,
 ) {
     // The whole row toggles collapse; its buttons (stepper, Start/Stop all, "···") keep their own clicks.
     // The highlight follows the card's rounded top, and its rounded bottom while the setup is collapsed.
@@ -189,18 +199,20 @@ internal fun TaskSetupRow(
         }
         SetupAvatar(section.scriptName)
         SetupTitle(section, Modifier.weight(1f))
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (section.runningCount > 0) {
-                CountWithDot(stringResource(Res.string.setup_running_count, section.runningCount), CerealTheme.colorScheme.warning)
+        if (!compact) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (section.runningCount > 0) {
+                    CountWithDot(stringResource(Res.string.setup_running_count, section.runningCount), CerealTheme.colorScheme.warning)
+                }
+                if (section.failedCount > 0) {
+                    CountWithDot(stringResource(Res.string.setup_failed_count, section.failedCount), MaterialTheme.colorScheme.error)
+                }
+                CerealText(
+                    text = pluralStringResource(Res.plurals.tasks_count, section.taskCount, section.taskCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = CerealTheme.colorScheme.contentTertiary,
+                )
             }
-            if (section.failedCount > 0) {
-                CountWithDot(stringResource(Res.string.setup_failed_count, section.failedCount), MaterialTheme.colorScheme.error)
-            }
-            CerealText(
-                text = pluralStringResource(Res.plurals.tasks_count, section.taskCount, section.taskCount),
-                style = MaterialTheme.typography.bodySmall,
-                color = CerealTheme.colorScheme.contentTertiary,
-            )
         }
         section.stepper?.let { ConcurrentTaskStepper(it, onDecreaseTasks, onIncreaseTasks) }
         CerealOutlinedIconButton(
@@ -219,7 +231,7 @@ internal fun TaskSetupRow(
 
 /**
  * A task setup with exactly one task, as one row: the setup's avatar and name, then that task's message, time,
- * status and action. Clicking it selects the task, like a task row.
+ * status and action. Clicking it selects the task, like a task row. The time and stepper are left out when [compact].
  */
 @Composable
 internal fun SingleTaskSetupRow(
@@ -233,6 +245,7 @@ internal fun SingleTaskSetupRow(
     onDecreaseTasks: () -> Unit,
     onIncreaseTasks: () -> Unit,
     onMenuOptionSelected: (SetupMenuOption) -> Unit,
+    compact: Boolean = false,
 ) {
     Box(
         modifier =
@@ -257,11 +270,11 @@ internal fun SingleTaskSetupRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // The chevron's slot, so avatars line up with expandable setups.
-            Spacer(Modifier.size(28.dp))
+            if (!compact) Spacer(Modifier.size(28.dp))
             SetupAvatar(section.scriptName)
             TitleAndMessage(section, task, Modifier.weight(1f))
-            TimeSince(task.statusSince)
-            if (task.isRunning) ActivityIndicator(size = 18.dp)
+            if (!compact) TimeSince(task.statusSince)
+            if (task.isRunning && !compact) ActivityIndicator(size = 18.dp)
             StatusChip(
                 status = task.status,
                 isRunning = task.isRunning,
@@ -269,7 +282,7 @@ internal fun SingleTaskSetupRow(
                 isSuccess = task.isSuccess,
                 isWaitingForYou = task.isWaitingForYou,
             )
-            section.stepper?.let { ConcurrentTaskStepper(it, onDecreaseTasks, onIncreaseTasks) }
+            section.stepper?.takeUnless { compact }?.let { ConcurrentTaskStepper(it, onDecreaseTasks, onIncreaseTasks) }
             TaskActionButton(task, onStartTask, onStopTask, onContinueClick)
             SetupMenu(section, onMenuOptionSelected)
         }

@@ -14,13 +14,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
 import com.cereal.client.presentation.view.LinearProgressBar
 import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.cancel
 import com.cereal_automation.cereal_client.generated.resources.installer_timer
 import com.cereal_automation.cereal_client.generated.resources.update
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 
@@ -50,7 +53,7 @@ fun CheckForUpdatesDownloadDialog(
         AlertDialog(
             modifier = Modifier.widthIn(min = 400.dp),
             onDismissRequest = { /* No-op during installer countdown */ },
-            title = { CerealText(stringResource(Res.string.installer_timer, timer)) },
+            title = { CerealText(pluralStringResource(Res.plurals.installer_timer, timer, timer)) },
             confirmButton = {
                 CerealTextButton(onClick = { onOpenInstaller(installerFile) }) {
                     CerealText(stringResource(Res.string.update).uppercase())
@@ -71,7 +74,13 @@ fun CheckForUpdatesDownloadDialog(
                     )
                 }
             },
-            confirmButton = {},
+            confirmButton = {
+                CerealTextButton(onClick = onDismiss) {
+                    CerealText(stringResource(Res.string.cancel))
+                }
+            },
+            // Dismissing cancels the download, so a stray click must not.
+            properties = DialogProperties(dismissOnClickOutside = false),
         )
     }
 }

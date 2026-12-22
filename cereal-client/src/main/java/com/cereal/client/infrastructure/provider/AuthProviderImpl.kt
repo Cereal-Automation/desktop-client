@@ -135,7 +135,13 @@ class AuthProviderImpl(
         }
 
     override suspend fun forgotPassword(email: String) {
-        marketplaceDataSource.forgotPassword(email)
+        try {
+            marketplaceDataSource.forgotPassword(email)
+        } catch (e: ApiException) {
+            e.throwIfThrottled()
+            if (e.httpStatus == HTTP_UNPROCESSABLE) throw CerealException(e.message, e)
+            throw e
+        }
     }
 
     private fun Script.toDomain(): ScriptEntitlement =
@@ -174,4 +180,5 @@ private fun ApiException.throwIfThrottled() {
     }
 }
 
+private const val HTTP_UNPROCESSABLE = 422
 private const val HTTP_TOO_MANY_REQUESTS = 429

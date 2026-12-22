@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +47,7 @@ import com.cereal.client.presentation.marketplace.ScriptBadge
 import com.cereal.client.presentation.marketplace.ScriptDetailDialog
 import com.cereal.client.presentation.marketplace.UpdateRequiredBadge
 import com.cereal.client.presentation.marketplace.handle
+import com.cereal.client.presentation.model.LoadState
 import com.cereal.client.presentation.tasks.script.overview.ScriptRequest
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealButton
@@ -54,11 +56,13 @@ import com.cereal.client.presentation.view.CerealCard
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
+import com.cereal.client.presentation.view.LoadingView
 import com.cereal.client.presentation.view.table.PaneToolbar
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.marketplace_remove
 import com.cereal_automation.cereal_client.generated.resources.marketplace_remove_running_tasks_blocked
 import com.cereal_automation.cereal_client.generated.resources.marketplace_removing
+import com.cereal_automation.cereal_client.generated.resources.marketplace_retry
 import com.cereal_automation.cereal_client.generated.resources.my_scripts
 import com.cereal_automation.cereal_client.generated.resources.my_scripts_empty_action_browse
 import com.cereal_automation.cereal_client.generated.resources.my_scripts_empty_message
@@ -108,22 +112,57 @@ fun MyScriptsScreen(
         PaneToolbar(title = stringResource(Res.string.my_scripts))
         HorizontalDivider(thickness = 1.dp, color = CerealTheme.colorScheme.border)
 
-        if (rows.isEmpty()) {
-            EmptyState(onOpenMarketplace = onOpenMarketplace)
-        } else {
-            LazyColumn(
-                contentPadding = PaddingValues(CerealTheme.spacing.xxl),
-                verticalArrangement = Arrangement.spacedBy(CerealTheme.spacing.sm),
-            ) {
-                items(rows, key = { it.scriptPackage.manifest.packageName to it.variantId }) { row ->
-                    InstalledScriptRow(
-                        row = row,
-                        onClick = { viewModel.onRowClicked(row) },
-                        onRemove = { viewModel.onRemoveClicked(row.scriptPackage) },
-                    )
+        when (val loadState = viewModel.loadState.value) {
+            is LoadState.Loading -> {
+                LoadingView()
+            }
+
+            is LoadState.Error -> {
+                ErrorState(message = loadState.message, onRetry = viewModel::onRetry)
+            }
+
+            is LoadState.NotLoading -> {
+                if (rows.isEmpty()) {
+                    EmptyState(onOpenMarketplace = onOpenMarketplace)
+                } else {
+                    LazyColumn(
+                        contentPadding = PaddingValues(CerealTheme.spacing.xxl),
+                        verticalArrangement = Arrangement.spacedBy(CerealTheme.spacing.sm),
+                    ) {
+                        items(rows, key = { it.scriptPackage.manifest.packageName to it.variantId }) { row ->
+                            InstalledScriptRow(
+                                row = row,
+                                onClick = { viewModel.onRowClicked(row) },
+                                onRemove = { viewModel.onRemoveClicked(row.scriptPackage) },
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ErrorState(
+    message: String,
+    onRetry: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(CerealTheme.spacing.lg, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CerealText(
+            modifier = Modifier.fillMaxWidth(0.5f),
+            text = message,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        CerealButton(
+            onClick = onRetry,
+            text = stringResource(Res.string.marketplace_retry),
+        )
     }
 }
 
@@ -184,7 +223,7 @@ private fun InstalledScriptRow(
                 .fillMaxWidth()
                 .then(
                     if (row.isClickable) {
-                        Modifier.pointerHoverIcon(PointerIcon.Hand).clickable(onClick = onClick)
+                        Modifier.pointerHoverIcon(PointerIcon.Hand).clickable(role = Role.Button, onClick = onClick)
                     } else {
                         Modifier
                     },
@@ -212,10 +251,13 @@ private fun InstalledScriptRow(
                     )
                     listing?.developer?.let { dev ->
                         CerealText(
+                            // Unweighted, so without a cap a long handle would leave no room for the name.
+                            modifier = Modifier.widthIn(max = 200.dp),
                             text = dev.handle,
                             style = MaterialTheme.typography.bodySmall,
                             color = CerealTheme.colorScheme.contentTertiary,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

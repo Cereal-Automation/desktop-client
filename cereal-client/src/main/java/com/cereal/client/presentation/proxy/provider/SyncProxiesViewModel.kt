@@ -16,7 +16,9 @@ import com.cereal.client.domain.model.proxy.ProxyVendor
 import com.cereal.client.domain.model.proxy.SyncTarget
 import com.cereal.client.presentation.error.ErrorResolver
 import com.github.kittinunf.result.coroutines.SuspendableResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -36,6 +38,9 @@ class SyncProxiesViewModel(
     private val getConnectedProxyProviderInteractor: GetConnectedProxyProviderInteractor,
     private val checkProxiesInGroupInteractor: CheckProxiesInGroupInteractor,
     private val errorResolver: ErrorResolver,
+    // Outlives the screen: a sync the user left "running in background" must not be cut off halfway
+    // through its writes when they navigate away.
+    private val backgroundScope: CoroutineScope = CoroutineScope(SupervisorJob()),
 ) {
     private val _state = mutableStateOf<SyncWizardState>(SyncWizardState.Closed)
     val state: State<SyncWizardState> = _state
@@ -90,19 +95,27 @@ class SyncProxiesViewModel(
     private fun loadContext(provider: ProxyVendor) {
         val startedIn = session
         scope.launch(dispatcherProvider.io) {
+            val groupsResult = getProxyGroupsInteractor(Interactor.None()).first()
             val groups =
-                getProxyGroupsInteractor
-                    .run(Interactor.None())
-                    .first()
-                    .map { SyncTargetGroupUiModel(id = it.id, name = it.name, proxyCount = it.numberOfItems.toLong()) }
-            // The API is the source of truth for traffic; null connector → no warning.
+                when (groupsResult) {
+                    is SuspendableResult.Success -> {
+                        groupsResult.value.map { SyncTargetGroupUiModel(id = it.id, name = it.name, proxyCount = it.numberOfItems.toLong()) }
+                    }
+
+                    is SuspendableResult.Failure -> {
+                        emptyList()
+                    }
+                }
+            // The API is the source of truth for traffic; null connector (or a failed read) → no warning.
+            val connectorResult = getConnectedProxyProviderInteractor(GetConnectedProxyProviderInteractor.Params(provider)).first()
             val zeroTraffic =
-                getConnectedProxyProviderInteractor
-                    .run(GetConnectedProxyProviderInteractor.Params(provider))
-                    .first()
-                    ?.let { it.availableTrafficGb <= 0.0 } ?: false
+                when (connectorResult) {
+                    is SuspendableResult.Success -> connectorResult.value?.let { it.availableTrafficGb <= 0.0 } ?: false
+                    is SuspendableResult.Failure -> false
+                }
             withContext(dispatcherProvider.main) {
                 if (session != startedIn) return@withContext
+                if (groupsResult is SuspendableResult.Failure) errorResolver.setError(groupsResult.error)
                 update { current ->
                     current.copy(
                         existingGroups = groups,
@@ -164,7 +177,7 @@ class SyncProxiesViewModel(
             ProxySyncConfig(
                 country = current.country,
                 state = current.state?.takeIf { it.isNotBlank() },
-                city = current.city?.takeIf { it.isNotBlank() },
+                city = current.city?.trim()?.takeIf { it.isNotEmpty() },
                 session = current.session,
                 count = current.count,
                 target = target,
@@ -173,37 +186,44 @@ class SyncProxiesViewModel(
         update { it.copy(step = SyncWizardStep.SYNCING, failed = false) }
         val startedIn = session
 
-        scope.launch(dispatcherProvider.io) {
+        backgroundScope.launch(dispatcherProvider.io) {
             syncProxiesInteractor(SyncProxiesInteractor.Params(provider, config)) { result ->
                 withContext(dispatcherProvider.main) {
-                    if (session != startedIn) {
-                        // The wizard was dismissed; still health-check what a background sync wrote.
-                        if (result is SuspendableResult.Success) launchHealthCheck(result.value.groupId, result.value.groupName)
-                        return@withContext
-                    }
+                    // False once the wizard was dismissed, or dismissed and opened again.
+                    val stillShowing = session == startedIn && _state.value is SyncWizardState.Open
                     when (result) {
                         is SuspendableResult.Success -> {
-                            update {
-                                it.copy(
-                                    step = SyncWizardStep.DONE,
-                                    failed = false,
-                                    done =
-                                        SyncDoneUiModel(
-                                            syncedCount = result.value.syncedCount,
-                                            groupName = result.value.groupName,
-                                            newGroup = current.targetMode == SyncTargetMode.NEW,
-                                            healthCheckRunning = true,
-                                        ),
-                                )
+                            if (stillShowing) {
+                                update {
+                                    it.copy(
+                                        step = SyncWizardStep.DONE,
+                                        failed = false,
+                                        done =
+                                            SyncDoneUiModel(
+                                                syncedCount = result.value.syncedCount,
+                                                groupId = result.value.groupId,
+                                                groupName = result.value.groupName,
+                                                newGroup = current.targetMode == SyncTargetMode.NEW,
+                                                healthCheckRunning = true,
+                                            ),
+                                    )
+                                }
                             }
                             // Kick off a background health check on the synced group so health fills in
                             // on the rows. Fire-and-forget: the Done step is already shown and isn't blocked.
                             launchHealthCheck(result.value.groupId, result.value.groupName)
                         }
 
-                        // A sync failure writes nothing; show an inline retry on the Configure step.
+                        // Show an inline retry on the Configure step, or an error dialog when the sync
+                        // was left running in the background and the wizard is gone.
                         is SuspendableResult.Failure -> {
-                            update { it.copy(step = SyncWizardStep.CONFIGURE, failed = true) }
+                            if (stillShowing) {
+                                update {
+                                    it.copy(step = SyncWizardStep.CONFIGURE, failed = true, failureMessage = result.error.localizedMessage)
+                                }
+                            } else {
+                                errorResolver.setError(result.error)
+                            }
                         }
                     }
                 }
@@ -222,8 +242,14 @@ class SyncProxiesViewModel(
         groupName: String,
     ) {
         val groupRef = ProxyGroup(id = groupId, name = groupName, numberOfItems = 0, items = emptySequence())
-        scope.launch(dispatcherProvider.io) {
-            checkProxiesInGroupInteractor.run(CheckProxiesInGroupInteractor.Params(groupRef)).collect { }
+        backgroundScope.launch(dispatcherProvider.io) {
+            try {
+                checkProxiesInGroupInteractor.run(CheckProxiesInGroupInteractor.Params(groupRef)).collect { }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                withContext(dispatcherProvider.main) { errorResolver.setError(e) }
+            }
         }
     }
 
@@ -233,8 +259,10 @@ class SyncProxiesViewModel(
     }
 
     /** From the Done step: go back to Configure to sync another batch. */
-    fun onSyncMore() {
+    fun onSyncMore(provider: ProxyVendor = ProxyVendor.MARSPROXIES) {
         update { it.copy(step = SyncWizardStep.CONFIGURE, failed = false, done = null) }
+        // The previous sync may have created a group; list it as a target.
+        loadContext(provider)
     }
 
     fun onClose() {

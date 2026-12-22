@@ -81,6 +81,29 @@ class ForgotPasswordViewModelTest {
             viewModel.submit()
 
             assertTrue(viewModel.loadingState.value is LoadState.Error)
+
+            // Editing the email dismisses the error.
+            viewModel.onEmailChanged("other@example.com")
+            assertTrue(viewModel.loadingState.value is LoadState.NotLoading)
+        }
+
+    @Test
+    fun `submit reports the trimmed email that was sent, not a later edit`() =
+        runTest {
+            val events = mutableListOf<String>()
+            val job = launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.successEvent.collect { events.add(it) } }
+            coEvery { forgotPasswordInteractor(any(), any()) } coAnswers {
+                viewModel.onEmailChanged("edited@example.com")
+                secondArg<suspend (SuspendableResult<Unit, Exception>) -> Unit>()(SuspendableResult.Success(Unit))
+            }
+
+            viewModel.email.value = " user@example.com "
+            viewModel.submit()
+
+            coVerify { forgotPasswordInteractor(ForgotPasswordInteractor.Params("user@example.com"), any()) }
+            assertEquals(listOf("user@example.com"), events)
+
+            job.cancel()
         }
 
     @Test

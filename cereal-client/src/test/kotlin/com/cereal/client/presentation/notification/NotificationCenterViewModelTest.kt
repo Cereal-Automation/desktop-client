@@ -9,13 +9,21 @@ import com.cereal.client.application.interactor.task.ObserveTasksInteractor
 import com.cereal.client.domain.model.notification.ChannelAttempt
 import com.cereal.client.domain.model.notification.NotificationChannelType
 import com.cereal.client.domain.model.notification.NotificationDeliveryStatus
+import com.cereal.client.domain.model.notification.NotificationHistory
+import com.cereal.client.domain.model.notification.NotificationHistoryAttempt
+import com.cereal.client.domain.repository.NotificationHistoryRepository
+import com.cereal.client.domain.repository.NotificationSettingsRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationHistoryRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationSettingsRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryTasksRepository
+import com.cereal.client.presentation.error.ErrorAction
 import com.cereal.client.presentation.error.ErrorResolver
+import fixtures.aTask
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -25,6 +33,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.IOException
 
 /**
  * Exercises [NotificationCenterViewModel] against the real interactor graph backed by in-memory
@@ -59,7 +68,33 @@ class NotificationCenterViewModelTest {
 
     private fun failure(channel: NotificationChannelType) = ChannelAttempt(channel, NotificationDeliveryStatus.FAILURE, payload = null, errorMessage = "boom")
 
-    private fun createViewModel(scope: CoroutineScope): NotificationCenterViewModel =
+    private class FailingHistoryRepository(
+        private val delegate: NotificationHistoryRepository,
+    ) : NotificationHistoryRepository by delegate {
+        var recentFails = false
+        var attemptsFail = false
+
+        override fun observeRecent(limit: Int): Flow<List<NotificationHistory>> = if (recentFails) flow { throw IOException("db") } else delegate.observeRecent(limit)
+
+        override fun observeAttempts(notificationId: String): Flow<List<NotificationHistoryAttempt>> = if (attemptsFail) flow { throw IOException("db") } else delegate.observeAttempts(notificationId)
+    }
+
+    private class RecordingSettingsRepository(
+        private val delegate: NotificationSettingsRepository,
+    ) : NotificationSettingsRepository by delegate {
+        val seenWrites = mutableListOf<Long>()
+
+        override suspend fun setNotificationCenterLastSeenAt(timestamp: Long) {
+            seenWrites += timestamp
+            delegate.setNotificationCenterLastSeenAt(timestamp)
+        }
+    }
+
+    private fun createViewModel(
+        scope: CoroutineScope,
+        notificationRepository: NotificationHistoryRepository = this.notificationRepository,
+        preferenceRepository: NotificationSettingsRepository = this.preferenceRepository,
+    ): NotificationCenterViewModel =
         NotificationCenterViewModel(
             scope = scope,
             dispatcherProvider = dispatcherProvider,
@@ -266,5 +301,77 @@ class NotificationCenterViewModelTest {
             viewModel.onToggleExpand(secondId)
             advanceUntilIdle()
             assertEquals(secondId, viewModel.expandedId.value)
+        }
+
+    @Test
+    fun `failed load is reported as a failure and retry recovers`() =
+        runTest(dispatcher) {
+            seed("task-a", "Item in stock", "Found it", timestamp = 300L)
+            val repository = FailingHistoryRepository(notificationRepository).apply { recentFails = true }
+
+            val viewModel = createViewModel(CoroutineScope(dispatcher), notificationRepository = repository)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.loadFailed.value)
+            assertFalse(viewModel.isLoading.value)
+
+            repository.recentFails = false
+            viewModel.onRetry()
+            assertTrue(viewModel.isLoading.value)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.loadFailed.value)
+            assertEquals(listOf("Item in stock"), viewModel.notifications.value.map { it.title })
+        }
+
+    @Test
+    fun `attempts are not reported as loaded until they arrive`() =
+        runTest(dispatcher) {
+            seed("task-a", "Item in stock", "Found it", timestamp = 300L)
+            val viewModel = createViewModel(CoroutineScope(dispatcher))
+            advanceUntilIdle()
+
+            viewModel.onToggleExpand(
+                viewModel.notifications.value
+                    .first()
+                    .id,
+            )
+            assertFalse(viewModel.attemptsLoaded.value)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.attemptsLoaded.value)
+        }
+
+    @Test
+    fun `failing to load attempts surfaces an error and collapses the row`() =
+        runTest(dispatcher) {
+            seed("task-a", "Item in stock", "Found it", timestamp = 300L)
+            val repository = FailingHistoryRepository(notificationRepository).apply { attemptsFail = true }
+            val viewModel = createViewModel(CoroutineScope(dispatcher), notificationRepository = repository)
+            advanceUntilIdle()
+
+            viewModel.onToggleExpand(
+                viewModel.notifications.value
+                    .first()
+                    .id,
+            )
+            advanceUntilIdle()
+
+            assertTrue(viewModel.errorAction.value is ErrorAction.Message)
+            assertNull(viewModel.expandedId.value)
+        }
+
+    @Test
+    fun `task updates do not rewrite an unchanged watermark`() =
+        runTest(dispatcher) {
+            seed("task-a", "A", "x", timestamp = 300L)
+            val settings = RecordingSettingsRepository(preferenceRepository)
+            createViewModel(CoroutineScope(dispatcher), preferenceRepository = settings)
+            advanceUntilIdle()
+
+            tasksRepository.addTask(aTask("task-a", "com.example.one", running = true))
+            advanceUntilIdle()
+
+            assertEquals(listOf(300L), settings.seenWrites)
         }
 }

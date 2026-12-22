@@ -313,6 +313,17 @@ class ScriptSelectionViewModelVariantTest {
     }
 
     @Test
+    fun `removing the last package closes its form`() {
+        val viewModel = createViewModel()
+
+        scriptRepository.seed(emptyList())
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertSame(ScriptSelectionState.Overview.Empty, viewModel.overviewViewState.value)
+        assertSame(ScriptSelectionState.Config.None, viewModel.configurationViewState.value)
+    }
+
+    @Test
     fun `starting a picked variant creates an instance that runs the variant`() =
         runTest {
             val viewModel = createViewModel()

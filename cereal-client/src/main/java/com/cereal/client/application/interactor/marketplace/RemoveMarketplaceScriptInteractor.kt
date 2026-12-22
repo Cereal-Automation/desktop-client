@@ -9,6 +9,8 @@ import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.provider.MarketplaceProvider
 import com.cereal.client.domain.repository.ScriptInstanceRepository
 import com.cereal.client.domain.repository.TasksRepository
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 class RemoveMarketplaceScriptInteractor(
     private val marketplaceRepository: MarketplaceProvider,
@@ -31,8 +33,11 @@ class RemoveMarketplaceScriptInteractor(
             throw ScriptHasRunningTasksException()
         }
 
-        marketplaceRepository.unsubscribeFromScript(packageName)
-        scriptManager.deleteScript(params.scriptPackage)
+        // Leaving the page halfway must not leave the script unsubscribed but still installed.
+        withContext(NonCancellable) {
+            marketplaceRepository.unsubscribeFromScript(packageName)
+            scriptManager.deleteScript(params.scriptPackage)
+        }
     }
 
     data class Params(

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -38,9 +39,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,7 +99,7 @@ fun ScriptEntryPicker(
                         .clip(MediumShape)
                         .background(CerealTheme.colorScheme.inputBackground)
                         .border(1.dp, if (open) InputBorderFocused else InputBorder, MediumShape)
-                        .clickable(enabled = enabled) { open = true }
+                        .clickable(enabled = enabled, role = Role.DropdownList) { open = true }
                         .semantics { contentDescription = label }
                         .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -105,6 +108,8 @@ fun ScriptEntryPicker(
                 CerealText(
                     text = selected.name,
                     modifier = Modifier.weight(1f),
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
                     color = if (enabled) MaterialTheme.colorScheme.onSurface else CerealTheme.colorScheme.contentTertiary,
                 )
@@ -180,7 +185,7 @@ private fun EntryOptionRow(
                         else -> Color.Transparent
                     },
                 ).hoverable(interactionSource)
-                .clickable(onClick = onClick)
+                .selectable(selected = isSelected, onClick = onClick)
                 .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),

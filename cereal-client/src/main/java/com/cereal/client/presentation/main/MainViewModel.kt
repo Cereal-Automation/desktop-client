@@ -43,8 +43,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -105,8 +105,7 @@ class MainViewModel(
                 .flatMapLatest { user ->
                     if (user == null) {
                         // Don't carry one user's choice over to the next login.
-                        isSidebarCollapsed.value = false
-                        emptyFlow()
+                        flowOf(SuspendableResult.Success<Boolean, Exception>(false))
                     } else {
                         observeSidebarCollapsedInteractor(Interactor.None())
                     }
@@ -135,15 +134,24 @@ class MainViewModel(
         }
 
         scope.launch(dispatcherProvider.io) {
-            observeUnseenNotificationCountInteractor(Interactor.None()).collectLatest { result ->
-                if (result is SuspendableResult.Success) {
-                    val count = result.value
-                    withContext(dispatcherProvider.main) {
-                        unseenNotificationCount = count
-                        menuItems.value = buildMenuItems()
+            // Observing needs a logged-in user and stays bound to that user, so start over on every login.
+            getAuthenticatedUserInteractor(Interactor.None())
+                .map { (it as? SuspendableResult.Success)?.value }
+                .flatMapLatest { user ->
+                    if (user == null) {
+                        flowOf(SuspendableResult.Success<Int, Exception>(0))
+                    } else {
+                        observeUnseenNotificationCountInteractor(Interactor.None())
+                    }
+                }.collectLatest { result ->
+                    if (result is SuspendableResult.Success) {
+                        val count = result.value
+                        withContext(dispatcherProvider.main) {
+                            unseenNotificationCount = count
+                            menuItems.value = buildMenuItems()
+                        }
                     }
                 }
-            }
         }
 
         scope.launch(dispatcherProvider.io) {
@@ -165,9 +173,9 @@ class MainViewModel(
             checkForUpdatesInteractor(Interactor.None()) { result ->
                 if (result is SuspendableResult.Success) {
                     val updateResult = result.value
-                    isUpdateAvailable = updateResult is UpdateCheckResult.UpdateAvailable ||
-                        updateResult is UpdateCheckResult.UpdateRequired
                     withContext(dispatcherProvider.main) {
+                        isUpdateAvailable = updateResult is UpdateCheckResult.UpdateAvailable ||
+                            updateResult is UpdateCheckResult.UpdateRequired
                         menuItems.value = buildMenuItems()
                     }
                 }

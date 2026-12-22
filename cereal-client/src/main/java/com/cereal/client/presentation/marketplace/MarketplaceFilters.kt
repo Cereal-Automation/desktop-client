@@ -34,6 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.theme.CerealTypography
@@ -229,6 +231,7 @@ private fun FilterRadioItem(
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
+        modifier = Modifier.semantics { this.selected = selected },
         onClick = onClick,
         text = {
             CerealText(

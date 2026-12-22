@@ -60,7 +60,8 @@ class AiSettingsViewModel(
             withContext(dispatcherProvider.main) {
                 when (result) {
                     is SuspendableResult.Success -> {
-                        result.value?.let(form::show)
+                        // A preset picked while this loaded wins over the saved one.
+                        if (form.preset.value == null) result.value?.let(form::show)
                     }
 
                     is SuspendableResult.Failure -> {

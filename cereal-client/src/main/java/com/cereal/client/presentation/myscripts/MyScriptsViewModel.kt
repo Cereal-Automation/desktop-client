@@ -17,8 +17,9 @@ import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.entryIds
 import com.cereal.client.domain.model.script.entryName
 import com.cereal.client.domain.model.script.isClientUpdateRequired
+import com.cereal.client.presentation.error.DEFAULT_ERROR_MESSAGE
 import com.cereal.client.presentation.error.ErrorResolver
-import com.cereal.client.presentation.error.handleFailureOrElse
+import com.cereal.client.presentation.model.LoadState
 import com.cereal.client.presentation.tasks.script.overview.ScriptRequest
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
@@ -80,6 +81,9 @@ class MyScriptsViewModel(
     // Package names already sent to the marketplace, so each is looked up at most once.
     private var requestedPackageNames = emptySet<String>()
 
+    /** Loading and Error only cover the first load; once scripts are shown they stay on screen. */
+    val loadState = mutableStateOf<LoadState>(LoadState.Loading())
+
     val rows: State<List<InstalledScriptRow>> =
         derivedStateOf {
             installedScripts.value
@@ -117,16 +121,7 @@ class MyScriptsViewModel(
                 }
             }
         }
-        scope.launch(dispatcherProvider.io) {
-            getScriptsInteractor(Interactor.None()).collectLatest { result ->
-                withContext(dispatcherProvider.main) {
-                    result.handleFailureOrElse(errorResolver) { list ->
-                        installedScripts.value = list
-                        loadMissingListings()
-                    }
-                }
-            }
-        }
+        loadScripts()
         scope.launch(dispatcherProvider.io) {
             getPackagesWithRunningTasksInteractor(Interactor.None()).collectLatest { result ->
                 withContext(dispatcherProvider.main) {
@@ -141,6 +136,36 @@ class MyScriptsViewModel(
                 withContext(dispatcherProvider.main) {
                     if (result is SuspendableResult.Success) {
                         releasesRequiringClientUpdate.value = result.value
+                    }
+                }
+            }
+        }
+    }
+
+    /** Loads the installed scripts again after a failed first load. */
+    fun onRetry() {
+        if (loadState.value is LoadState.Error) loadScripts()
+    }
+
+    private fun loadScripts() {
+        loadState.value = LoadState.Loading()
+        scope.launch(dispatcherProvider.io) {
+            getScriptsInteractor(Interactor.None()).collectLatest { result ->
+                withContext(dispatcherProvider.main) {
+                    when (result) {
+                        is SuspendableResult.Success -> {
+                            installedScripts.value = result.value
+                            loadState.value = LoadState.NotLoading(success = true)
+                            loadMissingListings()
+                        }
+
+                        is SuspendableResult.Failure -> {
+                            if (loadState.value is LoadState.Loading) {
+                                loadState.value = LoadState.Error(result.error.localizedMessage ?: DEFAULT_ERROR_MESSAGE)
+                            } else {
+                                errorResolver.setError(result.error)
+                            }
+                        }
                     }
                 }
             }

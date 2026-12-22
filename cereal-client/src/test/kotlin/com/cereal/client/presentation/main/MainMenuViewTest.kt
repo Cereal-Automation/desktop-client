@@ -1,6 +1,8 @@
 package com.cereal.client.presentation.main
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Settings
@@ -9,11 +11,14 @@ import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.navigation.Root
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.marketplace
@@ -104,6 +109,23 @@ class MainMenuViewTest {
             // Bottom items: the profile item renders its titleOverride, not "Profile".
             onNodeWithText("Settings").assertIsDisplayed()
             onNodeWithText("Ada Lovelace").assertIsDisplayed()
+        }
+
+    @Test
+    fun shortWindowKeepsUserCardVisibleAndScrollsTheRest() =
+        runScreenTest {
+            setScreenContent {
+                Box(Modifier.height(240.dp)) {
+                    MainMenu(
+                        menuItems = menuFixture,
+                        onClick = {},
+                    )
+                }
+            }
+
+            onNodeWithText("Settings").assertIsDisplayed()
+            onNodeWithText("Ada Lovelace").assertIsDisplayed()
+            onNodeWithText("Marketplace").performScrollTo().assertIsDisplayed()
         }
 
     @Test

@@ -26,12 +26,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,8 +46,10 @@ import com.cereal.client.domain.model.task.ScriptPackageGroup
 import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.marketplace.scriptCapacityText
 import com.cereal.client.presentation.model.LoadState
+import com.cereal.client.presentation.tasks.script.overview.configuration.LoadFailedView
 import com.cereal.client.presentation.tasks.script.overview.configuration.ScriptConfigurationView
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.view.CaptionText
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
@@ -53,6 +58,7 @@ import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.VerticalDivider
+import com.cereal.client.presentation.view.announceChanges
 import com.cereal.client.presentation.view.button.SyncIconButton
 import com.cereal.client.presentation.view.group.GroupedListView
 import com.cereal_automation.cereal_client.generated.resources.Res
@@ -69,6 +75,8 @@ import com.cereal_automation.cereal_client.generated.resources.notification_warn
 import com.cereal_automation.cereal_client.generated.resources.notification_warning_title
 import com.cereal_automation.cereal_client.generated.resources.save
 import com.cereal_automation.cereal_client.generated.resources.script_capacity_label
+import com.cereal_automation.cereal_client.generated.resources.script_config_fields_need_attention
+import com.cereal_automation.cereal_client.generated.resources.script_selection_load_failed
 import com.cereal_automation.cereal_client.generated.resources.search_marketplace_for_scripts
 import com.cereal_automation.cereal_client.generated.resources.select_script_to_configure
 import com.cereal_automation.cereal_client.generated.resources.start_script
@@ -149,11 +157,13 @@ fun ScriptSelectionDialog(
                         }
 
                         // Nothing to choose from, so the configuration takes the full width.
-                        is ScriptSelectionState.Overview.Single, ScriptSelectionState.Overview.Loading -> {}
+                        is ScriptSelectionState.Overview.Single, ScriptSelectionState.Overview.Loading, ScriptSelectionState.Overview.Failed -> {}
                     }
                 }
 
                 val configState = viewModel.configurationViewState.value
+                // Whether the last Start or Save of this form was refused; the failing field may be scrolled out of view.
+                val showInvalidHint = remember(configState) { mutableStateOf(false) }
                 Column(Modifier.fillMaxHeight().weight(1f)) {
                     ConfigHeader(
                         title =
@@ -179,13 +189,28 @@ fun ScriptSelectionDialog(
                     Column(Modifier.fillMaxWidth().weight(1f)) {
                         when (configState) {
                             is ScriptSelectionState.Config.None -> {
-                                if (viewModel.overviewViewState.value !is ScriptSelectionState.Overview.Loading) {
-                                    NoItemSelectedView()
+                                when (viewModel.overviewViewState.value) {
+                                    is ScriptSelectionState.Overview.Loading -> {}
+
+                                    is ScriptSelectionState.Overview.Failed -> {
+                                        LoadFailedView(
+                                            message = stringResource(Res.string.script_selection_load_failed),
+                                            onRetry = viewModel::retryLoadInstalledScripts,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
+
+                                    else -> {
+                                        NoItemSelectedView()
+                                    }
                                 }
                             }
 
                             is ScriptSelectionState.Config.Selected -> {
-                                ScriptConfigurationView(configState.scriptConfigurationViewModel)
+                                // Each form gets its own scroll position and its fields their own undo history.
+                                key(configState.scriptConfigurationViewModel) {
+                                    ScriptConfigurationView(configState.scriptConfigurationViewModel)
+                                }
                             }
                         }
                     }
@@ -193,11 +218,17 @@ fun ScriptSelectionDialog(
                         // Surface the entitled record cap before the run is configured/started;
                         // scriptCapacityText returns null for scripts with no capacity concept.
                         capacity = scriptCapacityText(viewModel.selectedScriptCapacity.value),
-                        enabled = configState is ScriptSelectionState.Config.Selected && !viewModel.selectedScriptUpdateRequired.value,
+                        enabled =
+                            configState is ScriptSelectionState.Config.Selected &&
+                                configState.scriptConfigurationViewModel.scriptConfigurationForm.value != null &&
+                                !viewModel.selectedScriptUpdateRequired.value,
+                        showInvalidHint = showInvalidHint.value,
                         isLaunching = viewModel.scriptLaunchLoadState.value is LoadState.Loading,
                         isEditing = viewModel.editing,
                         onStart = {
-                            if (viewModel.validate()) {
+                            val isValid = viewModel.validate()
+                            showInvalidHint.value = !isValid
+                            if (isValid) {
                                 if (viewModel.editing) viewModel.saveEdit() else viewModel.launchScript()
                             }
                         },
@@ -329,7 +360,8 @@ private fun ConfigHeader(
             contentAlignment = Alignment.Center,
         ) {
             CerealText(
-                text = title.take(1).uppercase(),
+                // By code point: half an emoji renders as a broken glyph.
+                text = if (title.isEmpty()) "" else title.substring(0, title.offsetByCodePoints(0, 1)).uppercase(),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                 color = MaterialTheme.colorScheme.onPrimary,
             )
@@ -350,6 +382,7 @@ private fun ConfigHeader(
 private fun ConfigFooter(
     capacity: String?,
     enabled: Boolean,
+    showInvalidHint: Boolean,
     isLaunching: Boolean,
     isEditing: Boolean,
     onStart: () -> Unit,
@@ -376,7 +409,16 @@ private fun ConfigFooter(
                 color = CerealTheme.colorScheme.contentSecondary,
             )
         }
-        Spacer(Modifier.weight(1f))
+        if (showInvalidHint) {
+            CaptionText(
+                text = stringResource(Res.string.script_config_fields_need_attention),
+                modifier = Modifier.weight(1f).announceChanges(),
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.End,
+            )
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
         CerealButton(
             onClick = onStart,
             enabled = enabled && !isLaunching,
@@ -440,7 +482,7 @@ private fun NoScriptsAvailableView(
                 modifier =
                     Modifier
                         .padding(top = 8.dp)
-                        .clickable { onNavigateToMarketplace() }
+                        .clickable(role = Role.Button) { onNavigateToMarketplace() }
                         .padding(4.dp),
             ) {
                 CerealText(

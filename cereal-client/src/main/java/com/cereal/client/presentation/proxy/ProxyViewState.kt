@@ -10,7 +10,7 @@ sealed class ProxyViewState {
             val initialValue: String,
         ) : DialogState()
 
-        data object ImportFromFile : DialogState()
+        class ImportFromFile : DialogState()
 
         /** Confirm bulk-delete of all proxies whose last health check failed. */
         class ConfirmDeleteFailing(

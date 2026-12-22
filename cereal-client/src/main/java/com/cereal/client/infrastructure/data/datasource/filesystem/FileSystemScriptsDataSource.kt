@@ -104,6 +104,8 @@ class FileSystemScriptsDataSource(
                 val scriptPackages = getOrCreateScriptsFlow(user)
                 scriptPackages.update {
                     val newList = scriptPackages.value.toMutableList()
+                    // Replace, so an update never lists two versions of a package.
+                    newList.removeIf { it.manifest.packageName == script.manifest.packageName }
                     newList.add(script)
                     newList
                 }
@@ -217,7 +219,8 @@ class FileSystemScriptsDataSource(
             loadScriptJar(scriptDir, user, scriptPackages)
         }
 
-        return MutableStateFlow(scriptPackages)
+        // An update that couldn't delete the old jar leaves two versions on disk; use the newest.
+        return MutableStateFlow(scriptPackages.sortedByDescending { it.manifest.versionCode }.distinctBy { it.manifest.packageName })
     }
 
     private fun loadScriptJar(

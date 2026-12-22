@@ -1,6 +1,7 @@
 package com.cereal.client.infrastructure.provider
 
 import com.cereal.client.application.ApplicationConfig
+import com.cereal.client.application.exception.CerealException
 import com.cereal.client.domain.model.OpenFileResult
 import com.cereal.client.domain.model.OperatingSystemType
 import com.cereal.client.domain.model.app.UpdateInstallResult
@@ -106,11 +107,11 @@ class SystemProviderImplTest {
         }
 
     @Test
-    fun `browser falls through when desktop browse fails`() =
+    fun `browser reports when no opener works`() =
         runTest {
             every { browserDataSource.attemptDesktopBrowse("https://example.com") } returns false
 
-            repository.browser("https://example.com")
+            assertThrows<CerealException> { repository.browser("https://example.com") }
 
             coVerify { browserDataSource.attemptDesktopBrowse("https://example.com") }
         }
