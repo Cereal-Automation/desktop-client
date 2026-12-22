@@ -1,5 +1,9 @@
 package com.cereal.client.presentation.tasks.script.overview.configuration.model
 
+import com.cereal.client.domain.model.notification.DiscordOverrides
+import com.cereal.client.domain.model.notification.EmailOverrides
+import com.cereal.client.domain.model.notification.ScriptNotificationOverrides
+import com.cereal.client.domain.model.notification.TelegramOverrides
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -80,6 +84,40 @@ class NotificationOverridesFormTest {
         assertEquals("smtp.example.com", email!!.smtpHost)
         assertEquals(587, email.smtpPort)
         assertTrue(email.useTls)
+    }
+
+    @Test
+    fun `a failed validation opens the section so its errors are visible`() {
+        val form = NotificationOverridesForm()
+        form.discordOverrideEnabled.value = true
+
+        assertFalse(form.validate())
+
+        assertTrue(form.expanded.value)
+    }
+
+    @Test
+    fun `stored overrides fill the form and come back unchanged`() {
+        val overrides =
+            ScriptNotificationOverrides(
+                discordOverrides = DiscordOverrides(validWebhook),
+                telegramOverrides = TelegramOverrides(botToken = "123456789:ABCdefToken", chatId = "-1001234567890"),
+                emailOverrides =
+                    EmailOverrides(
+                        smtpHost = "smtp.example.com",
+                        smtpPort = 465,
+                        username = "user",
+                        password = "secret",
+                        from = "from@example.com",
+                        to = "to@example.com",
+                        useTls = false,
+                    ),
+            )
+        val form = NotificationOverridesForm()
+
+        form.applyOverrides(overrides)
+
+        assertEquals(overrides, form.toOverrides())
     }
 
     @Test

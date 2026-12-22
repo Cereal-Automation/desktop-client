@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -88,10 +89,10 @@ fun GuestProfileScreen(
                 Spacer(modifier = Modifier.height(32.dp))
 
                 // Action Buttons
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(CerealTheme.spacing.lg, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(CerealTheme.spacing.md),
                 ) {
                     CerealButton(
                         onClick = onCreateAccountClick,
@@ -100,8 +101,6 @@ fun GuestProfileScreen(
                         text = stringResource(Res.string.create_account),
                         modifier = Modifier.width(180.dp),
                     )
-
-                    Spacer(modifier = Modifier.width(CerealTheme.spacing.lg))
 
                     CerealOutlinedButton(
                         onClick = onLoginClick,

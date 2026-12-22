@@ -1,24 +1,35 @@
 package com.cereal.client.presentation.marketplace
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
 import com.cereal.client.domain.model.marketplace.ScriptOwner
+import com.cereal.client.domain.model.marketplace.ScriptSubscriptionResult
 import com.cereal.client.domain.model.script.Release
+import com.cereal.client.domain.provider.MarketplaceProvider
 import com.cereal.client.domain.repository.ScriptRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryScriptRepository
+import com.cereal.client.infrastructure.provider.inmemory.InMemoryMarketplaceProvider
 import fixtures.aScriptPackage
 import fixtures.anAgentListing
 import fixtures.anAgentPackage
+import kotlinx.coroutines.awaitCancellation
+import org.koin.dsl.module
 import org.koin.java.KoinJavaComponent
 import testutil.runScreenTest
 import testutil.setScreenContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -67,10 +78,45 @@ class ScriptDetailDialogTest {
         }
 
     @Test
+    fun clickingBesideTheDialogDoesNotCancelARunningInstall() {
+        val neverSubscribes =
+            object : MarketplaceProvider by InMemoryMarketplaceProvider() {
+                override suspend fun subscribeToScript(publicScriptId: String): ScriptSubscriptionResult = awaitCancellation()
+            }
+        runScreenTest(overrides = listOf(module { single<MarketplaceProvider> { neverSubscribes } })) {
+            var dismissed = false
+            setScreenContent {
+                ScriptDetailDialog(
+                    script = aMarketplaceScript(),
+                    onDismiss = { dismissed = true },
+                )
+            }
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodes(hasText("Install")).fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Install").performClick()
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodes(hasText("Installing…")).fetchSemanticsNodes().isNotEmpty()
+            }
+
+            // The outermost clickable is the scrim; its centre is covered by the card, so invoke it directly.
+            onAllNodes(hasClickAction() and hasAnyDescendant(hasText("Detail Test Script")), useUnmergedTree = true)
+                .onFirst()
+                .performSemanticsAction(SemanticsActions.OnClick)
+            waitForIdle()
+            assertFalse(dismissed, "a click beside the dialog should not cancel the install")
+
+            onNodeWithContentDescription("Close").performClick()
+            waitForIdle()
+            assertTrue(dismissed, "the close button should still work during an install")
+        }
+    }
+
+    @Test
     fun clickingStartNewInstanceInvokesCallbackWithPublicIdentifier() =
         runScreenTest {
             // Seed the in-memory script repository so the script reads as already installed, which is
-            // the only install state that surfaces the "Start new instance" button. The interactor
+            // the only install state that surfaces the "New task setup" button. The interactor
             // matches an installed package by its manifest packageName, so seed it with the script's
             // public identifier.
             val scriptRepository =
@@ -87,10 +133,10 @@ class ScriptDetailDialogTest {
             }
 
             waitUntil(timeoutMillis = 5_000) {
-                onAllNodes(hasText("Start new instance")).fetchSemanticsNodes().isNotEmpty()
+                onAllNodes(hasText("New task setup")).fetchSemanticsNodes().isNotEmpty()
             }
             onNodeWithText("Uninstall").assertExists()
-            onNodeWithText("Start new instance").performClick()
+            onNodeWithText("New task setup").performClick()
             waitForIdle()
 
             assertEquals(listOf(SCRIPT_PUBLIC_ID), started)
@@ -104,7 +150,7 @@ class ScriptDetailDialogTest {
             setScreenContent { ScriptDetailDialog(script = anAgentListing(), onDismiss = {}) }
 
             waitUntil(timeoutMillis = 5_000) {
-                onAllNodes(hasText("Start new instance")).fetchSemanticsNodes().isNotEmpty()
+                onAllNodes(hasText("New task setup")).fetchSemanticsNodes().isNotEmpty()
             }
             onNodeWithText("Uninstall").assertDoesNotExist()
         }

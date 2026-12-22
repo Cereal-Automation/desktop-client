@@ -113,6 +113,61 @@ class MarketplaceViewModelTest {
     }
 
     @Test
+    fun `a failed next page keeps the loaded scripts and can be retried`() {
+        var secondPageFails = true
+        coEvery { getMarketplaceScriptsInteractor(any(), any()) } coAnswers {
+            val params = firstArg<GetMarketplaceScriptsInteractor.Params>()
+            val result: SuspendableResult<PaginatedResult<MarketplaceScript>, Exception> =
+                when {
+                    params.page == 1 -> SuspendableResult.Success(page(listOf(script("a")), currentPage = 1, lastPage = 2))
+                    secondPageFails -> SuspendableResult.Failure(RuntimeException("network down"))
+                    else -> SuspendableResult.Success(page(listOf(script("b")), currentPage = 2, lastPage = 2))
+                }
+            secondArg<suspend (SuspendableResult<PaginatedResult<MarketplaceScript>, Exception>) -> Unit>()(result)
+        }
+        val viewModel = createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.loadNextPage()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("a"), viewModel.scripts.value.map { it.id })
+        assertTrue(viewModel.loadState.value is LoadState.NotLoading)
+        assertEquals("network down", viewModel.loadMoreError.value)
+
+        secondPageFails = false
+        viewModel.loadNextPage()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("a", "b"), viewModel.scripts.value.map { it.id })
+        assertNull(viewModel.loadMoreError.value)
+    }
+
+    @Test
+    fun `a script listed twice on the first page is shown once`() {
+        coEvery { getMarketplaceScriptsInteractor(any(), any()) } coAnswers {
+            secondArg<suspend (SuspendableResult<PaginatedResult<MarketplaceScript>, Exception>) -> Unit>()(
+                SuspendableResult.Success(page(listOf(script("a"), script("a")), currentPage = 1, lastPage = 1)),
+            )
+        }
+        val viewModel = createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("a"), viewModel.scripts.value.map { it.id })
+    }
+
+    @Test
+    fun `changing a filter shows loading at once instead of an empty result`() {
+        val viewModel = createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onPriceFilterChanged(MarketplaceViewModel.PriceFilter.FREE)
+
+        assertTrue(viewModel.scripts.value.isEmpty())
+        assertTrue(viewModel.loadState.value is LoadState.Loading)
+    }
+
+    @Test
     fun `loadNextPage is ignored on the last page`() {
         val viewModel = createViewModel()
         dispatcher.scheduler.advanceUntilIdle()
@@ -135,10 +190,10 @@ class MarketplaceViewModelTest {
             )
         }
 
-        viewModel.onSearchQueryChanged("scraper")
+        viewModel.onSearchQueryChanged(" scraper ")
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("scraper", viewModel.searchQuery.value)
+        assertEquals(" scraper ", viewModel.searchQuery.value)
         assertEquals("scraper", params.captured.search)
     }
 

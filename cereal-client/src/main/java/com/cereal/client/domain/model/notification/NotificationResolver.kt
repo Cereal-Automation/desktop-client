@@ -48,7 +48,7 @@ class NotificationResolver {
                 ?: config.webhookUrl
                 ?: return ChannelResolution.MissingConfig(
                     NotificationChannelType.DISCORD,
-                    "Discord webhook URL is missing. It must be provided in the script, script settings, or global settings.",
+                    "Discord webhook URL is missing. Add it in Settings → Notifications or in the task setup's notification overrides.",
                 )
 
         return build(NotificationChannelType.DISCORD) {
@@ -75,7 +75,7 @@ class NotificationResolver {
                 ?: config.botToken
                 ?: return ChannelResolution.MissingConfig(
                     NotificationChannelType.TELEGRAM,
-                    "Telegram bot token is missing. It must be provided in the script, script settings, or global settings.",
+                    "Telegram bot token is missing. Add it in Settings → Notifications or in the task setup's notification overrides.",
                 )
         val chatId =
             payload.chatId
@@ -83,7 +83,7 @@ class NotificationResolver {
                 ?: config.chatId
                 ?: return ChannelResolution.MissingConfig(
                     NotificationChannelType.TELEGRAM,
-                    "Telegram chat ID is missing. It must be provided in the script, script settings, or global settings.",
+                    "Telegram chat ID is missing. Add it in Settings → Notifications or in the task setup's notification overrides.",
                 )
 
         return build(NotificationChannelType.TELEGRAM) {
@@ -127,11 +127,11 @@ class NotificationResolver {
             }
 
             from == null -> {
-                missingConfigEmail("'from' address")
+                missingConfigEmail("From address")
             }
 
             to == null -> {
-                missingConfigEmail("'to' address")
+                missingConfigEmail("To address")
             }
 
             else -> {
@@ -155,7 +155,7 @@ class NotificationResolver {
     private fun missingConfigEmail(field: String): ChannelResolution.MissingConfig =
         ChannelResolution.MissingConfig(
             NotificationChannelType.EMAIL,
-            "Email $field is missing. It must be provided in the script, script settings, or global settings.",
+            "Email $field is missing. Add it in Settings → Notifications or in the task setup's notification overrides.",
         )
 
     private fun <T : Any> firstNonNull(vararg candidates: T?): T? = candidates.firstOrNull { it != null }

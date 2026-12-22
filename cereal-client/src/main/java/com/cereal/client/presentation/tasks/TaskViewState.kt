@@ -12,6 +12,9 @@ sealed class TaskViewState {
         /** Before the groups and their setups first load; renders nothing so the empty state never flashes. */
         data object Loading : ListState()
 
+        /** The groups or their setups could not be loaded; the user can try again. */
+        data object LoadFailed : ListState()
+
         /** No task setups (and no groups beyond the default one). */
         data object Empty : ListState()
 

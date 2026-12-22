@@ -225,7 +225,7 @@ class ScriptConfigurationCsvImportTest {
     fun `reports a malformed file readably`() {
         importing("sku,qty,size\n\"unterminated,2,LARGE\nABC,1,SMALL")
 
-        assertTrue(errorMessage().startsWith("The provided file is invalid:"), errorMessage())
+        assertTrue(errorMessage().startsWith("This file can't be imported."), errorMessage())
     }
 
     @Test
@@ -262,7 +262,7 @@ class ScriptConfigurationCsvImportTest {
         importing("sku,qty,size\nABC-123,,LARGE")
 
         assertEquals(
-            "The provided file is invalid: One problem was found:\nrow 1, column 'qty': a value is required but the cell is empty.",
+            "This file can't be imported. One problem was found:\nrow 1, column 'qty': a value is required but the cell is empty.",
             errorMessage(),
         )
     }

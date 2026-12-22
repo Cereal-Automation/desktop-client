@@ -18,6 +18,7 @@ class ViewConfigurationViewModel(
 ) {
     private val interactorRunner = InteractorRunner(scope, dispatcherProvider, errorResolver)
 
+    val errorAction = errorResolver.errorAction
     val scriptConfigurationItems = mutableStateOf<List<ConfigurationItem>>(emptyList())
 
     init {

@@ -20,6 +20,9 @@ import com.cereal.client.presentation.settings.state.TelegramChatIdState
  * Form state for per-script notification channel overrides.
  */
 class NotificationOverridesForm {
+    /** Whether the section is open; a failed [validate] opens it so the errors are visible. */
+    val expanded: MutableState<Boolean> = mutableStateOf(false)
+
     // Discord override settings
     val discordOverrideEnabled: MutableState<Boolean> = mutableStateOf(false)
     val discordWebhookUrl = DiscordWebhookUrlState()
@@ -43,6 +46,29 @@ class NotificationOverridesForm {
      * Returns true if any override is enabled.
      */
     fun hasAnyOverridesEnabled(): Boolean = discordOverrideEnabled.value || telegramOverrideEnabled.value || emailOverrideEnabled.value
+
+    /** Fills the form with a setup's stored [overrides]. */
+    fun applyOverrides(overrides: ScriptNotificationOverrides) {
+        overrides.discordOverrides?.let {
+            discordOverrideEnabled.value = true
+            discordWebhookUrl.onValueChange(it.webhookUrl)
+        }
+        overrides.telegramOverrides?.let {
+            telegramOverrideEnabled.value = true
+            telegramBotToken.onValueChange(it.botToken)
+            telegramChatId.onValueChange(it.chatId)
+        }
+        overrides.emailOverrides?.let {
+            emailOverrideEnabled.value = true
+            emailSmtpHost.onValueChange(it.smtpHost)
+            emailSmtpPort.onValueChange(it.smtpPort.toString())
+            emailUsername.onValueChange(it.username)
+            emailPassword.onValueChange(it.password)
+            emailFrom.onValueChange(it.from)
+            emailTo.onValueChange(it.to)
+            emailUseTls.value = it.useTls
+        }
+    }
 
     /**
      * Validates all enabled override fields.
@@ -69,6 +95,7 @@ class NotificationOverridesForm {
             if (!emailTo.validate()) isValid = false
         }
 
+        if (!isValid) expanded.value = true
         return isValid
     }
 

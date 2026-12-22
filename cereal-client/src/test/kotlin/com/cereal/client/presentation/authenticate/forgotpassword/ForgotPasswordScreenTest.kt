@@ -1,6 +1,7 @@
 package com.cereal.client.presentation.authenticate.forgotpassword
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -84,6 +86,24 @@ class ForgotPasswordScreenTest {
             editableFieldUnder(ForgotPasswordTestTags.EMAIL_FIELD).performTextInput("ada@example.com")
             onNodeWithTag(ForgotPasswordTestTags.SUBMIT_BUTTON).assertIsDisplayed().performClick()
             waitForIdle()
+        }
+
+    @Test
+    fun enterInEmailFieldSubmits() =
+        runScreenTest {
+            var submittedEmail: String? = null
+            setScreenContent {
+                ForgotPasswordScreen(
+                    forgotPasswordViewModel = remember { viewModel() },
+                    onNavigateToLogin = {},
+                    onSuccess = { submittedEmail = it },
+                )
+            }
+
+            editableFieldUnder(ForgotPasswordTestTags.EMAIL_FIELD).performTextInput("ada@example.com")
+            editableFieldUnder(ForgotPasswordTestTags.EMAIL_FIELD).performImeAction()
+
+            waitUntil(timeoutMillis = 5_000) { submittedEmail == "ada@example.com" }
         }
 
     @Test

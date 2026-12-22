@@ -46,8 +46,8 @@ class SendDiscordTestMessageInteractorTest {
             val embed = capturedNotification.embeds.first()
             assertEquals("6613812", embed.color)
             assertEquals("Success!", embed.title)
-            assertTrue(embed.description!!.contains("This is a test from Cereal using your webhook!"))
-            assertTrue(embed.description.contains("By seeing this message, it means your webhook is setup correctly."))
+            assertTrue(embed.description!!.contains("This is a test from Cereal."))
+            assertTrue(embed.description.contains("Your webhook is set up correctly."))
         }
 
     @Test
@@ -97,7 +97,7 @@ class SendDiscordTestMessageInteractorTest {
 
             assertEquals("Success!", embed.title)
             assertTrue(embed.description.contains("test from Cereal"))
-            assertTrue(embed.description.contains("webhook is setup correctly"))
+            assertTrue(embed.description.contains("webhook is set up correctly"))
             assertEquals("6613812", embed.color)
         }
 

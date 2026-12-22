@@ -58,6 +58,7 @@ class HomeActivitySectionsScreenTest {
         runScreenTest {
             setScreenContent { HomeScreen() }
 
+            waitUntilAtLeastOneExists(hasText("No runs yet. Describe a goal above or run a script to start one."), LOAD_TIMEOUT_MS)
             onNodeWithText("No runs yet. Describe a goal above or run a script to start one.").performScrollTo().assertIsDisplayed()
         }
 

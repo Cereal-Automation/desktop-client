@@ -202,7 +202,7 @@ class InteractorTest {
 
             // Then
             verify(exactly = 0) { Sentry.captureException(any<Throwable>(), any<ScopeCallback>()) }
-            assertEquals("User is not authenticated, please login.", caughtException?.message)
+            assertEquals("You're signed out. Sign in to continue.", caughtException?.message)
         }
 
     @Test
@@ -225,8 +225,8 @@ class InteractorTest {
             verify(exactly = 0) { Sentry.captureException(any<Throwable>(), any<ScopeCallback>()) }
             assertTrue(caughtException is CerealException)
             val message = caughtException?.message ?: ""
-            assertTrue(message.contains("corrupted or out of date"), "should explain the file is corrupt/stale")
-            assertTrue(!message.contains("check your connection"), "should not blame connectivity")
+            assertTrue(message.contains("damaged or out of date"), "should explain the file is corrupt/stale")
+            assertTrue(!message.contains("internet connection"), "should not blame connectivity")
         }
 
     @Test

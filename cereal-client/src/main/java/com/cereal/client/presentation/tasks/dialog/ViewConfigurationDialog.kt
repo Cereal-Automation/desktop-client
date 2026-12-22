@@ -21,6 +21,7 @@ import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.script.configuration.ConfigItemType
 import com.cereal.client.domain.model.script.configuration.ConfigValue
 import com.cereal.client.domain.model.script.configuration.ConfigurationItem
+import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.Body2Text
 import com.cereal.client.presentation.view.CaptionText
@@ -64,7 +65,8 @@ fun ViewConfigurationDialog(
     ) {
         Box(modifier = Modifier.padding(16.dp)) {
             val scrollState = rememberScrollState()
-            Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState)) {
+            // The bottom padding lets the last value scroll clear of the caption drawn over it.
+            Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(bottom = 32.dp)) {
                 viewModel.scriptConfigurationItems.value
                     .filter { it.value != null }
                     .forEach { configItem ->
@@ -97,6 +99,8 @@ fun ViewConfigurationDialog(
             )
         }
     }
+
+    errorView(viewModel.errorAction)
 }
 
 /** One line per list row, each field shown under its declared name; any other value renders as-is. */

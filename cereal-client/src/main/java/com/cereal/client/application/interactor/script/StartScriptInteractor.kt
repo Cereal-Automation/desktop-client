@@ -101,7 +101,7 @@ class StartScriptInteractor(
     )
 }
 
-class UnlicensedException : CerealException("Sorry, but you need a valid license to use this script. Please subscribe to gain access.")
+class UnlicensedException : CerealException("You need a subscription to use this script. Get one in the marketplace.")
 
 /**
  * Thrown when a run's configured dataset-record count ([recordCount]) exceeds the entitled [capacity]
@@ -113,7 +113,7 @@ class CapacityExceededException(
     val capacity: Int,
     val unit: String,
 ) : CerealException(
-        "This run uses $recordCount $unit, but your plan allows $capacity. Reduce the dataset to start the run.",
+        "This run uses $recordCount $unit, but your plan allows $capacity. Use a smaller dataset to start it.",
     )
 
 class NumberOfConcurrentTasksConflictException(
@@ -126,4 +126,4 @@ class NumberOfConcurrentTasksConflictException(
      * When the numberOfConcurrentTasks is changed to a lower value because of limited task data available.
      */
     val numberOfConcurrentTasksLimited: ScriptConfigurationItemDefinitionConflict?,
-) : CerealException("There are too many concurrent tasks for the available data.")
+) : CerealException("There aren't enough records for this many tasks.")

@@ -16,6 +16,7 @@ import com.cereal.client.presentation.view.UiText
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,6 +29,9 @@ data class AiProviderUiModel(
 sealed interface HomeAiProviderState {
     /** Not read yet. */
     data object Loading : HomeAiProviderState
+
+    /** The saved connection couldn't be read. */
+    data object Failed : HomeAiProviderState
 
     data object None : HomeAiProviderState
 
@@ -44,7 +48,7 @@ sealed interface HomeAiProviderState {
 class HomeAiProviderViewModel(
     private val scope: CoroutineScope,
     private val dispatcherProvider: CoroutinesDispatcherProvider,
-    getLlmProviderConfigInteractor: GetLlmProviderConfigInteractor,
+    private val getLlmProviderConfigInteractor: GetLlmProviderConfigInteractor,
     private val connectLlmProviderInteractor: ConnectLlmProviderInteractor,
     private val errorResolver: ErrorResolver,
 ) {
@@ -59,16 +63,34 @@ class HomeAiProviderViewModel(
 
     private val _isConnecting = mutableStateOf(false)
     val isConnecting: State<Boolean> = _isConnecting
+    private var connectJob: Job? = null
 
     val errorAction = errorResolver.errorAction
 
     init {
+        load()
+    }
+
+    /** Try again after [HomeAiProviderState.Failed]. */
+    fun onRetryLoad() {
+        if (_state.value != HomeAiProviderState.Failed) return
+        _state.value = HomeAiProviderState.Loading
+        load()
+    }
+
+    private fun load() {
         scope.launch(dispatcherProvider.io) {
             val result = getLlmProviderConfigInteractor(FlowInteractor.None()).first()
             withContext(dispatcherProvider.main) {
                 when (result) {
-                    is SuspendableResult.Success -> show(result.value)
-                    is SuspendableResult.Failure -> errorResolver.setError(result.error)
+                    is SuspendableResult.Success -> {
+                        show(result.value)
+                    }
+
+                    is SuspendableResult.Failure -> {
+                        _state.value = HomeAiProviderState.Failed
+                        errorResolver.setError(result.error)
+                    }
                 }
             }
         }
@@ -79,35 +101,41 @@ class HomeAiProviderViewModel(
     }
 
     fun onSelectPreset(preset: LlmPreset) {
-        if (setup.select(preset)) _connectError.value = null
+        if (!setup.select(preset)) return
+        // A Connect still running is for the previous provider: its result doesn't belong under this one.
+        connectJob?.cancel()
+        _isConnecting.value = false
+        _connectError.value = null
     }
 
     /** Tests the connection, then saves; nothing is saved when the test fails. */
     fun onConnect() {
+        if (_isConnecting.value) return
         val params = setup.saveParams() ?: return
         setup.clearFieldErrors()
         _connectError.value = null
         _isConnecting.value = true
-        scope.launch(dispatcherProvider.io) {
-            connectLlmProviderInteractor(params) { result ->
-                withContext(dispatcherProvider.main) {
-                    _isConnecting.value = false
-                    when (result) {
-                        is SuspendableResult.Success -> {
-                            show(result.value)
-                        }
+        connectJob =
+            scope.launch(dispatcherProvider.io) {
+                connectLlmProviderInteractor(params) { result ->
+                    withContext(dispatcherProvider.main) {
+                        _isConnecting.value = false
+                        when (result) {
+                            is SuspendableResult.Success -> {
+                                show(result.value)
+                            }
 
-                        is SuspendableResult.Failure -> {
-                            val error = result.error
-                            if (error is InvalidLlmProviderConfigException) {
-                                setup.showError(error.field, error.message)
-                            } else {
-                                _connectError.value = connectionFailureMessage(error)
+                            is SuspendableResult.Failure -> {
+                                val error = result.error
+                                if (error is InvalidLlmProviderConfigException) {
+                                    setup.showError(error.field, error.message)
+                                } else {
+                                    _connectError.value = connectionFailureMessage(error)
+                                }
                             }
                         }
                     }
                 }
             }
-        }
     }
 }

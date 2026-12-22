@@ -10,7 +10,7 @@ import com.cereal.client.presentation.view.CerealWindow
 @Composable
 fun BootstrapWindow(onCompleted: () -> Unit) {
     CerealWindow(
-        title = "Loading...",
+        title = "Loading…",
         state =
             rememberWindowState(
                 width = 500.dp,

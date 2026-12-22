@@ -2,7 +2,9 @@ package com.cereal.client.presentation.customdataset
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,12 +40,14 @@ import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.group.GroupNameDialog
 import com.cereal.client.presentation.tasks.dialog.ImportFromFileDialog
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.EmptyListView
 import com.cereal.client.presentation.view.LoadingView
 import com.cereal.client.presentation.view.group.DetailListViewItem
 import com.cereal.client.presentation.view.group.DetailViewState
+import com.cereal.client.presentation.view.group.GroupViewState
 import com.cereal.client.presentation.view.table.EncryptedBanner
 import com.cereal.client.presentation.view.table.PaneDetailsHeader
 import com.cereal.client.presentation.view.table.PaneIconActionButton
@@ -74,14 +78,17 @@ import com.cereal_automation.cereal_client.generated.resources.datasets_column_r
 import com.cereal_automation.cereal_client.generated.resources.datasets_empty_placeholder
 import com.cereal_automation.cereal_client.generated.resources.datasets_encrypted_subtitle
 import com.cereal_automation.cereal_client.generated.resources.datasets_encrypted_title
+import com.cereal_automation.cereal_client.generated.resources.datasets_load_error
 import com.cereal_automation.cereal_client.generated.resources.datasets_meta_columns
 import com.cereal_automation.cereal_client.generated.resources.datasets_meta_created
 import com.cereal_automation.cereal_client.generated.resources.datasets_meta_records
 import com.cereal_automation.cereal_client.generated.resources.datasets_records_crumb
 import com.cereal_automation.cereal_client.generated.resources.datasets_records_empty
+import com.cereal_automation.cereal_client.generated.resources.datasets_records_load_error
 import com.cereal_automation.cereal_client.generated.resources.datasets_schema_label
 import com.cereal_automation.cereal_client.generated.resources.datasets_script_origin_subtitle
 import com.cereal_automation.cereal_client.generated.resources.delete
+import com.cereal_automation.cereal_client.generated.resources.marketplace_retry
 import com.cereal_automation.cereal_client.generated.resources.schema_type_bool
 import com.cereal_automation.cereal_client.generated.resources.schema_type_enum
 import com.cereal_automation.cereal_client.generated.resources.schema_type_float
@@ -126,6 +133,10 @@ fun CustomDatasetsScreen(
     val groups by remember { viewModel.groups }
     val selectedGroup by remember { viewModel.selectedGroup }
     val detailsViewState by remember { viewModel.detailsViewState }
+    val groupViewState by remember { viewModel.groupViewState }
+    val groupsLoadFailed by remember { viewModel.groupsLoadFailed }
+    val detailsLoadFailed by remember { viewModel.detailsLoadFailed }
+    val isImporting by remember { viewModel.isImporting }
 
     val currentGroup = selectedGroup
     if (currentGroup != null) {
@@ -133,6 +144,8 @@ fun CustomDatasetsScreen(
             DatasetDetailsView(
                 group = currentGroup,
                 detailsViewState = detailsViewState,
+                loadFailed = detailsLoadFailed,
+                onRetry = viewModel::retryLoadDetails,
                 onBack = viewModel::onCloseDetails,
                 onImport = { viewModel.onImportFromFile(currentGroup) },
                 onDeleteItem = viewModel::onDeleteCustomDatasetItem,
@@ -142,7 +155,14 @@ fun CustomDatasetsScreen(
         PaneScreen(
             title = stringResource(Res.string.script_datasets),
         ) {
-            if (groups.isEmpty()) {
+            if (groupsLoadFailed) {
+                LoadFailedView(
+                    message = stringResource(Res.string.datasets_load_error),
+                    onRetry = viewModel::retryLoadGroups,
+                )
+            } else if (groupViewState is GroupViewState.Loading) {
+                LoadingView()
+            } else if (groups.isEmpty()) {
                 EmptyListView(stringResource(Res.string.datasets_empty_placeholder))
             } else {
                 EncryptedBanner(
@@ -150,6 +170,8 @@ fun CustomDatasetsScreen(
                     subtitle = stringResource(Res.string.datasets_encrypted_subtitle),
                 )
                 DatasetsTable(
+                    // Leaves room for the hint below, however many datasets there are.
+                    modifier = Modifier.weight(1f, fill = false),
                     groups = groups,
                     onOpenGroup = viewModel::onShowDetails,
                     onEditGroup = viewModel::onEditCustomDatasetGroup,
@@ -191,10 +213,34 @@ fun CustomDatasetsScreen(
         is CustomDatasetViewState.DialogState.ImportFromFile -> {
             ImportFromFileDialog(
                 datasetType = DatasetType.Custom(state.items),
+                isImporting = isImporting,
                 closeDialog = { viewModel.onCloseImportFromFileDialog() },
                 importFile = { file -> viewModel.onDatasetFileSelected(file) },
             )
         }
+    }
+}
+
+@Composable
+private fun LoadFailedView(
+    message: String,
+    onRetry: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CerealText(
+            modifier = Modifier.fillMaxWidth(0.5f),
+            text = message,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        CerealButton(
+            onClick = onRetry,
+            text = stringResource(Res.string.marketplace_retry),
+        )
     }
 }
 
@@ -229,8 +275,9 @@ private fun DatasetsTable(
     onOpenGroup: (CustomDatasetGroup) -> Unit,
     onEditGroup: (CustomDatasetGroup) -> Unit,
     onImportToGroup: (CustomDatasetGroup) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    PaneTableCard {
+    PaneTableCard(modifier = modifier) {
         PaneTableHeader(
             columns =
                 listOf(
@@ -302,6 +349,8 @@ private fun formatCreatedAt(group: CustomDatasetGroup): String = CreatedAtFormat
 private fun DatasetDetailsView(
     group: CustomDatasetGroup,
     detailsViewState: DetailViewState,
+    loadFailed: Boolean,
+    onRetry: () -> Unit,
     onBack: () -> Unit,
     onImport: () -> Unit,
     onDeleteItem: (DetailListViewItem) -> Unit,
@@ -323,6 +372,14 @@ private fun DatasetDetailsView(
 
     DatasetGroupMetaStrip(group)
     DatasetSchemaStrip(group.itemDefinitions)
+
+    if (loadFailed) {
+        LoadFailedView(
+            message = stringResource(Res.string.datasets_records_load_error),
+            onRetry = onRetry,
+        )
+        return
+    }
 
     when (detailsViewState) {
         is DetailViewState.Loading -> {

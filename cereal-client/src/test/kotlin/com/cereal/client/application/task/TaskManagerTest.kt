@@ -125,9 +125,8 @@ class TaskManagerTest {
                     ?.count { it is TaskStatus.Running }
                     ?: 0
 
-            // Second call should be rejected (MaxConcurrentTasksReachedException or
-            // IllegalStateException) — but crucially must NOT add another Running entry.
-            runCatching { taskManager.startTask("task-race") }
+            // Second call must be ignored, and crucially must NOT add another Running entry.
+            val secondStart = runCatching { taskManager.startTask("task-race") }
 
             val runningCountAfterSecond =
                 tasksRepository
@@ -136,6 +135,8 @@ class TaskManagerTest {
                     ?.count { it is TaskStatus.Running }
                     ?: 0
 
+            // A double click on start is not an error to show: the task already runs.
+            assertTrue(secondStart.isSuccess) { "Second start failed: ${secondStart.exceptionOrNull()}" }
             assertTrue(runningCountAfterFirst >= 1) {
                 "Expected first startTask call to add a Running status, but statusHistory was empty"
             }

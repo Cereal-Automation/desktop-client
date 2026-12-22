@@ -51,10 +51,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cereal.client.domain.model.script.configuration.ScriptConfigurationItemDefinition
 import com.cereal.client.presentation.theme.CerealTheme
@@ -110,13 +112,18 @@ internal fun ListField(
 ) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FieldLabel(title, isRequired)
-            CerealText(
-                text = "${state.completeRowCount()}/${state.rows.size}",
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                color = CerealTheme.colorScheme.contentTertiary,
-            )
-            Spacer(Modifier.weight(1f))
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                FieldLabel(title, isRequired, Modifier.weight(1f, fill = false))
+                CerealText(
+                    text = "${state.completeRowCount()}/${state.rows.size}",
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = CerealTheme.colorScheme.contentTertiary,
+                )
+            }
             if (state.showImportButton()) {
                 CerealTextButton(onClick = { state.onImport() }, type = CerealButtonType.Neutral) {
                     Icon(Icons.Outlined.FileUpload, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -169,7 +176,7 @@ private fun ListTable(state: ListFieldState) {
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .clickable { state.addRow() }
+                    .clickable(role = Role.Button) { state.addRow() }
                     .height(CellHeight)
                     .padding(horizontal = 17.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -208,8 +215,10 @@ private fun HeaderRow(
                 Row(Modifier.padding(horizontal = 15.dp, vertical = 11.dp)) {
                     CerealText(
                         text = field.name.uppercase(),
+                        modifier = Modifier.weight(1f, fill = false),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = CerealTheme.colorScheme.contentTertiary,
+                        overflow = TextOverflow.Ellipsis,
                         maxLines = 1,
                     )
                     if (!field.isNullable) {

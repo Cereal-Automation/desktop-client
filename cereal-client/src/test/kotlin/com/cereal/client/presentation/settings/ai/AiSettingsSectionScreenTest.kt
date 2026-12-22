@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,6 +34,7 @@ import testutil.runScreenTest
 import testutil.setScreenContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
@@ -229,6 +231,9 @@ class AiSettingsSectionScreenTest {
             awaitTag(AI_API_KEY_TAG)
 
             onNodeWithText("Remove").performClick()
+            onNodeWithText("Remove AI connection?").assertIsDisplayed()
+            assertNotNull(savedConfig())
+            onNode(hasText("Remove") and hasAnyAncestor(isDialog())).performClick()
 
             awaitSaved { it == null }
             onNodeWithText("Anthropic").assertIsNotSelected()
@@ -294,7 +299,7 @@ class AiSettingsSectionScreenTest {
 
             onNodeWithText("Save").performClick()
 
-            awaitText("Bad API key")
+            awaitText("The provider rejected this API key")
             assertNull(savedConfig())
         }
 }

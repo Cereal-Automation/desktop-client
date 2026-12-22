@@ -89,5 +89,5 @@ fun TaskStatus.toDisplayMessage(): String =
         is TaskStatus.Running -> this.message.orEmpty()
         is TaskStatus.Success -> this.message
         is TaskStatus.Error -> this.message
-        is TaskStatus.Idle -> this.message ?: "Press start"
+        is TaskStatus.Idle -> this.message ?: "Press Start to run"
     }

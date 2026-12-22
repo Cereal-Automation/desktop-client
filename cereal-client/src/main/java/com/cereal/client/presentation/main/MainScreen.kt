@@ -10,6 +10,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -101,6 +102,11 @@ fun MainScreen(
         derivedStateOf {
             loginViewModel.isAuthenticated.value ?: registrationViewModel.isAuthenticated.value
         }
+    }
+
+    // Logging out should land on the login screen, not on the registration form the user signed up with.
+    LaunchedEffect(isAuthenticated) {
+        if (isAuthenticated == true) currentAuthScreen.value = AuthScreen.LOGIN
     }
 
     Scaffold(

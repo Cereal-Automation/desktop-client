@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -49,6 +50,7 @@ import com.cereal_automation.cereal_client.generated.resources.ai_model_free
 import com.cereal_automation.cereal_client.generated.resources.ai_model_group_all
 import com.cereal_automation.cereal_client.generated.resources.ai_model_group_recommended
 import com.cereal_automation.cereal_client.generated.resources.ai_model_loading
+import com.cereal_automation.cereal_client.generated.resources.ai_model_no_match
 import com.cereal_automation.cereal_client.generated.resources.ai_model_no_provider_edit
 import com.cereal_automation.cereal_client.generated.resources.ai_model_no_provider_new
 import com.cereal_automation.cereal_client.generated.resources.ai_model_no_recommendation
@@ -239,6 +241,14 @@ private fun ModelCombobox(
                     GroupHeader(stringResource(Res.string.ai_model_group_all))
                 }
                 visible.filterNot { it in recommended }.forEach { row(it) }
+                if (visible.isEmpty()) {
+                    CerealText(
+                        stringResource(Res.string.ai_model_no_match),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).announceChanges(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CerealTheme.colorScheme.contentTertiary,
+                    )
+                }
             }
         }
     }
@@ -304,7 +314,7 @@ private fun ModelRow(
             Modifier
                 .fillMaxWidth()
                 .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_ROW_TINT) else Color.Transparent)
-                .clickable(onClick = onClick)
+                .selectable(selected = selected, onClick = onClick)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -338,7 +348,7 @@ private fun ModelLabel(model: LlmModelUiModel) {
 private fun FreeBadge() = Badge(stringResource(Res.string.ai_model_free), CerealTheme.colorScheme.success)
 
 @Composable
-private fun RecommendedBadge() = Badge(stringResource(Res.string.ai_model_recommended), MaterialTheme.colorScheme.primary)
+private fun RecommendedBadge() = Badge(stringResource(Res.string.ai_model_recommended), CerealTheme.colorScheme.info)
 
 @Composable
 private fun Badge(

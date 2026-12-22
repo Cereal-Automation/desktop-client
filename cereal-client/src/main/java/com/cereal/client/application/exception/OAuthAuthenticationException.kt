@@ -6,6 +6,6 @@ package com.cereal.client.application.exception
  * rejected the one-time code. Applies to every provider (Google, Discord, …).
  */
 class OAuthAuthenticationException(
-    message: String = "Sign-in did not complete. Please try again.",
+    message: String = "Sign-in wasn't completed. Try again.",
     cause: Throwable? = null,
 ) : CerealException(message, cause)

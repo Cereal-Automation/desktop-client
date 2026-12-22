@@ -33,6 +33,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -193,6 +195,7 @@ fun AuthLink(
 /**
  * The design's labelled filled input: a sentence-case [label] (with an optional trailing [labelAction]
  * link), then a 38dp box with a leading [icon]. Password fields get a Show/Hide toggle once non-empty.
+ * [focusRequester] targets the input itself; one in [modifier] would focus the [labelAction] link first.
  */
 @Composable
 fun AuthTextField(
@@ -208,6 +211,7 @@ fun AuthTextField(
     onLabelActionClick: () -> Unit = {},
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    focusRequester: FocusRequester? = null,
 ) {
     var revealed by remember { mutableStateOf(false) }
 
@@ -234,7 +238,7 @@ fun AuthTextField(
             revealed = revealed,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
             leadingIcon = {
                 Icon(
                     imageVector = icon,
@@ -267,7 +271,7 @@ fun AuthErrorMessage(
     modifier: Modifier = Modifier,
 ) {
     val shape = MaterialTheme.shapes.medium
-    val red = MaterialTheme.colorScheme.primary
+    val red = MaterialTheme.colorScheme.error
     Row(
         modifier =
             modifier

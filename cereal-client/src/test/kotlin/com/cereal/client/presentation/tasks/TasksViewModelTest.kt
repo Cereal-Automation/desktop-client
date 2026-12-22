@@ -37,6 +37,7 @@ import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.tasks.model.TaskUiModel
 import com.cereal.client.presentation.tasks.script.overview.ScriptRequest
 import com.github.kittinunf.result.coroutines.SuspendableResult
+import fixtures.aScriptPackageInstance
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -194,6 +195,55 @@ class TasksViewModelTest {
             dispatcher.scheduler.advanceUntilIdle()
 
             assertIs<TaskViewState.ListState.Empty>(viewModel.listState.value)
+        }
+
+    @Test
+    fun `a failed load offers a retry instead of loading forever`() =
+        runTest {
+            coEvery { getTaskGroupsInteractor(any()) } returns flowOf(SuspendableResult.Success(listOf(ScriptPackageGroup("1", "Group 1"))))
+            coEvery { getScriptsInGroupInteractor(any()) } returnsMany
+                listOf(
+                    flowOf(SuspendableResult.Failure(Exception("offline"))),
+                    flowOf(SuspendableResult.Success(listOf(ScriptInstanceInGroup(aScriptPackageInstance("setup-1", "com.example.a"), 0, 0)))),
+                )
+            createViewModel()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertIs<TaskViewState.ListState.LoadFailed>(viewModel.listState.value)
+
+            viewModel.retryLoad()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(1, assertIs<TaskViewState.ListState.Filled>(viewModel.listState.value).setupCount)
+        }
+
+    @Test
+    fun `a setup being moved is never listed in two groups at once`() =
+        runTest {
+            val setup = ScriptInstanceInGroup(aScriptPackageInstance("setup-1", "com.example.a"), 0, 0)
+            val oldGroup = MutableStateFlow<SuspendableResult<List<ScriptInstanceInGroup>, Exception>>(SuspendableResult.Success(listOf(setup)))
+            val newGroup = MutableStateFlow<SuspendableResult<List<ScriptInstanceInGroup>, Exception>>(SuspendableResult.Success(emptyList()))
+            coEvery { getTaskGroupsInteractor(any()) } returns
+                flowOf(SuspendableResult.Success(listOf(ScriptPackageGroup("old", "A"), ScriptPackageGroup("new", "B"))))
+            coEvery { getScriptsInGroupInteractor(GetScriptsInGroupInteractor.Params("old")) } returns oldGroup
+            coEvery { getScriptsInGroupInteractor(GetScriptsInGroupInteractor.Params("new")) } returns newGroup
+            createViewModel()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            fun listedIn() =
+                assertIs<TaskViewState.ListState.Filled>(viewModel.listState.value)
+                    .groups
+                    .filter { it.setups.isNotEmpty() }
+                    .map { it.groupId }
+
+            // The new group reports the setup before the old one drops it.
+            newGroup.value = SuspendableResult.Success(listOf(setup))
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(1, listedIn().size)
+
+            oldGroup.value = SuspendableResult.Success(emptyList())
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(listOf("new"), listedIn())
         }
 
     @Test
@@ -530,6 +580,18 @@ class TasksViewModelTest {
             }
             createViewModel()
 
+            viewModel.createGroup("Group 1")
+            dispatcher.scheduler.advanceUntilIdle()
+
+            coVerify(exactly = 1) { createScriptInstanceGroupInteractor(any(), any()) }
+        }
+
+    @Test
+    fun `clicking Create twice creates one group`() =
+        runTest {
+            createViewModel()
+
+            viewModel.createGroup("Group 1")
             viewModel.createGroup("Group 1")
             dispatcher.scheduler.advanceUntilIdle()
 

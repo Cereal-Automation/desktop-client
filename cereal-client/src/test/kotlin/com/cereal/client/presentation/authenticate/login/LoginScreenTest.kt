@@ -7,6 +7,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
@@ -104,6 +105,8 @@ class LoginScreenTest {
             awaitText("Authentication code")
             onNodeWithText("Enter the 6-digit code from your authenticator app.").assertIsDisplayed()
             onNodeWithText("Verify").assertIsDisplayed()
+            // The code field itself takes focus, not the link in its label.
+            onNode(hasSetTextAction()).assertIsFocused()
 
             onNodeWithText("Use a recovery code").performClick()
             onNodeWithText("Recovery code").assertIsDisplayed()

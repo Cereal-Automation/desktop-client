@@ -10,16 +10,18 @@ import com.cereal.client.application.interactor.marketplace.InstallMarketplaceSc
 import com.cereal.client.application.interactor.marketplace.IsScriptInstalledInteractor
 import com.cereal.client.application.interactor.marketplace.RemoveMarketplaceScriptInteractor
 import com.cereal.client.application.interactor.settings.OpenUrlInteractor
+import com.cereal.client.application.toSuspendableResult
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
-import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.provider.CheckoutCancelledException
 import com.cereal.client.domain.repository.ScriptRepository
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -43,7 +45,6 @@ class ScriptDetailViewModel(
     val confirmRemoveDialog = mutableStateOf(false)
     val hasRunningTasks = mutableStateOf(false)
     private var loadedScript: MarketplaceScript? = null
-    private var loadedScriptPackage: ScriptPackage? = null
     private var runningTasksJob: Job? = null
 
     sealed class InstallState {
@@ -85,7 +86,7 @@ class ScriptDetailViewModel(
                     result.handleFailureOrElse(errorResolver) { isInstalled ->
                         if (isInstalled) {
                             installState.value = InstallState.AlreadyInstalled
-                            observeInstalledPackage(script)
+                            observeRunningTasks(script)
                         }
                     }
                 }
@@ -93,20 +94,16 @@ class ScriptDetailViewModel(
         }
     }
 
-    private fun observeInstalledPackage(script: MarketplaceScript) {
+    private fun observeRunningTasks(script: MarketplaceScript) {
         runningTasksJob?.cancel()
         runningTasksJob =
             scope.launch(dispatcherProvider.io) {
-                val pkg = scriptRepository.getScript(script.publicIdentifier)
-                loadedScriptPackage = pkg
-                if (pkg != null) {
-                    hasRunningTasksForScriptInteractor(
-                        HasRunningTasksForScriptInteractor.Params(pkg.manifest.packageName),
-                    ).collect { res ->
-                        if (res is SuspendableResult.Success) {
-                            withContext(dispatcherProvider.main) {
-                                hasRunningTasks.value = res.value
-                            }
+                hasRunningTasksForScriptInteractor(
+                    HasRunningTasksForScriptInteractor.Params(script.publicIdentifier),
+                ).collect { res ->
+                    if (res is SuspendableResult.Success) {
+                        withContext(dispatcherProvider.main) {
+                            hasRunningTasks.value = res.value
                         }
                     }
                 }
@@ -114,16 +111,16 @@ class ScriptDetailViewModel(
     }
 
     fun onInstall(script: MarketplaceScript) {
+        // A second click before the button is gone must not start another install or checkout.
+        if (installState.value == InstallState.Installing || installState.value == InstallState.AwaitingCheckout) return
+        installState.value = if (script.isFree) InstallState.Installing else InstallState.AwaitingCheckout
         scope.launch(dispatcherProvider.io) {
-            withContext(dispatcherProvider.main) {
-                installState.value = if (script.isFree) InstallState.Installing else InstallState.AwaitingCheckout
-            }
             installMarketplaceScriptInteractor(InstallMarketplaceScriptInteractor.Params(script)) { result ->
                 withContext(dispatcherProvider.main) {
                     when (result) {
                         is SuspendableResult.Success -> {
                             installState.value = InstallState.Success
-                            observeInstalledPackage(script)
+                            observeRunningTasks(script)
                         }
 
                         is SuspendableResult.Failure -> {
@@ -150,7 +147,9 @@ class ScriptDetailViewModel(
 
     fun onOpenUrl(url: String) {
         scope.launch(dispatcherProvider.io) {
-            openUrlInteractor(OpenUrlInteractor.Params(url)) { _ -> }
+            openUrlInteractor(OpenUrlInteractor.Params(url)) { result ->
+                withContext(dispatcherProvider.main) { result.handleFailureOrElse(errorResolver) {} }
+            }
         }
     }
 
@@ -168,16 +167,26 @@ class ScriptDetailViewModel(
     }
 
     /** [onRemoved] fires after a successful removal, e.g. so a caller can close the dialog. */
+    @OptIn(FlowPreview::class)
     fun onRemoveConfirmed(onRemoved: () -> Unit = {}) {
         confirmRemoveDialog.value = false
-        val pkg =
-            loadedScriptPackage ?: run {
-                errorResolver.setError(IllegalStateException("Script package is not loaded; cannot remove."))
+        if (installState.value == InstallState.Removing) return
+        val script =
+            loadedScript ?: run {
+                errorResolver.setError(IllegalStateException(PACKAGE_NOT_LOADED_MESSAGE))
                 return
             }
+        installState.value = InstallState.Removing
         scope.launch(dispatcherProvider.io) {
-            withContext(dispatcherProvider.main) {
-                installState.value = InstallState.Removing
+            // Looking the package up can hit the network, so failures get the same handling as an interactor's.
+            val loaded = flow { emit(scriptRepository.getScript(script.publicIdentifier)) }.toSuspendableResult(script.publicIdentifier).first()
+            val pkg = (loaded as? SuspendableResult.Success)?.value
+            if (pkg == null) {
+                withContext(dispatcherProvider.main) {
+                    installState.value = InstallState.AlreadyInstalled
+                    errorResolver.setError((loaded as? SuspendableResult.Failure)?.error ?: IllegalStateException(PACKAGE_NOT_LOADED_MESSAGE))
+                }
+                return@launch
             }
             removeMarketplaceScriptInteractor(RemoveMarketplaceScriptInteractor.Params(pkg)) { result ->
                 withContext(dispatcherProvider.main) {
@@ -185,7 +194,6 @@ class ScriptDetailViewModel(
                         is SuspendableResult.Success -> {
                             installState.value = InstallState.Idle
                             runningTasksJob?.cancel()
-                            loadedScriptPackage = null
                             hasRunningTasks.value = false
                             onRemoved()
                         }
@@ -201,9 +209,11 @@ class ScriptDetailViewModel(
     }
 
     companion object {
+        private const val PACKAGE_NOT_LOADED_MESSAGE = "Script package is not loaded; cannot remove."
+
         // Mirrors R.string.script_update_required_message; resolved here because the install result is handled
         // off the Compose thread.
         private const val UPDATE_REQUIRED_MESSAGE =
-            "This script requires a newer version of Cereal. Update your client to use it."
+            "This script needs a newer version of Cereal. Update Cereal to use it."
     }
 }

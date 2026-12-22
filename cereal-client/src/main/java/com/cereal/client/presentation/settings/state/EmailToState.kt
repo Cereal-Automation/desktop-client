@@ -1,17 +1,16 @@
 package com.cereal.client.presentation.settings.state
 
-import com.cereal.client.presentation.view.fields.state.StringTextFieldState
 import com.cereal.client.presentation.view.fields.validator.RequiredStringFieldValidator
 import com.cereal.client.presentation.view.fields.validator.StringFieldValidator
 
-class EmailToState : StringTextFieldState(validators = listOf(RequiredStringFieldValidator(), EmailValidator()))
+class EmailToState : TrimmedTextFieldState(validators = listOf(RequiredStringFieldValidator(), EmailValidator()))
 
 class EmailValidator : StringFieldValidator {
     override fun validate(value: String?): String? =
         if (value.isNullOrBlank()) {
-            "Email address is required"
+            "Enter an email address"
         } else if (!value.matches(EMAIL_REGEX)) {
-            "Invalid email address format"
+            "Enter a full email address, like you@example.com"
         } else {
             null
         }

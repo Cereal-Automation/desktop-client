@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -29,7 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cereal.client.domain.model.task.TaskSetupSort
@@ -43,7 +48,11 @@ import com.cereal_automation.cereal_client.generated.resources.filter_all_groups
 import com.cereal_automation.cereal_client.generated.resources.sort_by
 import org.jetbrains.compose.resources.stringResource
 
-/** The status chips across every task setup, with more than one group the group filter, and the sort dropdown. */
+/**
+ * The status chips across every task setup, with more than one group the group filter, and the sort dropdown. They wrap
+ * onto more lines when they don't fit, e.g. with many groups or beside the inspector.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TaskFilterBar(
     chips: List<TaskFilterChip>,
@@ -54,10 +63,10 @@ internal fun TaskFilterBar(
     onSortSelected: (TaskSetupSort) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = PanePadding, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Segments {
                 chips.forEach { chip ->
@@ -100,7 +109,7 @@ private fun SortMenu(
     var expanded by remember { mutableStateOf(false) }
     Box {
         Segments {
-            Segment(selected = false, onClick = { expanded = true }) {
+            Segment(selected = null, onClick = { expanded = true }) {
                 SegmentLabel(stringResource(Res.string.sort_by, stringResource(sort.labelRes())), selected = false)
                 Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp), tint = CerealTheme.colorScheme.contentTertiary)
             }
@@ -130,9 +139,10 @@ private fun TaskFilter.dotColor(): Color? =
     }
 
 /** A segmented control's container (the same look as the log level filter). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Segments(content: @Composable RowScope.() -> Unit) {
-    Row(
+    FlowRow(
         modifier =
             Modifier
                 .clip(RoundedCornerShape(5.dp))
@@ -140,13 +150,14 @@ private fun Segments(content: @Composable RowScope.() -> Unit) {
                 .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(5.dp))
                 .padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
-        content = content,
+        content = { content() },
     )
 }
 
+/** One option of a segmented control; [selected] is null for a plain button. */
 @Composable
 private fun Segment(
-    selected: Boolean,
+    selected: Boolean?,
     onClick: () -> Unit,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -154,9 +165,14 @@ private fun Segment(
         modifier =
             Modifier
                 .clip(RoundedCornerShape(4.dp))
-                .background(if (selected) CerealTheme.colorScheme.border else Color.Transparent)
-                .clickable(onClick = onClick)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
+                .background(if (selected == true) CerealTheme.colorScheme.border else Color.Transparent)
+                .then(
+                    if (selected == null) {
+                        Modifier.clickable(role = Role.Button, onClick = onClick)
+                    } else {
+                        Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                    },
+                ).padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         content = content,
@@ -172,5 +188,7 @@ private fun SegmentLabel(
         text = text,
         style = CerealTypography.controlLabel.copy(fontWeight = FontWeight.Medium),
         color = if (selected) Color.White else CerealTheme.colorScheme.contentTertiary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }

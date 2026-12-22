@@ -83,25 +83,20 @@ class ScriptInstanceMapper(
             totalScriptPackages = entity.scriptPackageCount.toInt(),
         )
 
-    @OptIn(ExperimentalTime::class)
     fun createScriptPackageEntity(
         scriptPackageInstance: ScriptPackageInstance,
         groupId: String,
-    ): ScriptPackageEntity {
-        val now =
-            Clock.System
-                .now()
-        return ScriptPackageEntity(
+    ): ScriptPackageEntity =
+        ScriptPackageEntity(
             id = UUID.fromString(scriptPackageInstance.id),
             groupId = UUID.fromString(groupId),
             packageName = scriptPackageInstance.definition.manifest.packageName,
             numberOfConcurrentTasks = scriptPackageInstance.numberOfConcurrentTasks,
             createdAt = scriptPackageInstance.createdAt,
-            updatedAt = now,
+            updatedAt = scriptPackageInstance.updatedAt,
             variantId = scriptPackageInstance.variantId,
             model = scriptPackageInstance.model,
         )
-    }
 
     @OptIn(ExperimentalTime::class)
     fun createScriptEntity(

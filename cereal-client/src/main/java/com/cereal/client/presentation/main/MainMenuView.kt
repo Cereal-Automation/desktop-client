@@ -30,8 +30,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardDoubleArrowLeft
@@ -53,6 +56,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -75,6 +79,8 @@ import com.cereal_automation.cereal_client.generated.resources.application
 import com.cereal_automation.cereal_client.generated.resources.collapse_sidebar
 import com.cereal_automation.cereal_client.generated.resources.expand_sidebar
 import com.cereal_automation.cereal_client.generated.resources.nav_user_fallback
+import com.cereal_automation.cereal_client.generated.resources.needs_attention
+import com.cereal_automation.cereal_client.generated.resources.update_available_title
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -108,6 +114,8 @@ fun MainMenu(
 
         AnimatedContent(
             targetState = collapsed,
+            // Scrolls in a short window, so Settings and the user card below always stay reachable.
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
             transitionSpec = {
                 // Expanding: the labelled items rise into place from below; collapsing: a plain crossfade.
                 val enter =
@@ -137,8 +145,6 @@ fun MainMenu(
                 }
             }
         }
-
-        Spacer(Modifier.weight(1f))
 
         // Unlabelled sections sit just above the user card, not under a header of their own.
         MenuSection.entries.filter { it.titleResource == null }.forEach { section ->
@@ -268,10 +274,12 @@ private fun MenuNavItem(
                         .padding(horizontal = 8.dp)
                         .clip(MaterialTheme.shapes.small)
                         .background(if (item.selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
-                        .clickable(
-                            onClick = onClick,
-                            indication = ripple(color = accent),
+                        .selectable(
+                            selected = item.selected,
                             interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(color = accent),
+                            role = Role.Tab,
+                            onClick = onClick,
                         ).padding(horizontal = if (collapsed) 0.dp else 16.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (collapsed) Arrangement.Center else Arrangement.spacedBy(11.dp),
@@ -296,8 +304,7 @@ private fun MenuNavItem(
                             )
                         }
                         if (item.hasNotificationDot && item.badge == null) {
-                            StatusDot(
-                                color = CerealTheme.colorScheme.success,
+                            UpdateDot(
                                 modifier = Modifier.align(Alignment.Center).offset(x = 8.dp, y = (-8).dp),
                             )
                         }
@@ -305,7 +312,8 @@ private fun MenuNavItem(
                     return@Row
                 }
 
-                NavIcon(icon = item.resourcePath, label = label, tint = iconTint)
+                // The text beside it already names the item.
+                NavIcon(icon = item.resourcePath, label = null, tint = iconTint)
 
                 CerealText(
                     text = label,
@@ -322,7 +330,7 @@ private fun MenuNavItem(
                 item.badge?.let { count -> NavBadge(count = count, isAttention = item.isBadgeAttention) }
 
                 if (item.hasNotificationDot && item.badge == null) {
-                    StatusDot(color = CerealTheme.colorScheme.success)
+                    UpdateDot()
                 }
             }
         }
@@ -332,7 +340,7 @@ private fun MenuNavItem(
 @Composable
 private fun NavIcon(
     icon: IconSource,
-    label: String,
+    label: String?,
     tint: Color,
 ) {
     when (icon) {
@@ -357,14 +365,25 @@ private fun NavIcon(
 }
 
 @Composable
+private fun UpdateDot(modifier: Modifier = Modifier) {
+    val description = stringResource(Res.string.update_available_title)
+    StatusDot(
+        color = CerealTheme.colorScheme.success,
+        modifier = modifier.semantics { contentDescription = description },
+    )
+}
+
+@Composable
 private fun NavBadge(
     count: Int,
     isAttention: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val attentionDescription = stringResource(Res.string.needs_attention)
     Box(
         modifier =
             modifier
+                .semantics { if (isAttention) contentDescription = attentionDescription }
                 .defaultMinSize(minWidth = 18.dp)
                 .clip(CircleShape)
                 .background(if (isAttention) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.surfaceVariant)
@@ -439,7 +458,7 @@ private fun UserCard(
                     modifier =
                         Modifier
                             .clip(CircleShape)
-                            .clickable(onClick = onClick)
+                            .clickable(role = Role.Button, onClick = onClick)
                             .semantics { contentDescription = name }
                             .padding(4.dp),
                 ) {
@@ -459,6 +478,7 @@ private fun UserCard(
                 .border(1.dp, CerealTheme.colorScheme.borderDark, MaterialTheme.shapes.medium)
                 .clip(MaterialTheme.shapes.medium)
                 .clickable(
+                    role = Role.Button,
                     onClick = onClick,
                     indication = ripple(color = MaterialTheme.colorScheme.onSurface),
                     interactionSource = remember { MutableInteractionSource() },

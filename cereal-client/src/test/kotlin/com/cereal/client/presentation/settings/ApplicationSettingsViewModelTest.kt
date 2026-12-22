@@ -36,10 +36,13 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -152,6 +155,13 @@ class ApplicationSettingsViewModelTest {
             minRequiredVersion = SemVer(1, 0, 0),
             downloadUrl = "https://example.com/download",
         )
+
+    private fun fillEmailFields() {
+        viewModel.emailSmtpHostState.text = "smtp.example.com"
+        viewModel.emailSmtpPortState.text = "25"
+        viewModel.emailFromState.text = "from@example.com"
+        viewModel.emailToState.text = "to@example.com"
+    }
 
     @Test
     fun `init maps loaded settings onto state`() =
@@ -278,6 +288,7 @@ class ApplicationSettingsViewModelTest {
                 onResult(SuspendableResult.Success(Unit))
             }
             createViewModel()
+            viewModel.discordWebhookUrlState.text = "https://discord.com/api/webhooks/123/token"
 
             viewModel.testDiscordWebhook()
             dispatcher.scheduler.advanceUntilIdle()
@@ -293,6 +304,8 @@ class ApplicationSettingsViewModelTest {
                 onResult(SuspendableResult.Failure(Exception("nope")))
             }
             createViewModel()
+            viewModel.telegramBotTokenState.text = "123456789:AAH-dash_token"
+            viewModel.telegramChatIdState.text = "123456789"
 
             viewModel.testTelegramMessage()
             dispatcher.scheduler.advanceUntilIdle()
@@ -371,6 +384,54 @@ class ApplicationSettingsViewModelTest {
             coVerify(exactly = 0) { saveAllNotificationSettingsInteractor(match { it.emailSmtpHost != null }, any()) }
             assertTrue(viewModel.emailSmtpPortState.showErrors())
             assertIs<FeedbackAction.None>(viewModel.feedbackAction.value)
+        }
+
+    @Test
+    fun `a stored change to one channel keeps unsaved edits in another`() =
+        runTest {
+            val settings = MutableStateFlow(sampleSettings())
+            coEvery { getApplicationPreferencesSettingsInteractor(any()) } returns
+                settings.map { SuspendableResult.Success<ApplicationPreferenceSettings, Exception>(it) }
+            createViewModel()
+            dispatcher.scheduler.advanceUntilIdle()
+            viewModel.discordWebhookUrlState.text = "half-typed"
+
+            settings.value = sampleSettings().copy(emailEnabled = false, telegramChatId = "42")
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals("half-typed", viewModel.discordWebhookUrlState.text)
+            assertFalse(viewModel.emailEnabled.value)
+            assertEquals("42", viewModel.telegramChatIdState.text)
+        }
+
+    @Test
+    fun `a toggle that fails to save goes back and shows the error`() =
+        runTest {
+            coEvery { saveAllNotificationSettingsInteractor(any(), any()) } coAnswers {
+                val onResult = secondArg<suspend (SuspendableResult<Unit, Exception>) -> Unit>()
+                onResult(SuspendableResult.Failure(Exception("nope")))
+            }
+            createViewModel()
+
+            viewModel.setTelegramEnabled(true)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(viewModel.telegramEnabled.value)
+            verify(exactly = 1) { errorResolver.setError(any<Exception>(), any()) }
+        }
+
+    @Test
+    fun `testEmailMessage with an invalid port sends nothing and marks the field`() =
+        runTest {
+            createViewModel()
+            fillEmailFields()
+            viewModel.emailSmtpPortState.text = "abc"
+
+            viewModel.testEmailMessage()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            coVerify(exactly = 0) { sendNotificationTestMessageInteractor(any(), any()) }
+            assertTrue(viewModel.emailSmtpPortState.showErrors())
         }
 
     @Test
@@ -453,6 +514,7 @@ class ApplicationSettingsViewModelTest {
                 secondArg<suspend (SuspendableResult<Unit, Exception>) -> Unit>()(SuspendableResult.Success(Unit))
             }
             createViewModel()
+            fillEmailFields()
 
             viewModel.testEmailMessage()
             dispatcher.scheduler.advanceUntilIdle()
@@ -467,6 +529,7 @@ class ApplicationSettingsViewModelTest {
                 secondArg<suspend (SuspendableResult<Unit, Exception>) -> Unit>()(SuspendableResult.Failure(Exception("nope")))
             }
             createViewModel()
+            fillEmailFields()
 
             viewModel.testEmailMessage()
             dispatcher.scheduler.advanceUntilIdle()

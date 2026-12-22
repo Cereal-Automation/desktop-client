@@ -16,6 +16,7 @@ import com.cereal.client.domain.model.script.configuration.Secret
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.navigation.MenuReselectionCoordinator
 import com.cereal.client.presentation.view.group.DetailListViewItem
+import com.cereal.client.presentation.view.group.DetailViewState
 import com.cereal.client.presentation.view.group.GroupViewState
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import io.mockk.coEvery
@@ -24,6 +25,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -217,6 +219,81 @@ class CustomDatasetViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         coVerify(exactly = 1) { deleteDatasetItemInteractor(any(), any()) }
+    }
+
+    @Test
+    fun `an update of the groups keeps the edited group as the target of the dialog`() {
+        val first = stubGroup("group-1")
+        val edited = stubGroup("group-2")
+        val groupsFlow = MutableSharedFlow<SuspendableResult<List<CustomDatasetGroup>, Exception>>(replay = 1)
+        groupsFlow.tryEmit(SuspendableResult.Success(listOf(first, edited)))
+        coEvery { getCustomDatasetGroupsInteractor(any()) } returns groupsFlow
+        createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onEditCustomDatasetGroup(edited)
+        groupsFlow.tryEmit(SuspendableResult.Success(listOf(first, edited)))
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.deleteGroup()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            deleteCustomDatasetGroupInteractor(DeleteCustomDatasetGroupInteractor.Params(edited), any())
+        }
+    }
+
+    @Test
+    fun `a failed load of the groups can be retried`() {
+        coEvery { getCustomDatasetGroupsInteractor(any()) } returnsMany
+            listOf(
+                flowOf<SuspendableResult<List<CustomDatasetGroup>, Exception>>(SuspendableResult.Failure(Exception("boom"))),
+                flowOf<SuspendableResult<List<CustomDatasetGroup>, Exception>>(SuspendableResult.Success(listOf(stubGroup()))),
+            )
+        createViewModel()
+        assertTrue(viewModel.groupViewState.value is GroupViewState.Loading)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.groupsLoadFailed.value)
+
+        viewModel.retryLoadGroups()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.groupsLoadFailed.value)
+        assertEquals(1, viewModel.groups.value.size)
+    }
+
+    @Test
+    fun `a failed load of the records can be retried`() {
+        val group = stubGroup()
+        coEvery { getCustomDatasetGroupsInteractor(any()) } returns flowOf(SuspendableResult.Success(listOf(group)))
+        coEvery { getCustomDatasetsInteractor(any()) } returnsMany
+            listOf(
+                flowOf<SuspendableResult<List<CustomDatasetItem>, Exception>>(SuspendableResult.Failure(Exception("boom"))),
+                flowOf<SuspendableResult<List<CustomDatasetItem>, Exception>>(SuspendableResult.Success(emptyList())),
+            )
+        createViewModel()
+        viewModel.onShowDetails(group)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.detailsLoadFailed.value)
+
+        viewModel.retryLoadDetails()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.detailsLoadFailed.value)
+        assertTrue(viewModel.detailsViewState.value is DetailViewState.Empty)
+    }
+
+    @Test
+    fun `confirming an import twice imports the file once`() {
+        createViewModel()
+        viewModel.onShowDetails(stubGroup())
+
+        viewModel.onDatasetFileSelected(java.io.File("data.csv"))
+        viewModel.onDatasetFileSelected(java.io.File("data.csv"))
+        assertTrue(viewModel.isImporting.value)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { addCustomDatasetItemsFromFileToGroupInteractor(any(), any()) }
+        assertFalse(viewModel.isImporting.value)
     }
 
     // region Secret

@@ -269,7 +269,7 @@ class ScriptConfigurationViewAiModelTest {
             setScreenContent { ScriptConfigurationView(viewModel()) }
 
             awaitText("Try again")
-            onNodeWithText("Bad API key", substring = true).assertIsDisplayed()
+            onNodeWithText("The provider rejected this API key", substring = true).assertIsDisplayed()
             input(AI_MODEL_TAG).performTextReplacement("typed-model")
             input(AI_MODEL_TAG).assertTextEquals("typed-model")
 

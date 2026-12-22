@@ -1,11 +1,10 @@
 package com.cereal.client.presentation.settings.state
 
-import com.cereal.client.presentation.view.fields.state.StringTextFieldState
 import com.cereal.client.presentation.view.fields.validator.RequiredStringFieldValidator
 import com.cereal.client.presentation.view.fields.validator.StringFieldValidator
 import java.util.Locale
 
-class DiscordWebhookUrlState : StringTextFieldState(validators = listOf(RequiredStringFieldValidator(), DiscordWebhookUrlValidator()))
+class DiscordWebhookUrlState : TrimmedTextFieldState(validators = listOf(RequiredStringFieldValidator(), DiscordWebhookUrlValidator()))
 
 class DiscordWebhookUrlValidator : StringFieldValidator {
     override fun validate(value: String?): String? =
@@ -21,9 +20,9 @@ class DiscordWebhookUrlValidator : StringFieldValidator {
             if (isDiscordWebhookHost && isWebhookPath) {
                 null
             } else {
-                "Invalid Discord webhook url"
+                "Enter a Discord webhook URL, starting with https://discord.com/api/webhooks/"
             }
         } catch (_: Exception) {
-            "Invalid Discord webhook url"
+            "Enter a Discord webhook URL, starting with https://discord.com/api/webhooks/"
         }
 }

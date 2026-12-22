@@ -74,7 +74,7 @@ class TaskExecutor(
 
             if (!start) {
                 componentProvider.logger().error("Failed to start script.")
-                return TaskStatus.Error("Failed to initialize task.", timestamp = Clock.System.now())
+                return TaskStatus.Error("The task couldn't start. Try again, or contact support if it keeps happening.", timestamp = Clock.System.now())
             }
 
             while (true) {
@@ -99,7 +99,7 @@ class TaskExecutor(
                     }
 
                     is ExecutionResult.Success -> {
-                        val message = executionResult.message.ifBlank { "Script executed successfully." }
+                        val message = executionResult.message.ifBlank { "Finished successfully." }
                         result = TaskStatus.Success(message, timestamp = Clock.System.now())
                         break
                     }
@@ -227,7 +227,7 @@ class TaskExecutor(
 
     companion object {
         const val MIN_LOOP_DELAY_MS = 50L
-        private const val DEFAULT_ERROR_MESSAGE = "The script failed without error message."
+        private const val DEFAULT_ERROR_MESSAGE = "The script failed without saying why. Check the log for details."
         private const val OUTDATED_CLIENT_MESSAGE =
             "This script needs a newer version of Cereal. Update Cereal and start the task again."
     }

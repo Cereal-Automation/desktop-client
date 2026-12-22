@@ -1,9 +1,18 @@
 package com.cereal.client.presentation.tasks
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.cereal.client.domain.model.task.UserInteraction
 import com.cereal.sdk.component.userinteraction.ConfirmationResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -71,5 +80,31 @@ class ConfirmationContentTest {
             onNodeWithText("No, stop here").performClick()
 
             assertEquals(ConfirmationResult.Declined, confirmation.answer.getCompleted())
+        }
+
+    @Test
+    fun longLabelsKeepBothButtonsUsable() =
+        runScreenTest {
+            val confirmation = aConfirmation().copy(confirmLabel = "Yes ".repeat(200), declineLabel = "No".repeat(400))
+            setScreenContent { Box(Modifier.size(460.dp, 400.dp)) { ConfirmationContent(confirmation, now) } }
+
+            onNodeWithText("Place order on amazon.com?").assertIsDisplayed()
+            onNodeWithText(confirmation.declineLabel).assertIsDisplayed()
+            onNodeWithText(confirmation.confirmLabel).assertIsDisplayed().performClick()
+
+            assertEquals(ConfirmationResult.Confirmed, confirmation.answer.getCompleted())
+        }
+
+    @Test
+    fun onlyAValidWebAddressIsClickable() =
+        runScreenTest {
+            val malformed = "https://shop.example/a b|c"
+            var confirmation by mutableStateOf(aConfirmation())
+            setScreenContent { ConfirmationContent(confirmation, now) }
+            onNodeWithText("https://www.amazon.com/checkout").assertHasClickAction()
+
+            confirmation = aConfirmation().copy(url = malformed)
+
+            onNodeWithText(malformed).assertHasNoClickAction()
         }
 }
