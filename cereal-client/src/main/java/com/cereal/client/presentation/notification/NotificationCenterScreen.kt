@@ -240,7 +240,7 @@ private fun NotificationRow(
                 contentAlignment = Alignment.TopCenter,
             ) {
                 if (item.unseen) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
                 }
             }
 
@@ -282,7 +282,7 @@ private fun NotificationRow(
                     Icon(
                         imageVector = Icons.Filled.Bolt,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = CerealTheme.colorScheme.contentTertiary,
                         modifier = Modifier.size(12.dp),
                     )
                     CerealText(
@@ -441,7 +441,7 @@ private fun DeliveryChannelRow(attempt: NotificationDeliveryUiModel) {
 
 @Composable
 private fun DeliveryStatusChip(delivered: Boolean) {
-    val color = if (delivered) CerealTheme.colorScheme.success else MaterialTheme.colorScheme.primary
+    val color = if (delivered) CerealTheme.colorScheme.success else MaterialTheme.colorScheme.error
     Row(
         modifier =
             Modifier
@@ -484,7 +484,6 @@ private fun OpenTaskButton(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(ButtonDefaults.IconSize),
         )
         Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))

@@ -120,7 +120,7 @@ internal fun TaskRow(
             CerealText(
                 text = "#${taskItem.taskNumber}",
                 modifier = Modifier.width(40.dp),
-                color = accent,
+                color = CerealTheme.colorScheme.contentTertiary,
                 style =
                     MaterialTheme.typography.labelMedium.copy(
                         fontFamily = FontFamily.Monospace,
@@ -311,7 +311,7 @@ internal fun StatusChip(
     val (textColor, bgColor) =
         when {
             isError -> {
-                MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.error.copy(alpha = 0.16f)
             }
 
             isRunning -> {

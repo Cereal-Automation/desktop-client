@@ -512,18 +512,12 @@ private fun RowScope.ProxyGroupNameCell(
 @Composable
 private fun SourceTag(provider: ProxyVendor?) {
     val isProvider = provider != null
-    val contentColor = if (isProvider) MaterialTheme.colorScheme.primary else CerealTheme.colorScheme.contentTertiary
-    val background =
-        if (isProvider) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant
-        }
+    val contentColor = if (isProvider) CerealTheme.colorScheme.contentSecondary else CerealTheme.colorScheme.contentTertiary
     Row(
         modifier =
             Modifier
                 .clip(RoundedCornerShape(4.dp))
-                .background(background)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
                 .padding(horizontal = 7.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -656,7 +650,7 @@ private fun ProxyDetailsMetaStrip(proxies: List<Proxy>) {
         PaneMetaCell(
             label = stringResource(Res.string.proxies_meta_failed),
             value = "%,d".format(failed),
-            valueColor = MaterialTheme.colorScheme.primary,
+            valueColor = MaterialTheme.colorScheme.error,
         )
     }
 }

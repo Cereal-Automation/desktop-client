@@ -1,0 +1,551 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T19:25:40+00:00",
+  "title": "Design System: Cereal",
+  "extensions": {
+    "colorMeta": {
+      "signal-red": {
+        "role": "primary",
+        "displayName": "Signal Red",
+        "canonical": "#E54848",
+        "tonalRamp": [
+          "oklch(15% 0.078 25)",
+          "oklch(26% 0.126 25)",
+          "oklch(38% 0.174 25)",
+          "oklch(49% 0.194 25)",
+          "oklch(61% 0.194 25)",
+          "oklch(72% 0.165 25)",
+          "oklch(84% 0.097 25)",
+          "oklch(95% 0.039 25)"
+        ]
+      },
+      "signal-red-fill": {
+        "role": "primary",
+        "displayName": "Signal Red Fill",
+        "canonical": "#C83E3E",
+        "tonalRamp": [
+          "oklch(15% 0.070 25)",
+          "oklch(26% 0.114 25)",
+          "oklch(38% 0.157 25)",
+          "oklch(49% 0.175 25)",
+          "oklch(61% 0.175 25)",
+          "oklch(72% 0.149 25)",
+          "oklch(84% 0.087 25)",
+          "oklch(95% 0.035 25)"
+        ]
+      },
+      "signal-red-container": {
+        "role": "primary",
+        "displayName": "Signal Red Container",
+        "canonical": "#3E1212",
+        "tonalRamp": [
+          "oklch(15% 0.028 23)",
+          "oklch(26% 0.045 23)",
+          "oklch(38% 0.062 23)",
+          "oklch(49% 0.069 23)",
+          "oklch(61% 0.069 23)",
+          "oklch(72% 0.059 23)",
+          "oklch(84% 0.035 23)",
+          "oklch(95% 0.014 23)"
+        ]
+      },
+      "alarm-coral": {
+        "role": "secondary",
+        "displayName": "Alarm Coral",
+        "canonical": "#FF6B6B",
+        "tonalRamp": [
+          "oklch(15% 0.072 23)",
+          "oklch(26% 0.118 23)",
+          "oklch(38% 0.163 23)",
+          "oklch(49% 0.181 23)",
+          "oklch(61% 0.181 23)",
+          "oklch(72% 0.154 23)",
+          "oklch(84% 0.091 23)",
+          "oklch(95% 0.036 23)"
+        ]
+      },
+      "run-green": {
+        "role": "secondary",
+        "displayName": "Run Green",
+        "canonical": "#2ECC71",
+        "tonalRamp": [
+          "oklch(15% 0.072 152)",
+          "oklch(26% 0.118 152)",
+          "oklch(38% 0.163 152)",
+          "oklch(49% 0.181 152)",
+          "oklch(61% 0.181 152)",
+          "oklch(72% 0.154 152)",
+          "oklch(84% 0.091 152)",
+          "oklch(95% 0.036 152)"
+        ]
+      },
+      "run-green-ink": {
+        "role": "secondary",
+        "displayName": "Run Green Ink",
+        "canonical": "#0C2418",
+        "tonalRamp": [
+          "oklch(15% 0.015 160)",
+          "oklch(26% 0.025 160)",
+          "oklch(38% 0.035 160)",
+          "oklch(49% 0.038 160)",
+          "oklch(61% 0.038 160)",
+          "oklch(72% 0.033 160)",
+          "oklch(84% 0.019 160)",
+          "oklch(95% 0.008 160)"
+        ]
+      },
+      "working-amber": {
+        "role": "secondary",
+        "displayName": "Working Amber",
+        "canonical": "#F5B73A",
+        "tonalRamp": [
+          "oklch(15% 0.060 81)",
+          "oklch(26% 0.098 81)",
+          "oklch(38% 0.136 81)",
+          "oklch(49% 0.151 81)",
+          "oklch(61% 0.151 81)",
+          "oklch(72% 0.128 81)",
+          "oklch(84% 0.075 81)",
+          "oklch(95% 0.030 81)"
+        ]
+      },
+      "waiting-blue": {
+        "role": "secondary",
+        "displayName": "Waiting Blue",
+        "canonical": "#4F8CFF",
+        "tonalRamp": [
+          "oklch(15% 0.073 262)",
+          "oklch(26% 0.119 262)",
+          "oklch(38% 0.164 262)",
+          "oklch(49% 0.182 262)",
+          "oklch(61% 0.182 262)",
+          "oklch(72% 0.155 262)",
+          "oklch(84% 0.091 262)",
+          "oklch(95% 0.036 262)"
+        ]
+      },
+      "link-blue": {
+        "role": "secondary",
+        "displayName": "Link Blue",
+        "canonical": "#64B5F6",
+        "tonalRamp": [
+          "oklch(15% 0.049 245)",
+          "oklch(26% 0.080 245)",
+          "oklch(38% 0.111 245)",
+          "oklch(49% 0.123 245)",
+          "oklch(61% 0.123 245)",
+          "oklch(72% 0.105 245)",
+          "oklch(84% 0.062 245)",
+          "oklch(95% 0.025 245)"
+        ]
+      },
+      "room": {
+        "role": "neutral",
+        "displayName": "Room",
+        "canonical": "#1C1C1C",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#161616",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "panel-sunken": {
+        "role": "neutral",
+        "displayName": "Panel Sunken",
+        "canonical": "#121212",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "panel-header": {
+        "role": "neutral",
+        "displayName": "Panel Header",
+        "canonical": "#1A1A1A",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "panel-raised": {
+        "role": "neutral",
+        "displayName": "Panel Raised",
+        "canonical": "#232323",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "control-fill": {
+        "role": "neutral",
+        "displayName": "Control Fill",
+        "canonical": "#222222",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#2A2A2A",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "#3E3E3E",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "input-outline": {
+        "role": "neutral",
+        "displayName": "Input Outline",
+        "canonical": "#6A6A6A",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Text",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Text Secondary",
+        "canonical": "#B4AFB6",
+        "tonalRamp": [
+          "oklch(15% 0.005 316)",
+          "oklch(26% 0.007 316)",
+          "oklch(38% 0.010 316)",
+          "oklch(49% 0.011 316)",
+          "oklch(61% 0.011 316)",
+          "oklch(72% 0.010 316)",
+          "oklch(84% 0.006 316)",
+          "oklch(95% 0.002 316)"
+        ]
+      },
+      "text-tertiary": {
+        "role": "neutral",
+        "displayName": "Text Tertiary",
+        "canonical": "#8A8A8A",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "text-placeholder": {
+        "role": "neutral",
+        "displayName": "Text Placeholder",
+        "canonical": "#858585",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Home greeting and dialog titles."
+      },
+      "pane-title": {
+        "displayName": "Pane title",
+        "purpose": "One per screen, in the toolbar."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card and section titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text and input text."
+      },
+      "row-title": {
+        "displayName": "Row title",
+        "purpose": "First line of a list or table row."
+      },
+      "button-label": {
+        "displayName": "Button label",
+        "purpose": "Button labels."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Tooltips and supporting detail."
+      },
+      "status-chip": {
+        "displayName": "Status chip",
+        "purpose": "Text inside pills."
+      },
+      "section-label": {
+        "displayName": "Section label",
+        "purpose": "Sidebar sections and table headers, uppercase."
+      },
+      "log-line": {
+        "displayName": "Log line",
+        "purpose": "Log output."
+      }
+    },
+    "shadows": [
+      {
+        "name": "tooltip",
+        "value": "Modifier.shadow(4.dp)",
+        "purpose": "Compose elevation, tooltips only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "sidebar-resize",
+        "value": "180ms",
+        "purpose": "Sidebar width."
+      },
+      {
+        "name": "sidebar-labels-enter",
+        "value": "220ms",
+        "purpose": "Labels rise and fade in."
+      },
+      {
+        "name": "sidebar-exit",
+        "value": "90ms",
+        "purpose": "Outgoing sidebar content fades out."
+      },
+      {
+        "name": "spinner",
+        "value": "1000ms linear infinite",
+        "purpose": "Activity indicators."
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action in an area.",
+      "html": "<button class=\"ds-btn-primary\">Start</button>",
+      "css": ".ds-btn-primary{font-family:Montserrat,sans-serif;font-size:14px;font-weight:500;min-height:40px;padding:8px 24px;border-radius:6px;border:none;background:#C83E3E;color:#FFFFFF;cursor:pointer}.ds-btn-primary:hover{filter:brightness(1.08)}.ds-btn-primary:active{filter:brightness(1.14)}.ds-btn-primary:focus-visible{filter:brightness(1.12)}"
+    },
+    {
+      "name": "Success Button",
+      "kind": "button",
+      "refersTo": "button-success",
+      "description": "Starts or continues a run from a toolbar or task row.",
+      "html": "<button class=\"ds-btn-success\">Continue</button>",
+      "css": ".ds-btn-success{font-family:Montserrat,sans-serif;font-size:14px;font-weight:500;min-height:40px;padding:8px 24px;border-radius:6px;border:none;background:#2ECC71;color:#0C2418;cursor:pointer}.ds-btn-success:hover{filter:brightness(1.08)}.ds-btn-success:active{filter:brightness(1.14)}.ds-btn-success:focus-visible{filter:brightness(1.12)}"
+    },
+    {
+      "name": "Neutral Button",
+      "kind": "button",
+      "refersTo": "button-neutral",
+      "description": "Supporting actions.",
+      "html": "<button class=\"ds-btn-neutral\">Cancel</button>",
+      "css": ".ds-btn-neutral{font-family:Montserrat,sans-serif;font-size:14px;font-weight:500;min-height:40px;padding:8px 24px;border-radius:6px;border:1px solid #2A2A2A;background:#222222;color:#FFFFFF;cursor:pointer}.ds-btn-neutral:hover{filter:brightness(1.08)}.ds-btn-neutral:active{filter:brightness(1.14)}.ds-btn-neutral:focus-visible{filter:brightness(1.12)}"
+    },
+    {
+      "name": "Running Pill",
+      "kind": "chip",
+      "description": "A task that is running.",
+      "html": "<span class=\"ds-pill-running\"><i></i>Running</span>",
+      "css": ".ds-pill-running{font-family:Montserrat,sans-serif;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.02em;color:#F5B73A;background:rgba(245,183,58,.16)}.ds-pill-running i{width:6px;height:6px;border-radius:50%;background:#F5B73A}"
+    },
+    {
+      "name": "Waiting Pill",
+      "kind": "chip",
+      "description": "A task that needs an answer.",
+      "html": "<span class=\"ds-pill-waiting\"><i></i>Waiting for you</span>",
+      "css": ".ds-pill-waiting{font-family:Montserrat,sans-serif;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.02em;color:#4F8CFF;background:rgba(79,140,255,.16)}.ds-pill-waiting i{width:6px;height:6px;border-radius:50%;background:#4F8CFF}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "The only text input.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search scripts\">",
+      "css": ".ds-input{font-family:Montserrat,sans-serif;box-sizing:border-box;font-size:14px;height:38px;padding:0 12px;border-radius:8px;border:1px solid #6A6A6A;background:#1C1C1C;color:#FFFFFF;caret-color:#E54848;outline:none}.ds-input::placeholder{color:#858585}.ds-input:focus-visible{border-color:#B4AFB6}"
+    },
+    {
+      "name": "Toggle",
+      "kind": "input",
+      "refersTo": "toggle-on",
+      "description": "On/off switch, shown on.",
+      "html": "<button class=\"ds-toggle\" role=\"switch\" aria-checked=\"true\" aria-label=\"Affiliate links\"><i></i></button>",
+      "css": ".ds-toggle{position:relative;width:35px;height:20px;padding:0;border:0;border-radius:10px;background:#C83E3E;cursor:pointer}.ds-toggle i{position:absolute;left:17.5px;top:2.5px;width:15px;height:15px;border-radius:50%;background:#FFFFFF}.ds-toggle:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #FFFFFF}"
+    },
+    {
+      "name": "Sidebar Item",
+      "kind": "nav",
+      "refersTo": "nav-item-selected",
+      "description": "Selected sidebar item with an attention badge.",
+      "html": "<a class=\"ds-nav\" tabindex=\"0\"><span>Tasks</span><b>2</b></a>",
+      "css": ".ds-nav{font-family:Montserrat,sans-serif;position:relative;display:flex;justify-content:space-between;align-items:center;width:184px;margin-left:8px;padding:11px 16px;border-radius:6px;background:#222222;color:#FFFFFF;font-size:14px;font-weight:600;cursor:pointer}.ds-nav::before{content:'';position:absolute;left:-8px;width:3px;height:24px;border-radius:0 2px 2px 0;background:#FFFFFF}.ds-nav b{padding:1px 6px;border-radius:999px;background:#FF6B6B;color:#1C1C1E;font-size:12px}.ds-nav:hover,.ds-nav:focus-visible{filter:brightness(1.12);outline:none}.ds-nav:active{filter:brightness(1.2)}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Standard container.",
+      "html": "<div class=\"ds-card\"><strong>Tell the agent what to do</strong><p>Describe the outcome you want.</p></div>",
+      "css": ".ds-card{font-family:Montserrat,sans-serif;padding:20px;border:1px solid #3E3E3E;border-radius:16px;background:#161616;color:#FFFFFF;font-size:14px}.ds-card strong{font-size:16px}.ds-card p{margin:4px 0 0;color:#8A8A8A}"
+    },
+    {
+      "name": "Task Row",
+      "kind": "custom",
+      "description": "A task waiting for the user; number and configuration in monospace.",
+      "html": "<div class=\"ds-task\"><code>#12</code><div><strong>Confirm the order</strong><small>size=42</small></div><span>Waiting for you</span></div>",
+      "css": ".ds-task{font-family:Montserrat,sans-serif;display:flex;align-items:center;gap:12px;padding:12px 20px;border-left:3px solid #4F8CFF;border-bottom:1px solid #232323;background:rgba(79,140,255,.05);color:#FFFFFF;font-size:14px}.ds-task code{color:#8A8A8A;font:700 12px monospace}.ds-task div{flex:1}.ds-task strong{font-weight:600}.ds-task small{display:block;margin-top:2px;color:#8A8A8A;font:12px monospace}.ds-task span{padding:4px 10px;border-radius:999px;background:rgba(79,140,255,.16);color:#4F8CFF;font-size:13px;font-weight:700}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Control Room",
+    "overview": "Cereal is a dark, calm room where work goes on without you. Charcoal panels sit close together in tone, separated by hairlines instead of shadows, so the screen stays quiet while tasks run. Color is a signal: it appears when something acts, succeeds, fails or needs an answer.\n\nThe room belongs to someone who doesn't write code. Everyday screens such as Home are roomy, single-column and guided. Working screens such as Tasks are compact, but they stay lists of plain statements about what each task is doing. Density is there to show more work at once, never to look technical.\n\nThe system rejects three looks: AI-product clichés (purple gradients, sparkles, glowing orbs), the dense enterprise dashboard (walls of stats, charts and controls), and playful cereal theming (mascots, food puns, cartoon illustration).",
+    "keyCharacteristics": [
+      "Dark only, with neutral charcoal surfaces",
+      "Flat panels separated by tone and 1dp hairlines",
+      "One red accent for action, selection and progress",
+      "Fixed status colors, always paired with words",
+      "One typeface, Montserrat, with monospace for machine output"
+    ],
+    "rules": [
+      {
+        "name": "The Red Means Go Rule",
+        "body": "Signal Red marks the main action, a selection or progress. It never reports a result: success is green and failure is Alarm Coral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Borrowed Accent Rule",
+        "body": "The accent belongs to the brand being built. Read it from the theme, never as a hex value, and make sure the screen still works when it is blue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Say It Too Rule",
+        "body": "Every status color comes with a word or a labelled icon. Cover the color and the status must still be readable.",
+        "section": "colors"
+      },
+      {
+        "name": "The Machine Voice Rule",
+        "body": "Monospace is only for text the machine produced or will read literally. Never use it for mood.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "If two areas need separating, change the tone or add a 1dp line. Shadows are only for things that float above the page.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep one Primary button per screen area and make the rest Neutral.",
+      "**Do** pair every status color with a word or a labelled icon.",
+      "**Do** read the accent from `MaterialTheme.colorScheme.primary`, so white-label brands get their own color.",
+      "**Do** separate areas with tone or a 1dp hairline (#2A2A2A).",
+      "**Do** show failures in Alarm Coral (#FF6B6B), with plain words and a next step.",
+      "**Do** keep text at 4.5:1 or better; Text Tertiary (#8A8A8A) is the darkest grey for text other than placeholders.",
+      "**Do** keep first-run and Home screens to a single guided column."
+    ],
+    "donts": [
+      "**Don't** use Signal Red (#E54848) to report success, failure or decoration.",
+      "**Don't** put white text on Run Green (#2ECC71); use #0C2418.",
+      "**Don't** add shadows to cards or panels.",
+      "**Don't** use purple gradients, sparkles or glowing orbs to signal AI.",
+      "**Don't** build walls of stats, charts and controls; show what is happening and what needs the user.",
+      "**Don't** add mascots, food puns or cartoon illustration to the app.",
+      "**Don't** use monospace for anything but machine output and literal values."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "669992e009f93146abb244df53bc95e26f15b3b07c9eaf48b5c8c98b2b2aaa7b"
+  }
+}

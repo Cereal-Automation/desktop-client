@@ -60,7 +60,7 @@ fun ProxyHealthChip(
         ProxyHealthStatus.FAILED -> {
             HealthBadge(
                 modifier = modifier,
-                dotColor = MaterialTheme.colorScheme.primary,
+                dotColor = MaterialTheme.colorScheme.error,
                 label = stringResource(Res.string.proxies_health_failed),
             )
         }

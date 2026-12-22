@@ -488,7 +488,7 @@ fun EncryptedBanner(
             Icon(
                 imageVector = Icons.Outlined.Security,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = CerealTheme.colorScheme.contentSecondary,
                 modifier = Modifier.size(EncryptedBannerGlyphSize),
             )
         }
