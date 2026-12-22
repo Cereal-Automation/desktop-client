@@ -12,12 +12,21 @@ import com.cereal.client.domain.model.proxy.ProxyGeoCatalogue
 import com.cereal.client.domain.model.proxy.ProxyGroup
 import com.cereal.client.domain.model.proxy.ProxySession
 import com.cereal.client.domain.model.proxy.ProxySyncConfig
+import com.cereal.client.domain.model.proxy.ProxySyncResult
 import com.cereal.client.domain.model.proxy.ProxyVendor
 import com.cereal.client.domain.model.proxy.SyncTarget
 import com.cereal.client.presentation.error.ErrorResolver
+import com.cereal.client.presentation.view.Notice
+import com.cereal.client.presentation.view.UiText
+import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.proxies_sync_background_done
+import com.cereal_automation.cereal_client.generated.resources.proxies_sync_failed_reason
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -41,6 +50,10 @@ class SyncProxiesViewModel(
     val state: State<SyncWizardState> = _state
 
     val errorAction = errorResolver.errorAction
+
+    // Outcome of a sync the user sent to the background (Run in background / closed mid-sync).
+    private val _notices = Channel<Notice>(Channel.BUFFERED)
+    val notices: Flow<Notice> = _notices.receiveAsFlow()
 
     /** Opens the wizard for [provider], pre-loading existing groups and the zero-traffic warning. */
     fun onSyncClicked(provider: ProxyVendor = ProxyVendor.MARSPROXIES) {
@@ -81,7 +94,7 @@ class SyncProxiesViewModel(
                 selectedGroupId = selectedGroupId,
                 existingGroups = emptyList(),
                 zeroTraffic = false,
-                failed = false,
+                failure = null,
                 done = null,
             )
         loadContext(provider)
@@ -170,15 +183,16 @@ class SyncProxiesViewModel(
                 target = target,
             )
 
-        update { it.copy(step = SyncWizardStep.SYNCING, failed = false) }
+        update { it.copy(step = SyncWizardStep.SYNCING, failure = null) }
         val startedIn = session
 
         scope.launch(dispatcherProvider.io) {
             syncProxiesInteractor(SyncProxiesInteractor.Params(provider, config)) { result ->
                 withContext(dispatcherProvider.main) {
-                    if (session != startedIn) {
-                        // The wizard was dismissed; still health-check what a background sync wrote.
-                        if (result is SuspendableResult.Success) launchHealthCheck(result.value.groupId, result.value.groupName)
+                    if (session != startedIn || _state.value !is SyncWizardState.Open) {
+                        // The wizard was dismissed mid-sync: report the outcome as a snackbar, and still
+                        // health-check what the sync wrote.
+                        notifyBackgroundResult(result, provider)
                         return@withContext
                     }
                     when (result) {
@@ -186,7 +200,7 @@ class SyncProxiesViewModel(
                             update {
                                 it.copy(
                                     step = SyncWizardStep.DONE,
-                                    failed = false,
+                                    failure = null,
                                     done =
                                         SyncDoneUiModel(
                                             syncedCount = result.value.syncedCount,
@@ -203,12 +217,34 @@ class SyncProxiesViewModel(
 
                         // A sync failure writes nothing; show an inline retry on the Configure step.
                         is SuspendableResult.Failure -> {
-                            update { it.copy(step = SyncWizardStep.CONFIGURE, failed = true) }
+                            update { it.copy(step = SyncWizardStep.CONFIGURE, failure = proxyProviderErrorMessage(result.error, provider)) }
                         }
                     }
                 }
             }
         }
+    }
+
+    private fun notifyBackgroundResult(
+        result: SuspendableResult<ProxySyncResult, Exception>,
+        provider: ProxyVendor,
+    ) {
+        val notice =
+            when (result) {
+                is SuspendableResult.Success -> {
+                    launchHealthCheck(result.value.groupId, result.value.groupName)
+                    val synced = result.value.syncedCount
+                    Notice(UiText.Plural(Res.plurals.proxies_sync_background_done, synced, listOf(synced, result.value.groupName)))
+                }
+
+                is SuspendableResult.Failure -> {
+                    Notice(
+                        UiText.Resource(Res.string.proxies_sync_failed_reason, listOf(proxyProviderErrorMessage(result.error, provider))),
+                        isError = true,
+                    )
+                }
+            }
+        _notices.trySend(notice)
     }
 
     /**
@@ -234,7 +270,7 @@ class SyncProxiesViewModel(
 
     /** From the Done step: go back to Configure to sync another batch. */
     fun onSyncMore() {
-        update { it.copy(step = SyncWizardStep.CONFIGURE, failed = false, done = null) }
+        update { it.copy(step = SyncWizardStep.CONFIGURE, failure = null, done = null) }
     }
 
     fun onClose() {

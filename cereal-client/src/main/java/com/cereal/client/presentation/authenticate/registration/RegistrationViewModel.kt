@@ -7,6 +7,7 @@ import com.cereal.client.application.interactor.auth.GetAuthenticatedUserInterac
 import com.cereal.client.application.interactor.auth.RegisterInteractor
 import com.cereal.client.domain.model.auth.PasswordStrength
 import com.cereal.client.domain.model.user.User
+import com.cereal.client.presentation.error.toUserMessage
 import com.cereal.client.presentation.model.AuthType
 import com.cereal.client.presentation.model.LoadState
 import com.github.kittinunf.result.coroutines.SuspendableResult
@@ -78,7 +79,7 @@ class RegistrationViewModel(
                     when (result) {
                         is SuspendableResult.Failure -> {
                             loadingState.value =
-                                LoadState.Error(result.error.localizedMessage)
+                                LoadState.Error(result.error.toUserMessage())
                         }
 
                         is SuspendableResult.Success -> {

@@ -6,9 +6,21 @@ import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.interactor.proxy.provider.ConnectProxyProviderInteractor
 import com.cereal.client.application.interactor.proxy.provider.DisconnectProxyProviderInteractor
 import com.cereal.client.application.interactor.proxy.provider.GetConnectedProxyProviderInteractor
+import com.cereal.client.domain.model.exception.InvalidProxyProviderTokenException
+import com.cereal.client.domain.model.exception.NoProxyProviderSubUserException
+import com.cereal.client.domain.model.exception.ProxyProviderConnectivityException
+import com.cereal.client.domain.model.exception.ProxyProviderNotConnectedException
+import com.cereal.client.domain.model.exception.ProxySyncFailedException
 import com.cereal.client.domain.model.proxy.ProxyVendor
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.util.InteractorRunner
+import com.cereal.client.presentation.view.UiText
+import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.proxies_error_bad_token
+import com.cereal_automation.cereal_client.generated.resources.proxies_error_no_sub_user
+import com.cereal_automation.cereal_client.generated.resources.proxies_error_not_connected
+import com.cereal_automation.cereal_client.generated.resources.proxies_error_sync_failed
+import com.cereal_automation.cereal_client.generated.resources.proxies_error_unreachable
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -157,7 +169,7 @@ class ProxyProviderViewModel(
                                 updateWizard {
                                     it.copy(
                                         tokenStatus = ConnectTokenStatus.ERROR,
-                                        errorMessage = result.error.localizedMessage,
+                                        errorMessage = proxyProviderErrorMessage(result.error, current.selectedProvider),
                                     )
                                 }
                             }
@@ -193,5 +205,21 @@ class ProxyProviderViewModel(
 
     private companion object {
         val DEFAULT_PROVIDER = ProxyVendor.MARSPROXIES
+    }
+}
+
+/** Friendly copy for a failed connect or sync against [provider]; shared by the connect and sync wizards. */
+fun proxyProviderErrorMessage(
+    error: Exception,
+    provider: ProxyVendor,
+): UiText {
+    val name = listOf<Any>(provider.display.displayName)
+    return when (error) {
+        is InvalidProxyProviderTokenException -> UiText.Resource(Res.string.proxies_error_bad_token, name)
+        is ProxyProviderConnectivityException -> UiText.Resource(Res.string.proxies_error_unreachable, name)
+        is NoProxyProviderSubUserException -> UiText.Resource(Res.string.proxies_error_no_sub_user, name)
+        is ProxyProviderNotConnectedException -> UiText.Resource(Res.string.proxies_error_not_connected, name)
+        is ProxySyncFailedException -> UiText.Resource(Res.string.proxies_error_sync_failed, name)
+        else -> UiText.Raw(error.message.orEmpty())
     }
 }

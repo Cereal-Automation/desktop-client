@@ -14,6 +14,7 @@ import com.cereal.client.application.interactor.auth.GetAuthenticatedUserInterac
 import com.cereal.client.domain.model.auth.OAuthProvider
 import com.cereal.client.domain.model.auth.TwoFactorCode
 import com.cereal.client.domain.model.user.User
+import com.cereal.client.presentation.error.toUserMessage
 import com.cereal.client.presentation.model.AuthType
 import com.cereal.client.presentation.model.LoadState
 import com.cereal_automation.cereal_client.BuildConfig
@@ -231,7 +232,7 @@ class LoginViewModel(
                                 _twoFactorRequired.value = true
                                 _loadingState.value = LoadState.NotLoading()
                             } else {
-                                _loadingState.value = LoadState.Error(result.error.localizedMessage)
+                                _loadingState.value = LoadState.Error(result.error.toUserMessage())
                             }
                         }
 
@@ -283,7 +284,7 @@ class LoginViewModel(
                     when (result) {
                         is SuspendableResult.Failure -> {
                             _loadingState.value =
-                                LoadState.Error(result.error.localizedMessage)
+                                LoadState.Error(result.error.toUserMessage())
                         }
 
                         is SuspendableResult.Success -> {

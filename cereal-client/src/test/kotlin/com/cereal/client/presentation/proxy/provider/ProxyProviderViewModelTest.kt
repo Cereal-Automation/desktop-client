@@ -4,9 +4,17 @@ import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.interactor.proxy.provider.ConnectProxyProviderInteractor
 import com.cereal.client.application.interactor.proxy.provider.DisconnectProxyProviderInteractor
 import com.cereal.client.application.interactor.proxy.provider.GetConnectedProxyProviderInteractor
+import com.cereal.client.domain.model.exception.NoProxyProviderSubUserException
+import com.cereal.client.domain.model.exception.ProxyProviderConnectivityException
+import com.cereal.client.domain.model.proxy.ProxyVendor
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryProxyProviderConnectorRepository
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryProxyConnectionProvider
 import com.cereal.client.presentation.error.ErrorResolver
+import com.cereal.client.presentation.view.UiText
+import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.proxies_error_bad_token
+import com.cereal_automation.cereal_client.generated.resources.proxies_error_no_sub_user
+import com.cereal_automation.cereal_client.generated.resources.proxies_error_unreachable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -82,6 +90,7 @@ class ProxyProviderViewModelTest {
 
         val open = vm.wizardState.value as ConnectWizardState.Open
         assertEquals(ConnectTokenStatus.ERROR, open.tokenStatus)
+        assertEquals(UiText.Resource(Res.string.proxies_error_bad_token, listOf("MarsProxies")), open.errorMessage)
         assertEquals(ConnectorState.NotConnected, vm.connectorState.value)
     }
 
@@ -109,5 +118,21 @@ class ProxyProviderViewModelTest {
         val open = vm.wizardState.value as ConnectWizardState.Open
         assertEquals(ConnectWizardStep.CONNECT, open.step)
         assertEquals(true, open.replaceMode)
+    }
+
+    @Test
+    fun `connect errors map to friendly copy`() {
+        val name = listOf("MarsProxies")
+        val vendor = ProxyVendor.MARSPROXIES
+
+        assertEquals(
+            UiText.Resource(Res.string.proxies_error_unreachable, name),
+            proxyProviderErrorMessage(ProxyProviderConnectivityException(vendor.name), vendor),
+        )
+        assertEquals(
+            UiText.Resource(Res.string.proxies_error_no_sub_user, name),
+            proxyProviderErrorMessage(NoProxyProviderSubUserException(vendor.name), vendor),
+        )
+        assertEquals(UiText.Raw("boom"), proxyProviderErrorMessage(IllegalStateException("boom"), vendor))
     }
 }

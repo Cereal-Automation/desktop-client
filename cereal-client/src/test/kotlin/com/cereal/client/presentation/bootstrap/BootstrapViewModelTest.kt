@@ -1,6 +1,7 @@
 package com.cereal.client.presentation.bootstrap
 
 import com.cereal.client.application.CoroutinesDispatcherProvider
+import com.cereal.client.application.exception.CerealException
 import com.cereal.client.application.interactor.app.DownloadLatestAppVersionInteractor
 import com.cereal.client.application.interactor.app.InstallUpdateInteractor
 import com.cereal.client.application.interactor.bootstrap.BootstrapInteractor
@@ -12,6 +13,13 @@ import com.cereal.client.domain.model.app.DownloadStatus
 import com.cereal.client.domain.model.app.UpdateInstallResult
 import com.cereal.client.domain.provider.AppUpdateProvider
 import com.cereal.client.presentation.error.ErrorResolver
+import com.cereal.client.presentation.view.UiText
+import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_booting
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_download_complete
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_finishing
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_updating_scripts
+import com.cereal_automation.cereal_client.generated.resources.ux_bootstrap_status_updating_scripts_count
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -79,7 +87,7 @@ class BootstrapViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(0.05f, viewModel.progress.value)
-        assertEquals("Booting", viewModel.progressStatus.value)
+        assertEquals(UiText.Resource(Res.string.ux_bootstrap_status_booting), viewModel.progressStatus.value)
         assertFalse(viewModel.windowClosed.value)
     }
 
@@ -91,7 +99,10 @@ class BootstrapViewModelTest {
         val viewModel = createViewModel()
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("Updating scripts (2/7)", viewModel.progressStatus.value)
+        assertEquals(
+            UiText.Resource(Res.string.ux_bootstrap_status_updating_scripts_count, listOf(2, 7)),
+            viewModel.progressStatus.value,
+        )
     }
 
     @Test
@@ -102,7 +113,7 @@ class BootstrapViewModelTest {
         val viewModel = createViewModel()
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("Updating scripts", viewModel.progressStatus.value)
+        assertEquals(UiText.Resource(Res.string.ux_bootstrap_status_updating_scripts), viewModel.progressStatus.value)
     }
 
     @Test
@@ -122,13 +133,13 @@ class BootstrapViewModelTest {
         coEvery { bootstrapInteractor(any()) } returns
             flowOf(
                 SuspendableResult.Success(BootstrapProgress(BootstrapState.CheckingApplicationFiles, 0.1f)),
-                SuspendableResult.Failure(IllegalStateException("offline")),
+                SuspendableResult.Failure(CerealException("offline")),
             )
 
         val viewModel = createViewModel()
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("offline", viewModel.fatalError.value)
+        assertEquals(UiText.Raw("offline"), viewModel.fatalError.value)
         assertFalse(viewModel.shouldExitApp.value)
 
         coEvery { bootstrapInteractor(any()) } returns
@@ -187,7 +198,7 @@ class BootstrapViewModelTest {
 
         assertNull(viewModel.showUserAction.value)
         assertEquals(1f, viewModel.progress.value)
-        assertEquals("Download complete", viewModel.progressStatus.value)
+        assertEquals(UiText.Resource(Res.string.ux_bootstrap_status_download_complete), viewModel.progressStatus.value)
         assertNotNull(viewModel.openInstaller.value)
     }
 
@@ -235,7 +246,7 @@ class BootstrapViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertNull(viewModel.showUserAction.value)
-        assertEquals("Starting Cereal", viewModel.progressStatus.value)
+        assertEquals(UiText.Resource(Res.string.ux_bootstrap_status_finishing), viewModel.progressStatus.value)
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.cereal.client.presentation.proxy.provider
 
 import com.cereal.client.domain.model.proxy.ProxySession
 import com.cereal.client.domain.model.proxy.ProxySyncConfig
+import com.cereal.client.presentation.view.UiText
 
 /** Which step of the sync wizard is showing. */
 enum class SyncWizardStep {
@@ -51,7 +52,7 @@ sealed interface SyncWizardState {
      * @param selectedGroupId Id of the chosen existing group, or null when none picked yet.
      * @param existingGroups The existing proxy groups the user can sync into.
      * @param zeroTraffic Whether the connected account reports 0 GB of available traffic.
-     * @param failed Whether the last sync attempt failed (shows an inline retry message).
+     * @param failure Why the last sync attempt failed (shows an inline retry message), or null.
      * @param done Set once a sync completes; drives the Done step summary.
      */
     data class Open(
@@ -66,9 +67,12 @@ sealed interface SyncWizardState {
         val selectedGroupId: String?,
         val existingGroups: List<SyncTargetGroupUiModel>,
         val zeroTraffic: Boolean,
-        val failed: Boolean,
+        val failure: UiText?,
         val done: SyncDoneUiModel?,
     ) : SyncWizardState {
+        val failed: Boolean
+            get() = failure != null
+
         /** Whether the Configure form is currently submittable. */
         val canSync: Boolean
             get() =

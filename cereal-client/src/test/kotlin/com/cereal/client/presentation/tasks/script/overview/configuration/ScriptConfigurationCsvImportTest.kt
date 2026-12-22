@@ -472,7 +472,7 @@ class ScriptConfigurationCsvImportTest {
 
     private fun com.cereal.client.presentation.view.fields.state.ListRowState.stringValue(key: String): String? = (fieldStates.getValue(key) as TextFieldState<*>).text
 
-    private fun errorMessage(): String = (errorResolver.errorAction.value as ErrorAction.Message).message
+    private fun errorMessage(): String = (errorResolver.errorAction.value as ErrorAction.Message).rawText
 
     private fun assertNoError() = assertEquals(ErrorAction.None, errorResolver.errorAction.value)
 

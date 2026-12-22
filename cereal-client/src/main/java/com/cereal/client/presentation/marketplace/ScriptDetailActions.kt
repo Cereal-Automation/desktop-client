@@ -180,7 +180,7 @@ internal fun ScriptDetailActions(
 
                 is ScriptDetailViewModel.InstallState.Error -> {
                     CerealText(
-                        text = installState.message,
+                        text = stringResource(installState.message),
                         style = MaterialTheme.typography.bodySmall,
                         color = CerealTheme.colorScheme.warning,
                     )

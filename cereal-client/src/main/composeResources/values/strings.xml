@@ -699,4 +699,107 @@
     <string name="stop">Stop</string>
     <string name="task_number">Task #%1$d</string>
     <string name="task_values">Task values</string>
+    <!-- ux-followup: marketplace -->
+    <string name="marketplace_error_offline">Can't reach the marketplace. Check your internet connection and try again.</string>
+    <string name="marketplace_error_timeout">The marketplace took too long to respond. Try again in a moment.</string>
+    <string name="marketplace_error_generic">Something went wrong while loading the marketplace. Try again.</string>
+    <string name="marketplace_load_more_failed">Couldn't load more scripts</string>
+    <!-- ux-followup: tasks -->
+    <string name="tasks_search_placeholder">Search setups</string>
+    <string name="stop_all_confirmation_title">Stop all tasks?</string>
+    <string name="stop_all_confirmation_message">This stops %1$d running tasks of %2$s.</string>
+    <plurals name="restarted_failed_tasks">
+        <item quantity="one">Restarted %1$d failed task</item>
+        <item quantity="other">Restarted %1$d failed tasks</item>
+    </plurals>
+    <string name="waiting_for_browser_interaction">Waiting for browser interaction…</string>
+    <string name="confirmation_close_declines">Closing this window counts as %1$s.</string>
+    <string name="discard_changes_title">Discard changes?</string>
+    <string name="discard_changes_message">The values you entered for this task setup will be lost.</string>
+    <string name="discard">Discard</string>
+    <string name="copy_from_confirmation_title">Replace entered values?</string>
+    <string name="copy_from_confirmation_message">Copying from this script replaces the values you already entered.</string>
+    <string name="replace">Replace</string>
+    <string name="indicates_required_field">* indicates required field</string>
+    <!-- ux-followup: settings -->
+    <string name="settings_feedback_test_sent">Test notification sent.</string>
+    <string name="settings_feedback_test_failed">Couldn't send the test notification. Check your settings and try again.</string>
+    <string name="settings_feedback_notifications_saved">Notification settings saved.</string>
+    <string name="settings_feedback_up_to_date">You're up to date.</string>
+    <string name="settings_feedback_installer_manual">Couldn't open the installer automatically. Your download is here: %1$s</string>
+    <string name="settings_test_discord_webhook_invalid">Discord doesn't recognise this webhook. It may have been deleted; copy the URL again from Discord.</string>
+    <string name="settings_test_telegram_bad_token">Telegram rejected the bot token. Copy it again from @BotFather.</string>
+    <string name="settings_test_telegram_chat_unavailable">The bot can't post to this chat. Check the chat ID and send the bot a message first.</string>
+    <string name="settings_test_email_auth_failed">The mail server rejected the username or password.</string>
+    <string name="settings_test_unreachable">Can't reach the server. Check the address and your connection.</string>
+    <string name="settings_test_timed_out">The server didn't respond in time. Try again, or check the address and port.</string>
+    <string name="settings_unsaved_changes">Unsaved changes</string>
+    <string name="settings_ai_saved">AI settings saved.</string>
+    <string name="settings_ai_remove_title">Remove AI connection?</string>
+    <string name="settings_ai_remove_message">Remove the %1$s connection? Tasks using AI will stop working.</string>
+    <!-- ux-followup: proxies -->
+    <string name="undo">Undo</string>
+    <string name="proxies_error_bad_token">%1$s rejected that token. Check it was copied in full and hasn't been revoked.</string>
+    <string name="proxies_error_unreachable">Couldn't reach %1$s, or it timed out. Check your internet connection and try again.</string>
+    <string name="proxies_error_no_sub_user">Your %1$s account has no sub-users yet. Create one in the %1$s dashboard, then try again.</string>
+    <string name="proxies_error_not_connected">Connect your %1$s account before syncing proxies.</string>
+    <string name="proxies_error_sync_failed">%1$s couldn't generate proxies for these settings. Check your remaining traffic and try again.</string>
+    <string name="proxies_sync_failed_reason">Sync failed: %1$s</string>
+    <plurals name="proxies_sync_background_done">
+        <item quantity="one">Synced %1$d proxy into %2$s</item>
+        <item quantity="other">Synced %1$d proxies into %2$s</item>
+    </plurals>
+    <plurals name="proxies_import_done">
+        <item quantity="one">Imported %1$d proxy</item>
+        <item quantity="other">Imported %1$d proxies</item>
+    </plurals>
+    <string name="proxies_test_all_progress">%1$d / %2$d tested</string>
+    <plurals name="proxies_test_all_done">
+        <item quantity="one">Tested %1$d proxy: %2$d healthy, %3$d failed</item>
+        <item quantity="other">Tested %1$d proxies: %2$d healthy, %3$d failed</item>
+    </plurals>
+    <string name="proxies_deleted_one">Proxy deleted</string>
+    <string name="datasets_deleted_one">Record deleted</string>
+    <string name="import_proxies_formats_title">Accepted line formats:</string>
+    <string name="import_proxies_format_address">&lt;address&gt;</string>
+    <string name="import_proxies_format_address_port">&lt;address&gt;:&lt;port&gt;</string>
+    <string name="import_proxies_format_full">&lt;address&gt;:&lt;port&gt;:&lt;username&gt;:&lt;password&gt;</string>
+    <string name="import_proxies_format_example">e.g. %1$s</string>
+    <string name="import_proxies_formats_note">One proxy per line. Without a port, 8080 is used. Username and password go together: give both or neither.</string>
+    <!-- ux-followup: shell -->
+    <string name="ux_error_no_connection">Can't reach the server. Check your internet connection and try again.</string>
+    <string name="ux_error_timeout">The server took too long to respond. Wait a moment and try again.</string>
+    <string name="ux_error_network">A network error occurred. Check your connection and try again.</string>
+    <string name="ux_error_session_expired">Your session has expired. Please log in again.</string>
+    <string name="ux_error_generic">Sorry, something went wrong. We've been notified and will look into it. Please try again.</string>
+    <string name="ux_bootstrap_window_title">Loading…</string>
+    <string name="ux_bootstrap_status_booting">Booting</string>
+    <string name="ux_bootstrap_status_checking_files">Checking application files</string>
+    <string name="ux_bootstrap_status_loading_script_configuration">Loading script configuration files</string>
+    <string name="ux_bootstrap_status_discord">Connecting to Discord</string>
+    <string name="ux_bootstrap_status_validating_directories">Validating application files</string>
+    <string name="ux_bootstrap_status_finishing">Starting Cereal</string>
+    <string name="ux_bootstrap_status_ready">Ready</string>
+    <string name="ux_bootstrap_status_restoring_tasks">Restoring tasks</string>
+    <string name="ux_bootstrap_status_restore_user">Checking authentication</string>
+    <string name="ux_bootstrap_status_updating_scripts">Updating scripts</string>
+    <string name="ux_bootstrap_status_updating_scripts_count">Updating scripts (%1$d/%2$d)</string>
+    <string name="ux_bootstrap_status_checking_updates">Checking for updates</string>
+    <string name="ux_bootstrap_status_waiting">Waiting for your response…</string>
+    <string name="ux_bootstrap_status_downloading_update">Downloading update…</string>
+    <string name="ux_bootstrap_status_download_complete">Download complete</string>
+    <string name="ux_installer_countdown_message">The app will close and the installer will open.</string>
+    <string name="ux_menu_file">File</string>
+    <string name="ux_menu_view">View</string>
+    <string name="ux_menu_help">Help</string>
+    <string name="ux_menu_settings">Settings…</string>
+    <string name="ux_menu_check_for_updates">Check for Updates…</string>
+    <string name="ux_menu_open_logs">Open Logs Folder</string>
+    <string name="ux_menu_website">Visit Website</string>
+    <string name="ux_menu_discord">Join the Discord</string>
+    <string name="ux_menu_github">GitHub</string>
+    <string name="ux_nav_badge_attention">%1$d need attention</string>
+    <string name="ux_nav_badge_count">%1$d</string>
+    <string name="ux_update_available">Update available</string>
+    <string name="ux_paywall_still_locked">Still no active subscription found. It can take a minute after purchase.</string>
 </resources>

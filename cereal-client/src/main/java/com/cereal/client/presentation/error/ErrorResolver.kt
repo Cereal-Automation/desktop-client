@@ -3,10 +3,9 @@ package com.cereal.client.presentation.error
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import com.cereal.client.presentation.util.exhaustive
+import com.cereal.client.presentation.view.UiText
 import com.github.kittinunf.result.coroutines.SuspendableResult
-
-const val DEFAULT_ERROR_MESSAGE =
-    "An unexpected error occurred, we are notified about this and will fix it asap."
+import org.slf4j.LoggerFactory
 
 class ErrorResolver {
     private val _errorAction = mutableStateOf<ErrorAction>(ErrorAction.None)
@@ -16,8 +15,9 @@ class ErrorResolver {
         ex: Exception,
         onDismiss: () -> Unit = {},
     ) {
-        val message = ex.localizedMessage ?: DEFAULT_ERROR_MESSAGE
-        setError(message, onDismiss)
+        // The raw text stays in the log; the user gets the mapped, actionable message.
+        logger.info("Showing error to the user", ex)
+        setError(ex.toUserMessage(), onDismiss)
     }
 
     /**
@@ -27,8 +27,15 @@ class ErrorResolver {
         message: String,
         onDismiss: () -> Unit = {},
     ) {
+        setError(UiText.Raw(message), onDismiss)
+    }
+
+    private fun setError(
+        text: UiText,
+        onDismiss: () -> Unit,
+    ) {
         val error =
-            ErrorAction.Message(message) {
+            ErrorAction.Message(text) {
                 // Reset error on dismiss.
                 _errorAction.value = ErrorAction.None
                 onDismiss()
@@ -41,6 +48,10 @@ class ErrorResolver {
      */
     fun reset() {
         _errorAction.value = ErrorAction.None
+    }
+
+    private companion object {
+        private val logger = LoggerFactory.getLogger(ErrorResolver::class.java)
     }
 }
 

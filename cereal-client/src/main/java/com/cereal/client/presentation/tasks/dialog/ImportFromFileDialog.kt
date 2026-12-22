@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -56,6 +57,12 @@ import com.cereal_automation.cereal_client.generated.resources.import_from_file_
 import com.cereal_automation.cereal_client.generated.resources.import_from_file_dialog_records_detected_label
 import com.cereal_automation.cereal_client.generated.resources.import_from_file_dialog_required_fields
 import com.cereal_automation.cereal_client.generated.resources.import_from_file_dialog_selected_file_label
+import com.cereal_automation.cereal_client.generated.resources.import_proxies_format_address
+import com.cereal_automation.cereal_client.generated.resources.import_proxies_format_address_port
+import com.cereal_automation.cereal_client.generated.resources.import_proxies_format_example
+import com.cereal_automation.cereal_client.generated.resources.import_proxies_format_full
+import com.cereal_automation.cereal_client.generated.resources.import_proxies_formats_note
+import com.cereal_automation.cereal_client.generated.resources.import_proxies_formats_title
 import kotlinx.coroutines.CoroutineScope
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.parameter.parametersOf
@@ -86,7 +93,7 @@ fun ImportFromFileDialog(
         modifier =
             Modifier
                 .width(600.dp)
-                .heightIn(max = 300.dp)
+                .heightIn(max = 480.dp)
                 .padding(horizontal = 6.dp),
         onDismissRequest = {
             closeDialog()
@@ -230,7 +237,7 @@ private fun FieldHintsSection(datasetType: DatasetType) {
         when (datasetType) {
             is DatasetType.Custom -> stringResource(Res.string.import_from_file_dialog_required_fields) to datasetType.definitions
             is DatasetType.ConfigList -> stringResource(Res.string.import_from_file_dialog_fields) to datasetType.definitions
-            DatasetType.Proxy -> return
+            DatasetType.Proxy -> return ProxyFormatHints()
         }
     val describeType = datasetType is DatasetType.ConfigList
 
@@ -251,6 +258,50 @@ private fun FieldHintsSection(datasetType: DatasetType) {
                 FieldHintItem(field, describeType)
             }
         }
+    }
+}
+
+/**
+ * The line formats the proxy importer accepts (FileSystemProxyTemplateDataSource): one proxy per line,
+ * colon-separated, with the port defaulting to 8080 and credentials optional as a pair.
+ */
+@Composable
+private fun ProxyFormatHints() {
+    val formats =
+        listOf(
+            stringResource(Res.string.import_proxies_format_address) to "proxy.example.com",
+            stringResource(Res.string.import_proxies_format_address_port) to "192.168.1.10:8080",
+            stringResource(Res.string.import_proxies_format_full) to "192.168.1.10:8080:user:pass",
+        )
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        CerealText(
+            text = stringResource(Res.string.import_proxies_formats_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            formats.forEach { (format, example) ->
+                CerealText(
+                    text =
+                        buildAnnotatedString {
+                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)) {
+                                append(format)
+                            }
+                            append("  ")
+                            append(stringResource(Res.string.import_proxies_format_example, example))
+                        },
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        }
+        CerealText(
+            text = stringResource(Res.string.import_proxies_formats_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = CerealTheme.colorScheme.contentTertiary,
+        )
     }
 }
 

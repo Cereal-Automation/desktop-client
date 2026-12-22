@@ -23,6 +23,7 @@ import com.cereal.client.application.interactor.settings.proxy.SetProxyHealthChe
 import com.cereal.client.domain.model.app.DownloadStatus
 import com.cereal.client.domain.model.app.UpdateInstallResult
 import com.cereal.client.domain.model.app.Version
+import com.cereal.client.domain.model.exception.NotificationDeliveryException
 import com.cereal.client.domain.model.settings.ApplicationPreferenceSettings
 import com.cereal.client.domain.model.settings.ProxyHealthCheckInterval
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryAffiliateLinksRepository
@@ -30,6 +31,15 @@ import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryDiagnos
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryCrashReportingProvider
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.feedback.FeedbackAction
+import com.cereal.client.presentation.view.UiText
+import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.settings_feedback_test_failed
+import com.cereal_automation.cereal_client.generated.resources.settings_test_discord_webhook_invalid
+import com.cereal_automation.cereal_client.generated.resources.settings_test_email_auth_failed
+import com.cereal_automation.cereal_client.generated.resources.settings_test_telegram_bad_token
+import com.cereal_automation.cereal_client.generated.resources.settings_test_telegram_chat_unavailable
+import com.cereal_automation.cereal_client.generated.resources.settings_test_timed_out
+import com.cereal_automation.cereal_client.generated.resources.settings_test_unreachable
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -39,6 +49,7 @@ import io.mockk.slot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -53,6 +64,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import kotlin.test.assertIs
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -145,6 +158,130 @@ class ApplicationSettingsViewModelTest {
             showDebugLogs = true,
             proxyHealthCheckInterval = ProxyHealthCheckInterval.EVERY_6_HOURS,
         )
+
+    private fun fillTelegram() {
+        viewModel.telegramBotTokenState.text = "123456:ABCdef"
+        viewModel.telegramChatIdState.text = "42"
+    }
+
+    private fun fillEmail() {
+        viewModel.emailSmtpHostState.text = "smtp.example.com"
+        viewModel.emailSmtpPortState.text = "587"
+        viewModel.emailFromState.text = "me@example.com"
+        viewModel.emailToState.text = "you@example.com"
+    }
+
+    private fun failTestMessagesWith(error: Exception) {
+        coEvery { sendNotificationTestMessageInteractor(any(), any()) } coAnswers {
+            secondArg<suspend (SuspendableResult<Unit, Exception>) -> Unit>()(SuspendableResult.Failure(error))
+        }
+    }
+
+    private fun feedbackMessage(): UiText = assertIs<FeedbackAction.Error>(viewModel.feedbackAction.value).message
+
+    @Test
+    fun `a failed Discord test names an invalid webhook`() =
+        runTest {
+            failTestMessagesWith(NotificationDeliveryException.InvalidDiscordWebhook(404))
+            createViewModel()
+            viewModel.discordWebhookUrlState.text = "https://discord.com/api/webhooks/123/abc"
+
+            viewModel.testDiscordWebhook()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(UiText.Resource(Res.string.settings_test_discord_webhook_invalid), feedbackMessage())
+        }
+
+    @Test
+    fun `a failed Telegram test tells a bad token from an unusable chat`() =
+        runTest {
+            failTestMessagesWith(NotificationDeliveryException.InvalidTelegramBotToken(401))
+            createViewModel()
+            fillTelegram()
+
+            viewModel.testTelegramMessage()
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(UiText.Resource(Res.string.settings_test_telegram_bad_token), feedbackMessage())
+
+            failTestMessagesWith(NotificationDeliveryException.TelegramChatUnavailable(400))
+            viewModel.testTelegramMessage()
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(UiText.Resource(Res.string.settings_test_telegram_chat_unavailable), feedbackMessage())
+        }
+
+    @Test
+    fun `a failed email test names auth, unreachable and timeout failures`() =
+        runTest {
+            createViewModel()
+            fillEmail()
+            mapOf(
+                NotificationDeliveryException.EmailAuthenticationFailed(Exception()) to Res.string.settings_test_email_auth_failed,
+                NotificationDeliveryException.Unreachable(UnknownHostException()) to Res.string.settings_test_unreachable,
+                NotificationDeliveryException.TimedOut(SocketTimeoutException()) to Res.string.settings_test_timed_out,
+                Exception("other") to Res.string.settings_feedback_test_failed,
+            ).forEach { (error, expected) ->
+                failTestMessagesWith(error)
+
+                viewModel.testEmailMessage()
+                dispatcher.scheduler.advanceUntilIdle()
+
+                assertEquals(UiText.Resource(expected), feedbackMessage())
+            }
+        }
+
+    @Test
+    fun `a test message with invalid fields shows field errors and sends nothing`() =
+        runTest {
+            createViewModel()
+            viewModel.telegramBotTokenState.text = "not-a-token"
+
+            viewModel.testTelegramMessage()
+            viewModel.testDiscordWebhook()
+            viewModel.testEmailMessage()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            coVerify(exactly = 0) { sendNotificationTestMessageInteractor(any(), any()) }
+            assertTrue(viewModel.telegramBotTokenState.showErrors())
+            assertTrue(viewModel.discordWebhookUrlState.showErrors())
+            assertTrue(viewModel.emailSmtpHostState.showErrors())
+        }
+
+    @Test
+    fun `a panel shows unsaved changes until its fields match the stored values`() =
+        runTest {
+            coEvery { getApplicationPreferencesSettingsInteractor(any()) } returns
+                flowOf(SuspendableResult.Success(sampleSettings()))
+            createViewModel()
+            dispatcher.scheduler.advanceUntilIdle()
+            assertFalse(viewModel.telegramHasUnsavedChanges)
+
+            viewModel.telegramChatIdState.text = "other-chat"
+            assertTrue(viewModel.telegramHasUnsavedChanges)
+            assertFalse(viewModel.discordHasUnsavedChanges)
+            assertFalse(viewModel.emailHasUnsavedChanges)
+
+            viewModel.telegramChatIdState.text = "chat-id"
+            assertFalse(viewModel.telegramHasUnsavedChanges)
+
+            viewModel.setEmailUseTls(true)
+            assertTrue(viewModel.emailHasUnsavedChanges)
+        }
+
+    @Test
+    fun `a stored change to one channel keeps another channel's unsaved edits`() =
+        runTest {
+            val stored = MutableStateFlow<SuspendableResult<ApplicationPreferenceSettings, Exception>>(SuspendableResult.Success(sampleSettings()))
+            coEvery { getApplicationPreferencesSettingsInteractor(any()) } returns stored
+            createViewModel()
+            dispatcher.scheduler.advanceUntilIdle()
+            viewModel.telegramChatIdState.text = "typed-but-unsaved"
+
+            stored.value = SuspendableResult.Success(sampleSettings().copy(discordWebhookEnabled = false))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(viewModel.discordWebhookEnabledState.value)
+            assertEquals("typed-but-unsaved", viewModel.telegramChatIdState.text)
+        }
 
     private fun version(major: Int): Version =
         Version(
@@ -278,6 +415,7 @@ class ApplicationSettingsViewModelTest {
                 onResult(SuspendableResult.Success(Unit))
             }
             createViewModel()
+            viewModel.discordWebhookUrlState.text = "https://discord.com/api/webhooks/123/abc"
 
             viewModel.testDiscordWebhook()
             dispatcher.scheduler.advanceUntilIdle()
@@ -293,6 +431,7 @@ class ApplicationSettingsViewModelTest {
                 onResult(SuspendableResult.Failure(Exception("nope")))
             }
             createViewModel()
+            fillTelegram()
 
             viewModel.testTelegramMessage()
             dispatcher.scheduler.advanceUntilIdle()
@@ -453,6 +592,7 @@ class ApplicationSettingsViewModelTest {
                 secondArg<suspend (SuspendableResult<Unit, Exception>) -> Unit>()(SuspendableResult.Success(Unit))
             }
             createViewModel()
+            fillEmail()
 
             viewModel.testEmailMessage()
             dispatcher.scheduler.advanceUntilIdle()
@@ -467,6 +607,7 @@ class ApplicationSettingsViewModelTest {
                 secondArg<suspend (SuspendableResult<Unit, Exception>) -> Unit>()(SuspendableResult.Failure(Exception("nope")))
             }
             createViewModel()
+            fillEmail()
 
             viewModel.testEmailMessage()
             dispatcher.scheduler.advanceUntilIdle()

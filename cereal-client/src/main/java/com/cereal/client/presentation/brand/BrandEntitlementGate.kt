@@ -43,7 +43,9 @@ fun BrandEntitlementGate(
             BrandPaywallScreen(
                 brandName = viewModel.brandName,
                 reason = BrandPaywallReason.NEEDS_SUBSCRIPTION,
+                stillLocked = viewModel.stillLocked.value,
                 hasPurchaseUrl = viewModel.hasPurchaseUrl,
+                isRefreshing = viewModel.isRefreshing.value,
                 onPurchase = viewModel::openPurchasePage,
                 onRetry = viewModel::check,
                 onLogout = viewModel::logout,
@@ -55,6 +57,7 @@ fun BrandEntitlementGate(
                 brandName = viewModel.brandName,
                 reason = BrandPaywallReason.SCRIPTS_UNAVAILABLE,
                 hasPurchaseUrl = viewModel.hasPurchaseUrl,
+                isRefreshing = viewModel.isRefreshing.value,
                 onPurchase = viewModel::openPurchasePage,
                 // Re-download the scripts (not just re-check) when they failed to install.
                 onRetry = viewModel::retryDownload,
@@ -67,6 +70,7 @@ fun BrandEntitlementGate(
                 brandName = viewModel.brandName,
                 reason = BrandPaywallReason.VERIFICATION_ERROR,
                 hasPurchaseUrl = viewModel.hasPurchaseUrl,
+                isRefreshing = viewModel.isRefreshing.value,
                 onPurchase = viewModel::openPurchasePage,
                 onRetry = viewModel::check,
                 onLogout = viewModel::logout,

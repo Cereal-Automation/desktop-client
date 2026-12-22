@@ -15,8 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -49,8 +53,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -67,8 +73,9 @@ import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
 import com.cereal.client.presentation.view.CerealTextField
 import com.cereal.client.presentation.view.announceChanges
+import com.cereal.client.presentation.view.text
 import com.cereal_automation.cereal_client.generated.resources.Res
-import com.cereal_automation.cereal_client.generated.resources.proxies_sync_back
+import com.cereal_automation.cereal_client.generated.resources.proxies_connect_cancel
 import com.cereal_automation.cereal_client.generated.resources.proxies_sync_cancel
 import com.cereal_automation.cereal_client.generated.resources.proxies_sync_city
 import com.cereal_automation.cereal_client.generated.resources.proxies_sync_city_placeholder
@@ -81,8 +88,8 @@ import com.cereal_automation.cereal_client.generated.resources.proxies_sync_done
 import com.cereal_automation.cereal_client.generated.resources.proxies_sync_done_more
 import com.cereal_automation.cereal_client.generated.resources.proxies_sync_done_title
 import com.cereal_automation.cereal_client.generated.resources.proxies_sync_done_view
+import com.cereal_automation.cereal_client.generated.resources.proxies_sync_failed_reason
 import com.cereal_automation.cereal_client.generated.resources.proxies_sync_failed_retry
-import com.cereal_automation.cereal_client.generated.resources.proxies_sync_failed_title
 import com.cereal_automation.cereal_client.generated.resources.proxies_sync_geo_label
 import com.cereal_automation.cereal_client.generated.resources.proxies_sync_in_progress_body
 import com.cereal_automation.cereal_client.generated.resources.proxies_sync_in_progress_title
@@ -184,6 +191,7 @@ fun SyncProxiesDialog(
                                 onTargetModeChanged = onTargetModeChanged,
                                 onNewGroupNameChanged = onNewGroupNameChanged,
                                 onExistingGroupSelected = onExistingGroupSelected,
+                                onStartSync = onStartSync,
                             )
                         }
 
@@ -305,12 +313,13 @@ private fun ConfigureStep(
     onTargetModeChanged: (SyncTargetMode) -> Unit,
     onNewGroupNameChanged: (String) -> Unit,
     onExistingGroupSelected: (String) -> Unit,
+    onStartSync: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (state.failed) {
+        state.failure?.let { failure ->
             InlineBanner(
                 icon = Icons.Outlined.ErrorOutline,
-                text = stringResource(Res.string.proxies_sync_failed_title),
+                text = stringResource(Res.string.proxies_sync_failed_reason, failure.text()),
                 color = MaterialTheme.colorScheme.error,
             )
         }
@@ -355,7 +364,7 @@ private fun ConfigureStep(
         // Session segmented control (sticky is the primary/default).
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FieldLabel(Icons.Outlined.Sync, stringResource(Res.string.proxies_sync_session_label))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().selectableGroup()) {
                 SessionOption(
                     modifier = Modifier.weight(1f),
                     title = stringResource(Res.string.proxies_sync_session_sticky),
@@ -416,7 +425,7 @@ private fun ConfigureStep(
         // Target group.
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FieldLabel(Icons.Outlined.Storage, stringResource(Res.string.proxies_sync_target_label))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().selectableGroup()) {
                 RadioOption(
                     modifier = Modifier.weight(1f),
                     label = stringResource(Res.string.proxies_sync_target_new),
@@ -437,6 +446,8 @@ private fun ConfigureStep(
                         onValueChange = onNewGroupNameChanged,
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = stringResource(Res.string.proxies_sync_target_new_placeholder),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { if (state.canSync) onStartSync() }),
                     )
                 }
 
@@ -615,7 +626,7 @@ private fun SyncFooter(
         when (state.step) {
             SyncWizardStep.CONFIGURE -> {
                 CerealTextButton(onClick = onClose, type = CerealButtonType.Surface) {
-                    CerealText(stringResource(Res.string.proxies_sync_back))
+                    CerealText(stringResource(Res.string.proxies_connect_cancel))
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 CerealButton(
@@ -706,7 +717,7 @@ private fun SessionOption(
                     if (selected) MaterialTheme.colorScheme.primary else CerealTheme.colorScheme.border,
                     RoundedCornerShape(8.dp),
                 ).background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent, RoundedCornerShape(8.dp))
-                .clickable(onClick = onClick)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -730,7 +741,7 @@ private fun RadioOption(
                     if (selected) MaterialTheme.colorScheme.primary else CerealTheme.colorScheme.border,
                     RoundedCornerShape(8.dp),
                 ).background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent, RoundedCornerShape(8.dp))
-                .clickable(onClick = onClick)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .padding(horizontal = CerealTheme.spacing.md, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),

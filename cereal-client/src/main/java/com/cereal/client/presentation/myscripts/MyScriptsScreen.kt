@@ -54,6 +54,7 @@ import com.cereal.client.presentation.view.CerealCard
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
+import com.cereal.client.presentation.view.LoadingView
 import com.cereal.client.presentation.view.table.PaneToolbar
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.marketplace_remove
@@ -108,7 +109,9 @@ fun MyScriptsScreen(
         PaneToolbar(title = stringResource(Res.string.my_scripts))
         HorizontalDivider(thickness = 1.dp, color = CerealTheme.colorScheme.border)
 
-        if (rows.isEmpty()) {
+        if (viewModel.isLoading.value) {
+            LoadingView()
+        } else if (rows.isEmpty()) {
             EmptyState(onOpenMarketplace = onOpenMarketplace)
         } else {
             LazyColumn(

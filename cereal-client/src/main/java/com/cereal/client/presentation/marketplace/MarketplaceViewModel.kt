@@ -2,18 +2,27 @@ package com.cereal.client.presentation.marketplace
 
 import androidx.compose.runtime.mutableStateOf
 import com.cereal.client.application.CoroutinesDispatcherProvider
+import com.cereal.client.application.exception.CorruptDownloadException
+import com.cereal.client.application.exception.InvalidSignatureException
 import com.cereal.client.application.interactor.marketplace.GetMarketplaceScriptsInteractor
 import com.cereal.client.domain.model.marketplace.MarketplaceDirection
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
 import com.cereal.client.domain.model.marketplace.MarketplaceSort
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.model.LoadState
+import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.marketplace_error_generic
+import com.cereal_automation.cereal_client.generated.resources.marketplace_error_offline
+import com.cereal_automation.cereal_client.generated.resources.marketplace_error_timeout
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
+import java.io.IOException
+import java.io.InterruptedIOException
 
 class MarketplaceViewModel(
     private val scope: CoroutineScope,
@@ -36,6 +45,9 @@ class MarketplaceViewModel(
 
     // Infinite scroll state
     val isLoadingMore = mutableStateOf(false)
+
+    /** Why the last load failed; with no scripts loaded the screen shows it full-screen, otherwise inline. */
+    val loadError = mutableStateOf<LoadError?>(null)
     private var currentPage = 1
     private var lastPage = 1
     private var isLoading = false
@@ -49,6 +61,14 @@ class MarketplaceViewModel(
     enum class CommunityFilter {
         ALL,
         COMMUNITY,
+    }
+
+    enum class LoadError(
+        val message: StringResource,
+    ) {
+        OFFLINE(Res.string.marketplace_error_offline),
+        TIMEOUT(Res.string.marketplace_error_timeout),
+        GENERIC(Res.string.marketplace_error_generic),
     }
 
     val priceFilter = mutableStateOf(PriceFilter.ALL)
@@ -121,6 +141,7 @@ class MarketplaceViewModel(
     ) {
         if (isLoading) return
         isLoading = true
+        loadError.value = null
 
         loadJob =
             scope.launch(dispatcherProvider.io) {
@@ -162,10 +183,8 @@ class MarketplaceViewModel(
                         isLoadingMore.value = false
                         when (result) {
                             is SuspendableResult.Failure -> {
-                                val message =
-                                    result.error.localizedMessage
-                                        ?: "An unexpected error occurred."
-                                loadState.value = LoadState.Error(message)
+                                loadError.value = result.error.toLoadError()
+                                loadState.value = LoadState.NotLoading()
                             }
 
                             is SuspendableResult.Success -> {
@@ -184,5 +203,24 @@ class MarketplaceViewModel(
                     }
                 }
             }
+    }
+}
+
+/** Interactors wrap network failures in a CerealException, so look through the cause chain. */
+private fun Throwable.toLoadError(): MarketplaceViewModel.LoadError {
+    val chain = generateSequence(this) { it.cause }
+    return when {
+        chain.any { it is InterruptedIOException } -> {
+            MarketplaceViewModel.LoadError.TIMEOUT
+        }
+
+        // These two are IOExceptions but not connectivity problems, so "you're offline" would mislead.
+        chain.any { it is IOException && it !is InvalidSignatureException && it !is CorruptDownloadException } -> {
+            MarketplaceViewModel.LoadError.OFFLINE
+        }
+
+        else -> {
+            MarketplaceViewModel.LoadError.GENERIC
+        }
     }
 }

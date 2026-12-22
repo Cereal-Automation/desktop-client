@@ -40,6 +40,7 @@ import com.cereal.client.presentation.view.CerealButtonSize
 import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
+import com.cereal.client.presentation.view.text
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.email_address
 import com.cereal_automation.cereal_client.generated.resources.email_address_placeholder
@@ -120,7 +121,7 @@ fun RegistrationFormContent(
     }
 
     if (registrationViewModel.loadingState.value is LoadState.Error) {
-        val errorMessage = (registrationViewModel.loadingState.value as LoadState.Error).message
+        val errorMessage = (registrationViewModel.loadingState.value as LoadState.Error).text.text()
 
         Spacer(modifier = Modifier.height(24.dp))
         AuthErrorMessage(errorMessage = errorMessage)

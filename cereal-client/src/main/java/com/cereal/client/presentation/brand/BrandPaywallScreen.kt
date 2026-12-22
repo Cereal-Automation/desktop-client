@@ -6,20 +6,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonType
+import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealOutlinedButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
+import com.cereal.client.presentation.view.announceChanges
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.logout
 import com.cereal_automation.cereal_client.generated.resources.paywall_error_message
@@ -29,6 +34,7 @@ import com.cereal_automation.cereal_client.generated.resources.paywall_refresh_a
 import com.cereal_automation.cereal_client.generated.resources.paywall_retry_action
 import com.cereal_automation.cereal_client.generated.resources.paywall_title
 import com.cereal_automation.cereal_client.generated.resources.paywall_unavailable_message
+import com.cereal_automation.cereal_client.generated.resources.ux_paywall_still_locked
 import org.jetbrains.compose.resources.stringResource
 
 /** Why the branded gate is blocking the app — drives the message and the primary action. */
@@ -56,6 +62,8 @@ fun BrandPaywallScreen(
     onPurchase: () -> Unit,
     onRetry: () -> Unit,
     onLogout: () -> Unit,
+    isRefreshing: Boolean = false,
+    stillLocked: Boolean = false,
 ) {
     Box(
         modifier =
@@ -96,6 +104,15 @@ fun BrandPaywallScreen(
                     color = CerealTheme.colorScheme.contentSecondary,
                     textAlign = TextAlign.Center,
                 )
+                if (stillLocked) {
+                    CerealText(
+                        text = stringResource(Res.string.ux_paywall_still_locked),
+                        modifier = Modifier.announceChanges(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
 
             Column(
@@ -121,18 +138,21 @@ fun BrandPaywallScreen(
                     )
                     CerealOutlinedButton(
                         onClick = onRetry,
+                        enabled = !isRefreshing,
                         type = CerealButtonType.Surface,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        CerealText(text = retryText, color = MaterialTheme.colorScheme.onSurface)
+                        RetryLabel(retryText, isRefreshing, MaterialTheme.colorScheme.onSurface)
                     }
                 } else {
                     CerealButton(
                         onClick = onRetry,
-                        text = retryText,
+                        enabled = !isRefreshing,
                         type = CerealButtonType.Primary,
                         modifier = Modifier.fillMaxWidth(),
-                    )
+                    ) {
+                        RetryLabel(retryText, isRefreshing, LocalContentColor.current)
+                    }
                 }
                 CerealTextButton(onClick = onLogout) {
                     CerealText(text = stringResource(Res.string.logout))
@@ -140,4 +160,20 @@ fun BrandPaywallScreen(
             }
         }
     }
+}
+
+@Composable
+private fun RetryLabel(
+    text: String,
+    isRefreshing: Boolean,
+    color: Color,
+) {
+    if (isRefreshing) {
+        CerealCircularProgressIndicator(
+            modifier = Modifier.padding(end = CerealTheme.spacing.sm).size(14.dp),
+            color = color,
+            strokeWidth = 2.dp,
+        )
+    }
+    CerealText(text = text, color = color)
 }

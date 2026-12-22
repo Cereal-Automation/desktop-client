@@ -1,6 +1,8 @@
 package com.cereal.client.infrastructure.data.notification.telegram
 
 import com.cereal.client.application.exception.CerealException
+import com.cereal.client.domain.model.exception.NotificationDeliveryException
+import com.cereal.client.infrastructure.data.notification.networkFailure
 import com.cereal.client.infrastructure.data.notification.telegram.mapper.TelegramModelMapper
 import com.cereal.client.infrastructure.data.notification.telegram.model.TelegramUpdate
 import com.cereal.sdk.component.notification.telegram.model.TelegramMessage
@@ -63,15 +65,42 @@ class TelegramHttpClient(
             telegramMessage.text.length,
         )
 
+        var lastNetworkError: IOException? = null
         repeat(maxAttempts) { attempt ->
             when (val result = sendOnce(request)) {
-                is SendResult.Success -> return
-                is SendResult.PermanentFailure -> throw CerealException("Telegram rejected the message (HTTP ${result.statusCode}).")
-                is SendResult.Retryable -> if (attempt < maxAttempts - 1) delay(result.delayMs)
+                is SendResult.Success -> {
+                    return
+                }
+
+                is SendResult.PermanentFailure -> {
+                    throw sendMessageFailure(result)
+                }
+
+                is SendResult.Retryable -> {
+                    lastNetworkError = result.networkError
+                    if (attempt < maxAttempts - 1) delay(result.delayMs)
+                }
             }
         }
-        throw CerealException("Unable to deliver Telegram message after $maxAttempts attempts.")
+        throw lastNetworkError?.let(::networkFailure)
+            ?: CerealException("Unable to deliver Telegram message after $maxAttempts attempts.")
     }
+
+    /** 401/404 mean a bad token; 403 and "chat not found" a chat the bot can't post to. */
+    private fun sendMessageFailure(failure: SendResult.PermanentFailure): CerealException =
+        when {
+            failure.statusCode == HTTP_UNAUTHORIZED || failure.statusCode == HTTP_NOT_FOUND -> {
+                NotificationDeliveryException.InvalidTelegramBotToken(failure.statusCode)
+            }
+
+            failure.statusCode == HTTP_FORBIDDEN || failure.body.contains(CHAT_NOT_FOUND, ignoreCase = true) -> {
+                NotificationDeliveryException.TelegramChatUnavailable(failure.statusCode)
+            }
+
+            else -> {
+                CerealException("Telegram rejected the message (HTTP ${failure.statusCode}).")
+            }
+        }
 
     /** Sends [text] with one row of inline buttons, (label, callback_data) each; returns the message id. */
     suspend fun sendMessageWithButtons(
@@ -200,14 +229,14 @@ class TelegramHttpClient(
 
                         else -> {
                             logger.warn("Failed to send Telegram message: statusCode={}, body redacted", response.code)
-                            SendResult.PermanentFailure(response.code)
+                            SendResult.PermanentFailure(response.code, response.body.string())
                         }
                     }
                 }
             }
         } catch (e: IOException) {
             logger.warn("Unable to send Telegram message.", e)
-            SendResult.Retryable(RETRY_DELAY_MS)
+            SendResult.Retryable(RETRY_DELAY_MS, networkError = e)
         }
 
     /** Telegram reports how long to back off in `parameters.retry_after` (seconds). */
@@ -231,15 +260,21 @@ class TelegramHttpClient(
 
         data class Retryable(
             val delayMs: Long,
+            val networkError: IOException? = null,
         ) : SendResult
 
         data class PermanentFailure(
             val statusCode: Int,
+            val body: String,
         ) : SendResult
     }
 
     private companion object {
+        private const val HTTP_UNAUTHORIZED = 401
+        private const val HTTP_FORBIDDEN = 403
+        private const val HTTP_NOT_FOUND = 404
         private const val HTTP_TOO_MANY_REQUESTS = 429
+        private const val CHAT_NOT_FOUND = "chat not found"
         private const val RETRY_DELAY_MS = 1000L
         private const val MAX_RETRY_AFTER_MS = 30_000L
         private const val POLL_READ_MARGIN_SECONDS = 10

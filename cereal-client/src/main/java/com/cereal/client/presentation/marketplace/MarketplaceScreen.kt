@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,7 @@ import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.model.LoadState
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealButton
+import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.EmptyListView
@@ -39,6 +41,7 @@ import com.cereal.client.presentation.view.table.PaneScreen
 import com.cereal.client.presentation.view.table.PaneTablePadding
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.marketplace
+import com.cereal_automation.cereal_client.generated.resources.marketplace_load_more_failed
 import com.cereal_automation.cereal_client.generated.resources.marketplace_no_scripts_found
 import com.cereal_automation.cereal_client.generated.resources.marketplace_retry
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -70,6 +73,7 @@ private fun MarketplaceContent(viewModel: MarketplaceViewModel) {
     val communityFilter = viewModel.communityFilter.value
     val selectedScript = viewModel.selectedScript.value
     val isLoadingMore = viewModel.isLoadingMore.value
+    val loadError = viewModel.loadError.value
 
     errorView(viewModel.errorAction)
 
@@ -104,12 +108,12 @@ private fun MarketplaceContent(viewModel: MarketplaceViewModel) {
         )
         HorizontalDivider(thickness = 1.dp, color = CerealTheme.colorScheme.border)
 
-        when (loadState) {
-            is LoadState.Loading -> {
+        when {
+            loadState is LoadState.Loading -> {
                 LoadingView()
             }
 
-            is LoadState.Error -> {
+            loadError != null && scripts.isEmpty() -> {
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.Center,
@@ -117,7 +121,7 @@ private fun MarketplaceContent(viewModel: MarketplaceViewModel) {
                 ) {
                     CerealText(
                         modifier = Modifier.fillMaxWidth(0.5f),
-                        text = loadState.message,
+                        text = stringResource(loadError.message),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodyLarge,
                     )
@@ -129,8 +133,8 @@ private fun MarketplaceContent(viewModel: MarketplaceViewModel) {
                 }
             }
 
-            is LoadState.NotLoading -> {
-                if (scripts.isEmpty() && loadState.success) {
+            else -> {
+                if (scripts.isEmpty() && (loadState as? LoadState.NotLoading)?.success == true) {
                     EmptyListView(stringResource(Res.string.marketplace_no_scripts_found))
                 } else {
                     val gridState = rememberLazyGridState()
@@ -177,10 +181,33 @@ private fun MarketplaceContent(viewModel: MarketplaceViewModel) {
                                     )
                                 }
                             }
+                        } else if (loadError != null) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                LoadMoreError(onRetry = viewModel::loadNextPage)
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LoadMoreError(onRetry: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = CerealTheme.spacing.xl),
+        horizontalArrangement = Arrangement.spacedBy(CerealTheme.spacing.md, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CerealText(
+            text = stringResource(Res.string.marketplace_load_more_failed),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        CerealButton(
+            onClick = onRetry,
+            text = stringResource(Res.string.marketplace_retry),
+            type = CerealButtonType.Neutral,
+        )
     }
 }

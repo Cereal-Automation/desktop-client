@@ -40,16 +40,26 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -92,6 +102,7 @@ private val RemoveColumnWidth = 45.dp // 36px × 1.25
 private val MinCellWidth = 150.dp // 120px × 1.25
 private val CellHeight = 50.dp // 40px × 1.25
 private val TableShape = RoundedCornerShape(15.dp) // 12px × 1.25
+private const val IDLE_REMOVE_ALPHA = 0.35f
 
 /**
  * A list configuration item as one table: a column per field of the record, a numbered row per entry.
@@ -156,12 +167,28 @@ private fun ListTable(state: ListFieldState) {
             // scrolls sideways, so a record with many fields never squeezes its inputs unreadable.
             val scrolls = maxWidth < minWidth
             val cell: RowScope.() -> Modifier = { if (scrolls) Modifier.width(MinCellWidth) else Modifier.weight(1f) }
+            // The row Enter just added in the last row; its first cell takes focus once composed.
+            var rowToFocus by remember { mutableStateOf<ListRowState?>(null) }
+            val addRowFromLastRow = {
+                state.addRow()
+                rowToFocus = state.rows.last()
+            }
             Column(if (scrolls) Modifier.horizontalScroll(rememberScrollState()).width(minWidth) else Modifier) {
                 HeaderRow(fields, cell)
                 // ponytail: every row is composed eagerly; if lists of thousands of imported rows get slow,
                 // make the screen's outer column a LazyColumn and emit the rows as its items.
                 state.rows.forEachIndexed { index, row ->
-                    key(row) { TableRow(state, row, index, cell) }
+                    key(row) {
+                        TableRow(
+                            state = state,
+                            row = row,
+                            index = index,
+                            cell = cell,
+                            onEnter = if (index == state.rows.lastIndex) addRowFromLastRow else null,
+                            focusFirstCell = row == rowToFocus,
+                            onFirstCellFocused = { rowToFocus = null },
+                        )
+                    }
                 }
             }
         }
@@ -240,7 +267,18 @@ private fun TableRow(
     row: ListRowState,
     index: Int,
     cell: RowScope.() -> Modifier,
+    // Enter in one of this row's text cells; set on the last row only, where it adds a row.
+    onEnter: (() -> Unit)?,
+    focusFirstCell: Boolean,
+    onFirstCellFocused: () -> Unit,
 ) {
+    val firstCellFocus = remember { FocusRequester() }
+    if (focusFirstCell) {
+        LaunchedEffect(Unit) {
+            firstCellFocus.requestFocus()
+            onFirstCellFocused()
+        }
+    }
     val rowInteraction = remember { MutableInteractionSource() }
     val removeInteraction = remember { MutableInteractionSource() }
     val isHovered by rowInteraction.collectIsHoveredAsState()
@@ -260,26 +298,26 @@ private fun TableRow(
             color = CerealTheme.colorScheme.contentTertiary,
             textAlign = TextAlign.Center,
         )
-        row.fieldDefinitions.forEach { field ->
+        row.fieldDefinitions.forEachIndexed { column, field ->
             VerticalDivider(color = CerealTheme.colorScheme.divider)
             val fieldState = row.fieldStates[field.key]
             Box(
                 modifier =
                     cell()
+                        .then(if (column == 0) Modifier.focusRequester(firstCellFocus) else Modifier)
                         .fillMaxHeight()
                         .heightIn(min = CellHeight)
                         .then(if (fieldState?.showErrors() == true) Modifier.border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)) else Modifier),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                fieldState?.let { TableCell(field, it) }
+                fieldState?.let { TableCell(field, it, onEnter) }
             }
         }
         VerticalDivider(color = CerealTheme.colorScheme.divider)
-        // Hidden until the row is hovered, like the design — but still reachable by keyboard, and shown
-        // while it has focus so a keyboard user can see what they are about to press.
+        // Faint until the row is hovered or the button focused, so it's always discoverable but doesn't crowd the table.
         CerealIconButton(
             onClick = { state.removeRow(index) },
-            modifier = Modifier.width(RemoveColumnWidth).alpha(if (isHovered || isRemoveFocused) 1f else 0f),
+            modifier = Modifier.width(RemoveColumnWidth).alpha(if (isHovered || isRemoveFocused) 1f else IDLE_REMOVE_ALPHA),
             interactionSource = removeInteraction,
         ) {
             Icon(
@@ -297,6 +335,7 @@ private fun TableRow(
 private fun TableCell(
     field: ScriptConfigurationItemDefinition,
     state: FormFieldState<*, *>,
+    onEnter: (() -> Unit)?,
 ) {
     when (state) {
         // Before TextFieldState: a SecretTextFieldState is one, and must render masked.
@@ -308,6 +347,7 @@ private fun TableCell(
                     state,
                     Modifier.weight(1f),
                     masked = !isRevealed,
+                    onEnter = onEnter,
                 )
                 if (state.text.isNotEmpty()) {
                     CerealIconButton(onClick = { state.toggleReveal() }, modifier = Modifier.size(35.dp).testTag(SECRET_FIELD_REVEAL_TOGGLE_TAG)) {
@@ -323,7 +363,7 @@ private fun TableCell(
         }
 
         is TextFieldState<*> -> {
-            CellTextInput(field, state, Modifier.fillMaxWidth())
+            CellTextInput(field, state, Modifier.fillMaxWidth(), onEnter = onEnter)
         }
 
         is SwitchFieldState -> {
@@ -349,6 +389,7 @@ private fun CellTextInput(
     state: TextFieldState<*>,
     modifier: Modifier,
     masked: Boolean = false,
+    onEnter: (() -> Unit)? = null,
 ) {
     val textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
     val placeholder = state.placeholder.value
@@ -359,7 +400,11 @@ private fun CellTextInput(
             modifier =
                 modifier
                     .semantics { contentDescription = field.name }
-                    .onFocusChanged { state.onFocusChange(it.isFocused) },
+                    .onPreviewKeyEvent { event ->
+                        val isEnter = event.type == KeyEventType.KeyDown && (event.key == Key.Enter || event.key == Key.NumPadEnter)
+                        if (isEnter && onEnter != null) onEnter()
+                        isEnter && onEnter != null
+                    }.onFocusChanged { state.onFocusChange(it.isFocused) },
             inputTransformation = syncedInput,
             lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = textStyle,

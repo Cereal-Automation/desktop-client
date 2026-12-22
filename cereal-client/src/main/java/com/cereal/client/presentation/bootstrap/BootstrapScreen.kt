@@ -35,6 +35,7 @@ import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
 import com.cereal.client.presentation.view.LinearProgressBar
+import com.cereal.client.presentation.view.text
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.app_icon
 import com.cereal_automation.cereal_client.generated.resources.application
@@ -51,6 +52,7 @@ import com.cereal_automation.cereal_client.generated.resources.update_available_
 import com.cereal_automation.cereal_client.generated.resources.update_available_title
 import com.cereal_automation.cereal_client.generated.resources.update_required_message
 import com.cereal_automation.cereal_client.generated.resources.update_required_title
+import com.cereal_automation.cereal_client.generated.resources.ux_installer_countdown_message
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
@@ -116,7 +118,7 @@ fun BootstrapScreen(
                         Spacer(modifier = Modifier.width(24.dp))
 
                         CerealText(
-                            text = bootstrapViewModel.progressStatus.value,
+                            text = bootstrapViewModel.progressStatus.value.text(),
                             color = MaterialTheme.colorScheme.onSurface,
                         )
 
@@ -156,7 +158,7 @@ fun BootstrapScreen(
                 modifier = Modifier.widthIn(min = 400.dp),
                 onDismissRequest = { /* Bootstrap cannot continue until the user picks Retry or Quit. */ },
                 title = { CerealText(stringResource(Res.string.bootstrap_failed_title)) },
-                text = { CerealText(message) },
+                text = { CerealText(message.text()) },
                 confirmButton = {
                     CerealTextButton(onClick = { bootstrapViewModel.onRetryAfterFatalError() }) {
                         CerealText(stringResource(Res.string.bootstrap_retry).uppercase())
@@ -231,6 +233,9 @@ fun BootstrapScreen(
                 modifier = Modifier.widthIn(min = 400.dp),
                 onDismissRequest = { /* No-op */ },
                 title = { CerealText(stringResource(Res.string.installer_timer, timer)) },
+                // No Cancel: the user just chose Update, and for a required update cancelling could
+                // only mean quitting. The Update button skips the countdown.
+                text = { CerealText(stringResource(Res.string.ux_installer_countdown_message)) },
                 confirmButton = {
                     CerealTextButton(onClick = {
                         bootstrapViewModel.installUpdate(it)

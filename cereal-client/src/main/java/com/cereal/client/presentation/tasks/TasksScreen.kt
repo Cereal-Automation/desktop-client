@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +29,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.cereal.client.domain.model.task.UserInteraction
 import com.cereal.client.presentation.error.errorView
+import com.cereal.client.presentation.feedback.FeedbackAction
+import com.cereal.client.presentation.feedback.feedbackView
 import com.cereal.client.presentation.group.GroupNameDialog
 import com.cereal.client.presentation.tasks.dialog.MoveScriptDialog
 import com.cereal.client.presentation.tasks.dialog.ViewConfigurationDialog
@@ -39,6 +40,7 @@ import com.cereal.client.presentation.tasks.script.overview.ScriptRequest
 import com.cereal.client.presentation.tasks.script.overview.ScriptSelectionDialog
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.ConfirmationDialog
+import com.cereal.client.presentation.view.UiText
 import com.cereal.client.presentation.view.VerticalDivider
 import com.cereal.client.presentation.view.cursorForHorizontalResize
 import com.cereal.client.presentation.view.rememberFileDialogLauncher
@@ -52,7 +54,12 @@ import com.cereal_automation.cereal_client.generated.resources.delete_script_ins
 import com.cereal_automation.cereal_client.generated.resources.restart
 import com.cereal_automation.cereal_client.generated.resources.restart_task
 import com.cereal_automation.cereal_client.generated.resources.restart_task_message
+import com.cereal_automation.cereal_client.generated.resources.restarted_failed_tasks
+import com.cereal_automation.cereal_client.generated.resources.stop_all
+import com.cereal_automation.cereal_client.generated.resources.stop_all_confirmation_message
+import com.cereal_automation.cereal_client.generated.resources.stop_all_confirmation_title
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.java.KoinJavaComponent
 import java.awt.FileDialog
 import kotlin.coroutines.resume
@@ -69,6 +76,7 @@ fun TasksScreen(
                 TasksViewModel::class.java,
             )
         },
+    userInteractions: UserInteractionsViewModel = koinInject(),
 ) {
     DisposableEffect(viewModel) {
         onDispose { viewModel.dispose() }
@@ -116,12 +124,21 @@ fun TasksScreen(
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1.0f).fillMaxHeight()) {
                     (listState as? TaskViewState.ListState.Filled)?.let { state ->
-                        TaskFilterBar(state.chips, state.groupFilter, state.sort, viewModel::onStatusFilterSelected, viewModel::onGroupFilterSelected, viewModel::onSortSelected)
+                        TaskFilterBar(
+                            chips = state.chips,
+                            groupFilter = state.groupFilter,
+                            sort = state.sort,
+                            nameQuery = viewModel.nameQuery.value,
+                            onStatusFilterSelected = viewModel::onStatusFilterSelected,
+                            onGroupFilterSelected = viewModel::onGroupFilterSelected,
+                            onSortSelected = viewModel::onSortSelected,
+                            onNameQueryChanged = viewModel::onNameQueryChanged,
+                        )
                     }
                     Box(Modifier.weight(1.0f).fillMaxWidth()) {
                         when (val state = listState) {
                             is TaskViewState.ListState.Filled -> {
-                                TaskListContent(state, viewModel)
+                                TaskListContent(state, viewModel, userInteractions::reviewConfirmation)
                             }
 
                             TaskViewState.ListState.Empty -> {
@@ -291,23 +308,30 @@ fun TasksScreen(
                 onDismiss = { viewModel.closeDialog() },
             )
         }
+
+        is TaskViewState.DialogState.ConfirmStopAll -> {
+            ConfirmationDialog(
+                title = stringResource(Res.string.stop_all_confirmation_title),
+                message = stringResource(Res.string.stop_all_confirmation_message, state.runningCount, state.scriptPackageInstance.displayName),
+                confirmButtonText = stringResource(Res.string.stop_all),
+                isDestructive = true,
+                dismissButtonText = stringResource(Res.string.cancel),
+                onConfirm = { viewModel.confirmStopAll(state.scriptPackageInstance) },
+                onDismiss = { viewModel.closeDialog() },
+            )
+        }
     }
 
     errorView(viewModel.errorAction)
 
-    for (taskUiModel in viewModel.userInteractions.value) {
-        taskUiModel.id.userInteraction?.let { userInteraction ->
-            key(taskUiModel.id.id) {
-                UserInteractionWindow(
-                    userInteraction = userInteraction,
-                    taskNumber = taskUiModel.taskNumber,
-                    reviewRequests = viewModel.confirmationReviews[taskUiModel.id.id] ?: 0,
-                    closeWindow = {
-                        viewModel.finishUserInteraction(taskUiModel)
-                    },
-                )
-            }
-        }
+    viewModel.restartedFailedCount.value?.let { count ->
+        feedbackView(
+            remember(count) {
+                FeedbackAction.Success(UiText.Plural(Res.plurals.restarted_failed_tasks, count)) {
+                    viewModel.onRestartFeedbackShown()
+                }
+            },
+        )
     }
 }
 
@@ -365,6 +389,7 @@ private fun TaskViewState.ListState.Filled.items(): List<TaskListItem> =
 private fun TaskListContent(
     state: TaskViewState.ListState.Filled,
     viewModel: TasksViewModel,
+    onReviewConfirmation: (taskId: String) -> Unit,
 ) {
     val items = remember(state) { state.items() }
     val lazyListState = rememberLazyListState()
@@ -406,7 +431,7 @@ private fun TaskListContent(
                                     onClick = { viewModel.onTaskClicked(singleTask.id) },
                                     onStartTask = { viewModel.startTask(singleTask) },
                                     onStopTask = { viewModel.stopTask(singleTask) },
-                                    onContinueClick = { continueTask(singleTask, viewModel) },
+                                    onContinueClick = { continueTask(singleTask, viewModel, onReviewConfirmation) },
                                     onDecreaseTasks = { viewModel.decreaseConcurrentTasks(setup) },
                                     onIncreaseTasks = { viewModel.increaseConcurrentTasks(setup) },
                                     onMenuOptionSelected = { option -> viewModel.onSetupMenuOptionSelected(setup, option) },
@@ -433,7 +458,7 @@ private fun TaskListContent(
 
                     is TaskListItem.Row -> {
                         Box(Modifier.setupCardSlice(first = false, last = item.last, fill = cardFill, border = cardBorder)) {
-                            TaskListRow(item.task, viewModel)
+                            TaskListRow(item.task, viewModel, onReviewConfirmation)
                         }
                     }
                 }
@@ -451,6 +476,7 @@ private fun TaskListContent(
 private fun TaskListRow(
     task: TaskUiModel,
     viewModel: TasksViewModel,
+    onReviewConfirmation: (taskId: String) -> Unit,
 ) {
     TaskRow(
         taskItem = task,
@@ -458,16 +484,17 @@ private fun TaskListRow(
         onStartTask = { viewModel.startTask(task) },
         onStopTask = { viewModel.stopTask(task) },
         onRowClick = { viewModel.onTaskClicked(task.id) },
-        onContinueClick = { continueTask(task, viewModel) },
+        onContinueClick = { continueTask(task, viewModel, onReviewConfirmation) },
     )
 }
 
 private fun continueTask(
     task: TaskUiModel,
     viewModel: TasksViewModel,
+    onReviewConfirmation: (taskId: String) -> Unit,
 ) {
     if (task.id.userInteraction is UserInteraction.Confirmation) {
-        viewModel.reviewConfirmation(task)
+        onReviewConfirmation(task.id.id)
         return
     }
     // The button lingers until the cleared interaction propagates; a second

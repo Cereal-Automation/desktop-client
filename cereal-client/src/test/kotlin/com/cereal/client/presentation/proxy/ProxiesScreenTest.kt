@@ -3,7 +3,9 @@ package com.cereal.client.presentation.proxy
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import testutil.runScreenTest
 import testutil.setScreenContent
 import kotlin.test.Test
@@ -41,5 +43,16 @@ class ProxiesScreenTest {
             onNodeWithText("Proxies").assertIsDisplayed()
             // ...but the gated proxy-provider "Providers" section is absent.
             onNodeWithText("Providers", substring = true, ignoreCase = true).assertDoesNotExist()
+        }
+
+    @Test
+    fun groupNameDialogDisablesCreateUntilANameIsTypedAndCancelCloses() =
+        runScreenTest {
+            setScreenContent { ProxiesScreen(proxyProviderEnabled = false) }
+
+            onNodeWithText("Add proxy group").performClick()
+            onNodeWithText("Create").assertIsNotEnabled()
+            onNodeWithText("Cancel").assertIsDisplayed().performClick()
+            onNodeWithText("Create").assertDoesNotExist()
         }
 }

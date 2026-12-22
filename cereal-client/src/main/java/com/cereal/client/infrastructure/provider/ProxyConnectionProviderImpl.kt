@@ -97,7 +97,8 @@ class ProxyConnectionProviderImpl(
             } catch (_: AuthenticationException) {
                 throw InvalidProxyProviderTokenException(provider.name)
             } catch (e: IOException) {
-                throw ProxySyncFailedException(provider.name, e)
+                // Unreachable / timed out: surfaced separately so the UI can say so instead of a generic failure.
+                throw ProxyProviderConnectivityException(provider.name, e)
             } catch (e: ApiException) {
                 throw ProxySyncFailedException(provider.name, e)
             }

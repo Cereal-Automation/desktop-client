@@ -10,8 +10,10 @@ import com.cereal.client.application.interactor.agent.PrefillGoalRunFormInteract
 import com.cereal.client.application.interactor.agent.StartGoalRunInteractor
 import com.cereal.client.application.interactor.app.CheckForUpdatesInteractor
 import com.cereal.client.application.interactor.app.DownloadLatestAppVersionInteractor
+import com.cereal.client.application.interactor.app.GetMainWindowPlacementInteractor
 import com.cereal.client.application.interactor.app.InstallUpdateInteractor
 import com.cereal.client.application.interactor.app.ObserveSidebarCollapsedInteractor
+import com.cereal.client.application.interactor.app.SetMainWindowPlacementInteractor
 import com.cereal.client.application.interactor.app.SetSidebarCollapsedInteractor
 import com.cereal.client.application.interactor.artifact.ObserveArtifactsInteractor
 import com.cereal.client.application.interactor.artifact.SaveArtifactToFileInteractor
@@ -30,6 +32,7 @@ import com.cereal.client.application.interactor.customdataset.DeleteCustomDatase
 import com.cereal.client.application.interactor.customdataset.DeleteDatasetItemInteractor
 import com.cereal.client.application.interactor.customdataset.GetCustomDatasetGroupsInteractor
 import com.cereal.client.application.interactor.customdataset.GetCustomDatasetsInteractor
+import com.cereal.client.application.interactor.customdataset.RestoreDatasetItemInteractor
 import com.cereal.client.application.interactor.customdataset.UpdateCustomDatasetGroupInteractor
 import com.cereal.client.application.interactor.files.AddCustomDatasetItemsFromFileToGroupInteractor
 import com.cereal.client.application.interactor.files.AddProxiesFromFileToGroupInteractor
@@ -60,6 +63,7 @@ import com.cereal.client.application.interactor.proxy.DeleteProxyGroupInteractor
 import com.cereal.client.application.interactor.proxy.DeleteProxyInteractor
 import com.cereal.client.application.interactor.proxy.GetProxiesInteractor
 import com.cereal.client.application.interactor.proxy.GetProxyGroupsInteractor
+import com.cereal.client.application.interactor.proxy.RestoreProxyInteractor
 import com.cereal.client.application.interactor.proxy.UpdateProxyGroupInteractor
 import com.cereal.client.application.interactor.proxy.provider.ConnectProxyProviderInteractor
 import com.cereal.client.application.interactor.proxy.provider.DisconnectProxyProviderInteractor
@@ -131,6 +135,8 @@ object InteractorModule {
             factory { CheckForUpdatesInteractor(get()) }
             factory { ObserveSidebarCollapsedInteractor(get()) }
             factory { SetSidebarCollapsedInteractor(get()) }
+            factory { GetMainWindowPlacementInteractor(get()) }
+            factory { SetMainWindowPlacementInteractor(get()) }
             factory { GetBrandEntitlementInteractor(get(), get()) }
             factory { GetBrandGateStatusInteractor(get(), get(), get()) }
             factory { SyncBrandScriptsInteractor(get()) }
@@ -150,6 +156,7 @@ object InteractorModule {
             factory { SyncScriptsOnScriptSelectionInteractor(get()) }
             factory { StartChildScriptInteractor(get(), get(), get()) }
             factory { DeleteDatasetItemInteractor(get()) }
+            factory { RestoreDatasetItemInteractor(get()) }
             factory { GitHubIssueUrlBuilder() }
             factory { ReportScriptIssueInteractor(get(), get()) }
             // Tasks
@@ -178,6 +185,7 @@ object InteractorModule {
             factory { DeleteProxyGroupInteractor(get()) }
             factory { GetProxiesInteractor(get()) }
             factory { DeleteProxyInteractor(get()) }
+            factory { RestoreProxyInteractor(get()) }
             factory { DeleteAllProxiesFromGroupInteractor(get()) }
             factory { DeleteFailedProxiesInGroupInteractor(get()) }
             factory { CheckProxyHealthInteractor(get(), get()) }

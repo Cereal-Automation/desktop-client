@@ -16,10 +16,19 @@ import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryProxyPr
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryProxyRepository
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryProxyConnectionProvider
 import com.cereal.client.presentation.error.ErrorResolver
+import com.cereal.client.presentation.view.Notice
+import com.cereal.client.presentation.view.UiText
+import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.proxies_error_sync_failed
+import com.cereal_automation.cereal_client.generated.resources.proxies_sync_background_done
+import com.cereal_automation.cereal_client.generated.resources.proxies_sync_failed_reason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -129,6 +138,67 @@ class SyncProxiesViewModelTest {
             val open = vm.state.value as SyncWizardState.Open
             assertEquals(SyncWizardStep.CONFIGURE, open.step)
             assertTrue(open.failed, "a sync failure should set the inline failed flag")
+        }
+
+    @Test
+    fun `sync failure carries a friendly reason`() =
+        runTest(dispatcher) {
+            val vm = viewModel(connected(syncFails = true))
+            vm.onSyncClicked()
+            dispatcher.scheduler.advanceUntilIdle()
+            vm.onNewGroupNameChanged("Doomed group")
+
+            vm.onStartSync()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val open = vm.state.value as SyncWizardState.Open
+            assertEquals(UiText.Resource(Res.string.proxies_error_sync_failed, listOf("MarsProxies")), open.failure)
+        }
+
+    @Test
+    fun `a sync sent to the background reports its result as a notice`() =
+        runTest(dispatcher) {
+            val vm = viewModel(connected())
+            val notices = mutableListOf<Notice>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.notices.toList(notices) }
+            vm.onSyncClicked()
+            dispatcher.scheduler.advanceUntilIdle()
+            vm.onCountChanged(25)
+            vm.onNewGroupNameChanged("Background group")
+
+            vm.onStartSync()
+            vm.onRunInBackground()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(
+                listOf(Notice(UiText.Plural(Res.plurals.proxies_sync_background_done, 25, listOf(25, "Background group")))),
+                notices,
+            )
+        }
+
+    @Test
+    fun `a background sync failure is reported as an error notice`() =
+        runTest(dispatcher) {
+            val vm = viewModel(connected(syncFails = true))
+            val notices = mutableListOf<Notice>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.notices.toList(notices) }
+            vm.onSyncClicked()
+            dispatcher.scheduler.advanceUntilIdle()
+            vm.onNewGroupNameChanged("Doomed group")
+
+            vm.onStartSync()
+            vm.onClose()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val notice = notices.single()
+            assertTrue(notice.isError)
+            assertEquals(
+                UiText.Resource(
+                    Res.string.proxies_sync_failed_reason,
+                    listOf(UiText.Resource(Res.string.proxies_error_sync_failed, listOf("MarsProxies"))),
+                ),
+                notice.message,
+            )
         }
 
     @Test

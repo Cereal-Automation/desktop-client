@@ -168,4 +168,32 @@ class TasksViewStateBuilderTest {
 
         assertEquals(listOf("t1", "t2"), result.map { it.id.id })
     }
+
+    @Test
+    fun `the name search keeps matching setups, ignoring case, and drops groups left empty`() {
+        val flights = aScriptPackageInstance("f1", "com.example").withIdentifier("Find cheap flights")
+        val hotels = aScriptPackageInstance("h1", "com.example").withIdentifier("Hotel watcher")
+        val groups = listOf(default to listOf(flights), work to listOf(hotels))
+
+        val state = assertIs<TaskViewState.ListState.Filled>(TasksViewStateBuilder.buildListState(groups, emptyList(), nameQuery = " FLIGHT"))
+
+        assertEquals(listOf("Default"), state.groups.map { it.name })
+        assertEquals(
+            listOf("f1"),
+            state.groups
+                .single()
+                .setups
+                .map { it.setupId },
+        )
+        // The header totals still count every setup.
+        assertEquals(2, state.setupCount)
+    }
+
+    @Test
+    fun `a blank name search keeps every setup`() {
+        val setup = aScriptPackageInstance("s1", "com.example").withIdentifier("Anything")
+
+        assertTrue(TasksViewStateBuilder.matchesNameQuery(setup, "  "))
+        assertFalse(TasksViewStateBuilder.matchesNameQuery(setup, "nothing like it"))
+    }
 }

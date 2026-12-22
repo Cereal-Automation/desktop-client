@@ -2,7 +2,6 @@ package com.cereal.client.presentation.proxy.provider
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,8 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
@@ -36,8 +39,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -49,6 +54,7 @@ import com.cereal.client.presentation.view.CerealIconButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
 import com.cereal.client.presentation.view.CerealTextField
+import com.cereal.client.presentation.view.text
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.proxies_connect_auth_subtitle
 import com.cereal_automation.cereal_client.generated.resources.proxies_connect_back
@@ -230,8 +236,10 @@ private fun ProviderStep(
     onProviderSelected: (com.cereal.client.domain.model.proxy.ProxyVendor) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        options.forEach { option ->
-            ProviderOptionRow(option, option.provider == selectedProvider, onProviderSelected)
+        Column(modifier = Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            options.forEach { option ->
+                ProviderOptionRow(option, option.provider == selectedProvider, onProviderSelected)
+            }
         }
         KeychainNote()
     }
@@ -256,8 +264,12 @@ private fun ProviderOptionRow(
                 .background(
                     if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent,
                     RoundedCornerShape(10.dp),
-                ).then(if (option.available) Modifier.clickable { onProviderSelected(option.provider) } else Modifier)
-                .padding(14.dp),
+                ).selectable(
+                    selected = selected,
+                    enabled = option.available,
+                    role = Role.RadioButton,
+                    onClick = { onProviderSelected(option.provider) },
+                ).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -321,6 +333,8 @@ private fun ConnectStep(
             secure = true,
             revealed = state.showToken,
             textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onConnect() }),
             trailingIcon = {
                 when (state.tokenStatus) {
                     ConnectTokenStatus.VALIDATING -> {
@@ -349,7 +363,7 @@ private fun ConnectStep(
 
         when {
             state.tokenStatus == ConnectTokenStatus.ERROR && state.errorMessage != null -> {
-                InlineMessage(state.errorMessage, MaterialTheme.colorScheme.error)
+                InlineMessage(state.errorMessage.text(), MaterialTheme.colorScheme.error)
             }
 
             state.tokenStatus == ConnectTokenStatus.VALIDATING -> {
