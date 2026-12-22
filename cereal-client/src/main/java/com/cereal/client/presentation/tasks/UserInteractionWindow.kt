@@ -143,7 +143,7 @@ private suspend fun launchBrowserInteraction(
         browser = createBrowser(coroutineScope = scope, headless = false)
         browserRef.value = browser
 
-        userInteraction.onStatusUpdate("Waiting for browser interaction...")
+        userInteraction.onStatusUpdate("Waiting for you in the browser…")
 
         val url = if (userInteraction.url?.isNotEmpty() == true) userInteraction.url else "about:blank"
 

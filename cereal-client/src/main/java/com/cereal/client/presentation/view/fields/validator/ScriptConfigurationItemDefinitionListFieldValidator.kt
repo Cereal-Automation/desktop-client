@@ -23,6 +23,6 @@ class ScriptConfigurationItemDefinitionListFieldValidator(
 
         // The state only reports rows the user actually entered something in, so any row counts here.
         val hasRow = value?.rows?.isNotEmpty() == true
-        return if (hasRow) null else "At least one entry is required"
+        return if (hasRow) null else "Add at least one row"
     }
 }

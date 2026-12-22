@@ -7,8 +7,8 @@ class UnknownScriptVariantException(
     variantId: String?,
 ) : CerealException(
         if (variantId == null) {
-            "This task doesn't name one of the script's workflows. Create a new task instead."
+            "This task setup has no workflow selected. Create a new task setup instead."
         } else {
-            "This script's variant '$variantId' is no longer part of the installed script. Create a new task instead."
+            "The workflow '$variantId' is no longer part of this script. Create a new task setup instead."
         },
     )

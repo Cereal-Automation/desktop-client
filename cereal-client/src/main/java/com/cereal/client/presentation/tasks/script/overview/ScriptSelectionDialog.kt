@@ -72,8 +72,8 @@ import com.cereal_automation.cereal_client.generated.resources.script_capacity_l
 import com.cereal_automation.cereal_client.generated.resources.search_marketplace_for_scripts
 import com.cereal_automation.cereal_client.generated.resources.select_script_to_configure
 import com.cereal_automation.cereal_client.generated.resources.start_script
+import com.cereal_automation.cereal_client.generated.resources.start_script_not_enough_records_title
 import com.cereal_automation.cereal_client.generated.resources.start_task
-import com.cereal_automation.cereal_client.generated.resources.warning
 import kotlinx.coroutines.CoroutineScope
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -219,7 +219,7 @@ private fun StartScriptWarningConfirmationDialog(viewModel: ScriptSelectionViewM
         AlertDialog(
             modifier = Modifier.widthIn(min = 400.dp),
             title = {
-                CerealText(stringResource(Res.string.warning))
+                CerealText(stringResource(Res.string.start_script_not_enough_records_title))
             },
             text = {
                 CerealText(it)

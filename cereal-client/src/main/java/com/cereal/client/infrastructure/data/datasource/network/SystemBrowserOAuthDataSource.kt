@@ -57,13 +57,13 @@ class SystemBrowserOAuthDataSource(
 
             val redirectUri = "$LOOPBACK_SCHEME://$LOOPBACK_HOST:${server.address.port}"
             if (!openBrowser(buildAuthorizeUrl(provider, state, redirectUri))) {
-                throw OAuthAuthenticationException("Could not open the browser for sign-in.")
+                throw OAuthAuthenticationException("Couldn't open your browser to sign in. Check that you have a default browser set.")
             }
 
             return withTimeout(timeout) { result.await() }
         } catch (e: TimeoutCancellationException) {
             // Only the timeout is translated; genuine outer cancellation propagates untouched.
-            throw OAuthAuthenticationException("Sign-in timed out. Please try again.", e)
+            throw OAuthAuthenticationException("Sign-in timed out. Try again.", e)
         } finally {
             server.stop(0)
             executor.shutdownNow()
@@ -104,7 +104,7 @@ class SystemBrowserOAuthDataSource(
                 code.isNullOrEmpty() -> {
                     respond(exchange, FAILURE_HTML)
                     result.completeExceptionally(
-                        OAuthAuthenticationException("Sign-in did not return an authorization code."),
+                        OAuthAuthenticationException("Sign-in wasn't completed. Try again."),
                     )
                 }
 
@@ -193,7 +193,7 @@ class SystemBrowserOAuthDataSource(
             """
             <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Cereal</title></head>
             <body style="font-family:sans-serif;text-align:center;padding-top:80px">
-            <h2>Sign-in was not completed</h2><p>You can close this window and return to Cereal to try again.</p>
+            <h2>Sign-in wasn't completed</h2><p>You can close this window and return to Cereal to try again.</p>
             </body></html>
             """.trimIndent()
     }

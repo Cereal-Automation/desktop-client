@@ -7,13 +7,13 @@ class IntStringFieldValidator(
     override fun validate(value: String?): String? {
         val intValue = value?.toIntOrNull()
         if (intValue == null) {
-            return "A number is required"
+            return "Enter a whole number"
         }
         if (minValue != null && intValue < minValue) {
-            return "Minimum allowed value is $minValue"
+            return "Enter $minValue or higher"
         }
         if (maxValue != null && intValue > maxValue) {
-            return "Maximum allowed value is $maxValue"
+            return "Enter $maxValue or lower"
         }
         return null
     }

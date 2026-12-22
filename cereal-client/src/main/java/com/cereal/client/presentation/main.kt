@@ -108,7 +108,7 @@ fun main() {
                             .exceptionHandler(window)
                             .onException(
                                 RuntimeException(
-                                    "An unexpected error occurred, we are notified about this and will fix it asap.",
+                                    "Something went wrong. Restart Cereal, and contact support if it keeps happening.",
                                     it,
                                 ),
                             )

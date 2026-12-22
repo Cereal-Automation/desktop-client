@@ -10,6 +10,6 @@ class ProxySyncFailedException(
     providerName: String,
     cause: Throwable? = null,
 ) : CerealException(
-        "Couldn't sync proxies from $providerName. Please try again.",
+        "Couldn't sync proxies from $providerName. Try again.",
         cause,
     )

@@ -22,7 +22,7 @@ class IntStringFieldValidatorTest {
     fun `enforces the minimum value`() {
         val validator = IntStringFieldValidator(minValue = 10)
 
-        assertEquals("Minimum allowed value is 10", validator.validate("5"))
+        assertEquals("Enter 10 or higher", validator.validate("5"))
         assertNull(validator.validate("10"))
     }
 
@@ -30,7 +30,7 @@ class IntStringFieldValidatorTest {
     fun `enforces the maximum value`() {
         val validator = IntStringFieldValidator(maxValue = 100)
 
-        assertEquals("Maximum allowed value is 100", validator.validate("101"))
+        assertEquals("Enter 100 or lower", validator.validate("101"))
         assertNull(validator.validate("100"))
     }
 }

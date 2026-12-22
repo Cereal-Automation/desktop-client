@@ -28,7 +28,7 @@ sealed class LlmCallException(
     /** 429 after the backend's retries ran out. */
     class RateLimited(
         val retryAfter: Duration? = null,
-        message: String = "The AI provider is rate limiting requests. Try again later.",
+        message: String = "You've reached the AI provider's request limit. Try again later.",
         cause: Throwable? = null,
     ) : LlmCallException(message, cause)
 

@@ -9,9 +9,9 @@ class TelegramChatIdState : StringTextFieldState(validators = listOf(RequiredStr
 class TelegramChatIdValidator : StringFieldValidator {
     override fun validate(value: String?): String? =
         if (value.isNullOrBlank()) {
-            "Chat ID is required"
+            "Enter a chat ID"
         } else if (!value.matches(CHAT_ID_REGEX)) {
-            "Invalid chat ID format. Expected numeric ID (e.g., 123456789 or -1001234567890)"
+            "Enter a numeric chat ID, like 123456789 or -1001234567890"
         } else {
             null
         }

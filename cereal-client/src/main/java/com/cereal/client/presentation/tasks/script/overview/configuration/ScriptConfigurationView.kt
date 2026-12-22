@@ -204,7 +204,7 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
 
         if (viewModel.showIndicatesRequiredFieldsHint.value) {
             CaptionText(
-                "* indicates required field",
+                "* Required",
                 color = com.cereal.client.presentation.theme.CerealTheme.colorScheme.contentTertiary,
             )
         }

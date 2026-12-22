@@ -21,9 +21,9 @@ class DiscordWebhookUrlValidator : StringFieldValidator {
             if (isDiscordWebhookHost && isWebhookPath) {
                 null
             } else {
-                "Invalid Discord webhook url"
+                "Enter a Discord webhook URL, starting with https://discord.com/api/webhooks/"
             }
         } catch (_: Exception) {
-            "Invalid Discord webhook url"
+            "Enter a Discord webhook URL, starting with https://discord.com/api/webhooks/"
         }
 }

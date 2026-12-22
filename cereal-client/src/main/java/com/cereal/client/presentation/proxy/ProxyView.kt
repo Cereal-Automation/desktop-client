@@ -343,7 +343,7 @@ fun ProxiesScreen(
         is ProxyViewState.DialogState.ConfirmDeleteFailing -> {
             ConfirmationDialog(
                 title = stringResource(Res.string.proxies_delete_failing_title),
-                message = stringResource(Res.string.proxies_delete_failing_message, state.failedCount),
+                message = pluralStringResource(Res.plurals.proxies_delete_failing_message, state.failedCount, state.failedCount),
                 confirmButtonText = stringResource(Res.string.proxies_delete_failing_confirm),
                 isDestructive = true,
                 onConfirm = { viewModel.onDeleteFailingProxiesConfirmed() },

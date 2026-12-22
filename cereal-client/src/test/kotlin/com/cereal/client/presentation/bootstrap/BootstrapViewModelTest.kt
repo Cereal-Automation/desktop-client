@@ -79,7 +79,7 @@ class BootstrapViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(0.05f, viewModel.progress.value)
-        assertEquals("Booting", viewModel.progressStatus.value)
+        assertEquals("Starting up", viewModel.progressStatus.value)
         assertFalse(viewModel.windowClosed.value)
     }
 

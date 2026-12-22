@@ -237,7 +237,7 @@ class TasksScreenTest {
             onNodeWithText("What should have happened?").assertExists()
             onNodeWithTag(REPORT_NOTE_TEST_TAG).performTextInput("x".repeat(600))
             onNodeWithText("500 / 500").assertExists()
-            onNodeWithText("Submit").performClick()
+            onNodeWithText("Send report").performClick()
 
             waitUntil { onAllNodesWithText("Reported").fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Report wrong result").assertDoesNotExist()

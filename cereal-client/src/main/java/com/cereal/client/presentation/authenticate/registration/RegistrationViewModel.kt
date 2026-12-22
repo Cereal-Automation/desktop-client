@@ -65,7 +65,7 @@ class RegistrationViewModel(
 
         // Validate password strength before attempting registration
         if (!passwordStrength.value.isValid) {
-            loadingState.value = LoadState.Error("Please ensure your password meets all requirements")
+            loadingState.value = LoadState.Error("Your password doesn't meet all the requirements yet.")
             return
         }
 

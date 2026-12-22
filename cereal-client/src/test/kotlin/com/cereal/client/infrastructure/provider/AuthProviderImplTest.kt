@@ -387,7 +387,7 @@ class AuthProviderImplTest {
                 assertFailsWith<CerealException> {
                     authProvider.authenticate("alice@example.com", "secret")
                 }
-            assertEquals("Too many attempts. Please wait a minute and try again.", exception.message)
+            assertEquals("Too many attempts. Wait a minute and try again.", exception.message)
         }
 
     @Test

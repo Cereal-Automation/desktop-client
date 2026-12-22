@@ -110,7 +110,7 @@ private fun <T : Any?, Params> Exception.toFailure(params: Params): SuspendableR
                 Sentry.captureException(this) {
                     it.setContexts(sentryContextKey, sentryContext())
                 }
-                CerealException("The server response could not be verified. Please try again later.", this)
+                CerealException("We couldn't verify the server's response. Try again later.", this)
             }
 
             is CorruptDownloadException -> {
@@ -120,7 +120,7 @@ private fun <T : Any?, Params> Exception.toFailure(params: Params): SuspendableR
                 // CDN. Like a transient network error it stays out of Sentry. This branch must precede
                 // `is IOException` because `when` matches top-down.
                 CerealException(
-                    "The update file could not be verified after downloading — it may be corrupted or out of date. Please try again in a few minutes.",
+                    "We couldn't verify the downloaded update. It may be damaged or out of date. Try again in a few minutes.",
                     this,
                 )
             }
@@ -130,7 +130,7 @@ private fun <T : Any?, Params> Exception.toFailure(params: Params): SuspendableR
                 // Raw IOException messages (host/port, "Read timed out", "Connection reset") are too
                 // technical to show a user, so always surface a friendly message and keep the original
                 // as the cause for logging.
-                CerealException("A network error occurred. Please check your connection and try again.", this)
+                CerealException("Couldn't connect. Check your internet connection and try again.", this)
             }
 
             is RuntimeException -> {
@@ -138,7 +138,7 @@ private fun <T : Any?, Params> Exception.toFailure(params: Params): SuspendableR
                     it.setContexts("interactor_params", paramsContext(params))
                     attachDiagnostics(it)
                 }
-                CerealException("An unexpected error occurred, we are notified about this and will fix it asap.", this)
+                CerealException("Something went wrong. Try again, or contact support if it keeps happening.", this)
             }
 
             else -> {
@@ -150,7 +150,7 @@ private fun <T : Any?, Params> Exception.toFailure(params: Params): SuspendableR
                 }
                 // Unknown checked exception — its own message is likely technical, so show the friendly
                 // default and keep the original as the cause (already captured to Sentry above).
-                CerealException("An unexpected error occurred, we are notified about this and will fix it asap.", this)
+                CerealException("Something went wrong. Try again, or contact support if it keeps happening.", this)
             }
         }
 

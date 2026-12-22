@@ -137,7 +137,7 @@ class ImportFromFileViewModelTest {
         viewModel.onOpenFile(File("bad.csv"))
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("We couldn't read that file. Please check it and try again.", viewModel.fileErrorMessage.value)
+        assertEquals("We couldn't read that file. Check it and try again.", viewModel.fileErrorMessage.value)
     }
 
     @Test

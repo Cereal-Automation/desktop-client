@@ -9,9 +9,9 @@ class TelegramBotTokenState : StringTextFieldState(validators = listOf(RequiredS
 class TelegramBotTokenValidator : StringFieldValidator {
     override fun validate(value: String?): String? =
         if (value.isNullOrBlank()) {
-            "Bot token is required"
+            "Enter a bot token"
         } else if (!value.matches(BOT_TOKEN_REGEX)) {
-            "Invalid bot token format. Expected format: 123456789:ABCdefGHIjklMNOpqrsTUVwxyz"
+            "Enter the full token from @BotFather, like 123456789:ABCdefGHIjklMNOpqrsTUVwxyz"
         } else {
             null
         }

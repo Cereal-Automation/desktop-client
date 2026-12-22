@@ -37,7 +37,7 @@ import com.cereal_automation.cereal_client.generated.resources.recent_checks
 import com.cereal_automation.cereal_client.generated.resources.report_wrong_result
 import com.cereal_automation.cereal_client.generated.resources.report_wrong_result_note
 import com.cereal_automation.cereal_client.generated.resources.report_wrong_result_note_count
-import com.cereal_automation.cereal_client.generated.resources.submit
+import com.cereal_automation.cereal_client.generated.resources.report_wrong_result_submit
 import org.jetbrains.compose.resources.stringResource
 
 internal const val REPORT_NOTE_TEST_TAG = "reportWrongResultNote"
@@ -129,7 +129,7 @@ private fun ReportWrongResultDialog(
                 )
             }
         },
-        confirmButton = { CerealTextButton(onClick = { onSubmit(note) }) { CerealText(stringResource(Res.string.submit)) } },
+        confirmButton = { CerealTextButton(onClick = { onSubmit(note) }) { CerealText(stringResource(Res.string.report_wrong_result_submit)) } },
         dismissButton = { CerealTextButton(onClick = onDismiss) { CerealText(stringResource(Res.string.cancel)) } },
         onDismissRequest = onDismiss,
     )
