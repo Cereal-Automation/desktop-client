@@ -16,8 +16,10 @@ import com.cereal.client.application.interactor.settings.developers.SetShowDebug
 import com.cereal.client.application.interactor.settings.discord.SetDiscordActivityStatusEnabledInteractor
 import com.cereal.client.application.interactor.settings.notifications.SaveAllNotificationSettingsInteractor
 import com.cereal.client.application.interactor.settings.notifications.SendNotificationTestMessageInteractor
+import com.cereal.client.application.interactor.settings.privacy.GetAffiliateLinksEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.GetCrashReportingEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.GetShareDiagnosticsEnabledInteractor
+import com.cereal.client.application.interactor.settings.privacy.SetAffiliateLinksEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.SetCrashReportingEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.SetShareDiagnosticsEnabledInteractor
 import com.cereal.client.application.interactor.settings.proxy.SetProxyHealthCheckIntervalInteractor
@@ -67,6 +69,8 @@ class ApplicationSettingsViewModel(
     private val setCrashReportingEnabledInteractor: SetCrashReportingEnabledInteractor,
     private val getShareDiagnosticsEnabledInteractor: GetShareDiagnosticsEnabledInteractor,
     private val setShareDiagnosticsEnabledInteractor: SetShareDiagnosticsEnabledInteractor,
+    private val getAffiliateLinksEnabledInteractor: GetAffiliateLinksEnabledInteractor,
+    private val setAffiliateLinksEnabledInteractor: SetAffiliateLinksEnabledInteractor,
     private val sendNotificationTestMessageInteractor: SendNotificationTestMessageInteractor,
     private val saveAllNotificationSettingsInteractor: SaveAllNotificationSettingsInteractor,
     private val checkForUpdatesInteractor: CheckForUpdatesInteractor,
@@ -102,6 +106,10 @@ class ApplicationSettingsViewModel(
     // Bootstrap store too, for the same reason.
     private val _shareDiagnosticsEnabled = mutableStateOf(true)
     val shareDiagnosticsEnabled: State<Boolean> = _shareDiagnosticsEnabled
+
+    // Off until the stored value loads, so the default lives only in the repository.
+    private val _affiliateLinksEnabled = mutableStateOf(false)
+    val affiliateLinksEnabled: State<Boolean> = _affiliateLinksEnabled
 
     private val _discordWebhookEnabledState = mutableStateOf(false)
     val discordWebhookEnabledState: State<Boolean> = _discordWebhookEnabledState
@@ -171,6 +179,7 @@ class ApplicationSettingsViewModel(
         getApplicationSettings()
         getCrashReportingEnabled()
         getShareDiagnosticsEnabled()
+        getAffiliateLinksEnabled()
         scope.launch(dispatcherProvider.io) {
             checkForUpdatesInteractor(Interactor.None()) { result ->
                 if (result is SuspendableResult.Success) {
@@ -206,6 +215,12 @@ class ApplicationSettingsViewModel(
     private fun getShareDiagnosticsEnabled() {
         interactorRunner.launch(getShareDiagnosticsEnabledInteractor, Interactor.None()) { enabled ->
             _shareDiagnosticsEnabled.value = enabled
+        }
+    }
+
+    private fun getAffiliateLinksEnabled() {
+        interactorRunner.launch(getAffiliateLinksEnabledInteractor, Interactor.None()) { enabled ->
+            _affiliateLinksEnabled.value = enabled
         }
     }
 
@@ -310,6 +325,13 @@ class ApplicationSettingsViewModel(
     fun setShareDiagnosticsEnabled(enabled: Boolean) {
         _shareDiagnosticsEnabled.value = enabled
         interactorRunner.launch(setShareDiagnosticsEnabledInteractor, SetShareDiagnosticsEnabledInteractor.Params(enabled)) {
+            // No-op, the state above is the only publisher.
+        }
+    }
+
+    fun setAffiliateLinksEnabled(enabled: Boolean) {
+        _affiliateLinksEnabled.value = enabled
+        interactorRunner.launch(setAffiliateLinksEnabledInteractor, SetAffiliateLinksEnabledInteractor.Params(enabled)) {
             // No-op, the state above is the only publisher.
         }
     }
@@ -456,6 +478,18 @@ class ApplicationSettingsViewModel(
     }
 
     fun saveAllNotifications() {
+        // Only enabled channels must be complete; a disabled channel may hold half-typed values.
+        val fieldsToValidate =
+            buildList {
+                if (discordWebhookEnabledState.value) add(discordWebhookUrlState)
+                if (telegramEnabled.value) addAll(listOf(telegramBotTokenState, telegramChatIdState))
+                if (emailEnabled.value) {
+                    addAll(listOf(emailSmtpHostState, emailSmtpPortState, emailFromState, emailToState))
+                }
+            }
+        // validate() every field (no short-circuit) so all errors show at once.
+        if (!fieldsToValidate.map { it.validate() }.all { it }) return
+
         val params =
             SaveAllNotificationSettingsInteractor.Params(
                 discordEnabled = discordWebhookEnabledState.value,

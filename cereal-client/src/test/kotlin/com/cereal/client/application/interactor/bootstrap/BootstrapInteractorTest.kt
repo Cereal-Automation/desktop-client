@@ -8,12 +8,20 @@ import com.cereal.client.application.auth.UserAuthenticatingState
 import com.cereal.client.application.proxy.ProxyHealthSweepScheduler
 import com.cereal.client.application.script.PeriodicScriptSyncer
 import com.cereal.client.domain.model.app.Version
+import com.cereal.client.domain.model.user.User
+import com.cereal.client.domain.provider.AffiliateConfigProvider
 import com.cereal.client.domain.provider.SystemProvider
 import com.cereal.client.domain.repository.NotificationHistoryRepository
+import com.cereal.client.infrastructure.provider.inmemory.InMemoryAffiliateConfigProvider
 import io.mockk.coEvery
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import net.swiftzer.semver.SemVer
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -21,6 +29,7 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BootstrapInteractorTest {
     private lateinit var config: ApplicationConfig
     private lateinit var systemRepository: SystemProvider
@@ -40,18 +49,55 @@ class BootstrapInteractorTest {
         versionCheckService = mockk(relaxed = true)
         proxyHealthSweepScheduler = mockk(relaxed = true)
         notificationHistoryRepository = mockk(relaxed = true)
-        interactor =
-            BootstrapInteractor(
-                config = config,
-                systemRepository = systemRepository,
-                userAuthManager = userAuthManager,
-                periodicScriptSyncer = periodicScriptSyncer,
-                versionCheckService = versionCheckService,
-                proxyHealthSweepScheduler = proxyHealthSweepScheduler,
-                notificationHistoryRepository = notificationHistoryRepository,
-                failureReporter = mockk(relaxed = true),
-            )
+        interactor = bootstrapInteractor()
     }
+
+    private fun bootstrapInteractor(
+        affiliateConfigProvider: AffiliateConfigProvider = InMemoryAffiliateConfigProvider(),
+        backgroundScope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined),
+    ) = BootstrapInteractor(
+        config = config,
+        systemRepository = systemRepository,
+        userAuthManager = userAuthManager,
+        periodicScriptSyncer = periodicScriptSyncer,
+        versionCheckService = versionCheckService,
+        proxyHealthSweepScheduler = proxyHealthSweepScheduler,
+        notificationHistoryRepository = notificationHistoryRepository,
+        failureReporter = mockk(relaxed = true),
+        affiliateConfigProvider = affiliateConfigProvider,
+        backgroundScope = backgroundScope,
+    )
+
+    @Test
+    fun `bootstrap fetches the affiliate config once, in the background, after a user or guest is signed in`() =
+        runTest {
+            val signedIn = MutableStateFlow<User?>(null)
+            coEvery { userAuthManager.getAuthenticatedUserFlow() } returns signedIn
+            val affiliateConfigProvider = InMemoryAffiliateConfigProvider()
+
+            val results =
+                bootstrapInteractor(affiliateConfigProvider, backgroundScope)
+                    .run(BootstrapInteractor.Params(startAt = BootstrapInteractor.BootstrapSequenceIdentifier.BootingUp))
+                    .toList()
+            runCurrent()
+
+            // Bootstrap finished without a token, and nothing was fetched without one.
+            assertEquals(BootstrapState.Finished, results.last().state)
+            assertEquals(0, affiliateConfigProvider.refreshCount)
+
+            signedIn.value = user("guest")
+            runCurrent()
+            assertEquals(1, affiliateConfigProvider.refreshCount)
+
+            // Signing out and in again is the same app start: no second fetch.
+            signedIn.value = null
+            runCurrent()
+            signedIn.value = user("someone")
+            runCurrent()
+            assertEquals(1, affiliateConfigProvider.refreshCount)
+        }
+
+    private fun user(id: String) = User(id = id, name = id, email = "$id@example.com", encryptionKey = "key", accessToken = "token-$id")
 
     @Test
     fun `run interrupts the sequence when a client update is required`() =

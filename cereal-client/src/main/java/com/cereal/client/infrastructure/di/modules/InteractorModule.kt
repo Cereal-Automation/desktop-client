@@ -93,8 +93,10 @@ import com.cereal.client.application.interactor.settings.developers.SetShowDebug
 import com.cereal.client.application.interactor.settings.discord.SetDiscordActivityStatusEnabledInteractor
 import com.cereal.client.application.interactor.settings.notifications.SaveAllNotificationSettingsInteractor
 import com.cereal.client.application.interactor.settings.notifications.SendNotificationTestMessageInteractor
+import com.cereal.client.application.interactor.settings.privacy.GetAffiliateLinksEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.GetCrashReportingEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.GetShareDiagnosticsEnabledInteractor
+import com.cereal.client.application.interactor.settings.privacy.SetAffiliateLinksEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.SetCrashReportingEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.SetShareDiagnosticsEnabledInteractor
 import com.cereal.client.application.interactor.settings.proxy.ObserveProxyHealthCheckIntervalInteractor
@@ -123,7 +125,7 @@ object InteractorModule {
     val modules =
         module {
             single { VersionCheckService(get(), get()) }
-            factory { BootstrapInteractor(get(), get(), get(), get(), get(), get(), get(), get()) }
+            factory { BootstrapInteractor(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
             factory { OpenUrlInteractor(get()) }
             factory { OpenFileInteractor(get()) }
             factory { InstallUpdateInteractor(get()) }
@@ -201,6 +203,8 @@ object InteractorModule {
             factory { SetCrashReportingEnabledInteractor(get()) }
             factory { GetShareDiagnosticsEnabledInteractor(get()) }
             factory { SetShareDiagnosticsEnabledInteractor(get(), get()) }
+            factory { GetAffiliateLinksEnabledInteractor(get()) }
+            factory { SetAffiliateLinksEnabledInteractor(get()) }
             factory { SendNotificationTestMessageInteractor(get(), get()) }
             factory { SaveAllNotificationSettingsInteractor(get()) }
             factory { GetLlmProviderConfigInteractor(get()) }

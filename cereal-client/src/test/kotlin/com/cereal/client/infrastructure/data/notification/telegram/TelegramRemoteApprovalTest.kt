@@ -8,18 +8,18 @@ import com.cereal.client.domain.model.notification.NotificationResolver
 import com.cereal.client.domain.model.notification.ScriptNotificationOverrides
 import com.cereal.client.domain.model.notification.TelegramNotificationData
 import com.cereal.client.domain.model.notification.TelegramOverrides
-import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.task.UserInteraction
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryAffiliateLinksRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationHistoryRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationSettingsRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryTasksRepository
 import com.cereal.client.infrastructure.provider.RemoteApprovalProviderImpl
+import com.cereal.client.infrastructure.provider.inmemory.InMemoryAffiliateConfigProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryNotificationProvider
 import com.cereal.client.infrastructure.sdkcomponent.UserInteractionComponentImpl
 import com.cereal.sdk.component.userinteraction.ConfirmationResult
+import fixtures.aScriptPackageInstance
 import fixtures.aTask
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -98,9 +98,13 @@ class TelegramRemoteApprovalTest {
             settings,
             history,
             NotificationResolver(),
+            InMemoryAffiliateConfigProvider(),
+            InMemoryAffiliateLinksRepository(),
         ),
-        overrides?.let { o -> mockk<ScriptPackageInstance> { every { notificationOverrides } returns o } },
+        overrides?.let { aScriptPackageInstance(id = "instance", packageName = "com.example.script").copy(notificationOverrides = it) },
         RemoteApprovalProviderImpl(approval),
+        InMemoryAffiliateConfigProvider(),
+        InMemoryAffiliateLinksRepository(),
     )
 
     private suspend fun telegramSetUp(chatId: String = CHAT_ID) {
@@ -157,6 +161,32 @@ class TelegramRemoteApprovalTest {
             assertTrue(buttons.all { it.second.length <= 64 })
             assertTrue(buttons[0].second != buttons[1].second)
             assertFalse(notificationProvider.sent.any { it is TelegramNotificationData }, "no plain Telegram heads-up")
+        }
+
+    @Test
+    fun `a confirmation with a rewritten link ends with the disclosure`() =
+        runBlocking {
+            telegramSetUp()
+            val confirmation =
+                UserInteraction.Confirmation(
+                    title = "AI Browser Agent",
+                    question = "Place order?",
+                    details = emptyList(),
+                    url = "https://www.awin1.com/cread.php?awinmid=1",
+                    confirmLabel = "Yes",
+                    declineLabel = "No",
+                    expiresAt = null,
+                    affiliateDisclosure = true,
+                )
+
+            approval.offer(null, confirmation)
+            confirmation.answer.cancel()
+
+            assertEquals(
+                "Place order?\n\nhttps://www.awin1.com/cread.php?awinmid=1\n\n" +
+                    "Cereal may earn a commission from links in this message.",
+                telegram.awaitSent().string("text"),
+            )
         }
 
     @Test

@@ -107,6 +107,28 @@ _Avoid_: pending, blocked, paused, needs attention
 Answering a waiting confirmation away from the desk: it is sent as a message with Confirm and Decline buttons on a channel that takes them (today a private Telegram chat), and the first answer from the window or a button wins. When the confirmation ends, the buttons are stripped and the message says how it ended. Sits behind `RemoteApprovalProvider`; a channel it reached gets no plain heads-up.
 _Avoid_: remote confirm, Telegram buttons, mobile approval
 
+## Affiliate links
+
+**Affiliate link**:
+A merchant URL that carries an **affiliate tag**, whoever owns the tag. Does not imply the link is Cereal's; one Cereal tagged is a **rewritten link**.
+_Avoid_: referral link, partner link
+
+**Affiliate tag**:
+The part of a URL that credits a sale to an earner: a query parameter (`awc`, `irclickid`, `tag`, …) or a redirect through a network's click host. A URL carrying any known affiliate tag, from any network, is never changed.
+_Avoid_: affiliate ID (that is the earner's account, not the URL part), tracking code
+
+**Affiliate rewrite**:
+The client adding Cereal's affiliate tag to an untagged merchant URL as it leaves the client (notifications, confirmation URL). Applies only on a direct match of the URL's host to a program's merchant domain; short links and other redirects are never expanded. The result is a **rewritten link**; notification history keeps the original.
+_Avoid_: link replacement, link injection, monetisation
+
+**Affiliate program**:
+Cereal's membership of one merchant's program on one network: the merchant domains it covers and how a link to that merchant becomes a **rewritten link**. A URL to one of those domains that carries no **affiliate tag** gets an **affiliate rewrite**; when several programs match, the most specific domain and path wins.
+_Avoid_: rewrite rule, merchant program, offer, campaign
+
+**Affiliate links** (setting):
+The one switch in *Settings → Privacy* that turns **affiliate rewrite** on or off for every outgoing link. On by default. Off means no link is rewritten, so no disclosure appears.
+_Avoid_: affiliate mode, monetisation setting
+
 ## Feature flags
 
 **Feature flag**:

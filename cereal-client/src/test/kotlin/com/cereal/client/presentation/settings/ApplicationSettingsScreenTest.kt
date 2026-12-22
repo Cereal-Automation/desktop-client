@@ -5,13 +5,11 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.filter
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onSiblings
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.cereal.client.domain.repository.DiagnosticsSharingRepository
@@ -44,8 +42,7 @@ class ApplicationSettingsScreenTest {
             val title = "Share diagnostics"
             onNode(hasScrollToNodeAction()).performScrollToNode(hasText(SHARE_DIAGNOSTICS_DESCRIPTION))
             onNodeWithText(SHARE_DIAGNOSTICS_DESCRIPTION).assertExists()
-            // The Privacy card lists crash reporting, then share diagnostics.
-            val toggle = onNodeWithText(title).onSiblings().filter(isToggleable()).onLast()
+            val toggle = onNode(isToggleable() and hasContentDescription(title))
 
             toggle.assertIsOn()
             toggle.performClick()

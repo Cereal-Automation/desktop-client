@@ -18,6 +18,7 @@ fun RemoveScriptConfirmationDialog(
         title = stringResource(Res.string.marketplace_remove_confirm_title, scriptName),
         message = stringResource(Res.string.marketplace_remove_confirm_body),
         confirmButtonText = stringResource(Res.string.marketplace_remove),
+        isDestructive = true,
         onConfirm = onConfirm,
         onDismiss = onDismiss,
     )

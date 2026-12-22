@@ -25,11 +25,16 @@
     <string name="checking_authentication">Checking authentication</string>
     <string name="checking_for_updates">Checking for updates</string>
     <string name="close">Close</string>
+    <string name="bootstrap_failed_title">Cereal couldn't start</string>
+    <string name="bootstrap_retry">Try again</string>
+    <string name="bootstrap_quit">Quit</string>
     <string name="collapse">Collapse</string>
     <string name="configuration_for">Configuration for "%1$s"</string>
     <string name="crash_reporting">Send crash reports</string>
     <string name="share_diagnostics">Share diagnostics</string>
     <string name="share_diagnostics_desc">Sends the goals you give the AI agent and how each run went. When a check fails or you report it, also sends what the agent saw on those pages, with passwords, form values and contact details masked. Kept 30 days, used only to fix the agent.</string>
+    <string name="affiliate_links">Affiliate links</string>
+    <string name="affiliate_links_desc">Adds Cereal's affiliate tag to links to supported shops in your notifications, so Cereal may earn a commission when you buy. The links still open the same page.</string>
     <string name="crash_reporting_desc">When Cereal crashes, the error and basic system details go to Sentry, our crash-reporting provider. Never script contents, passwords or proxies. Turning this off takes effect right away.</string>
     <string name="confirm">Confirm</string>
     <string name="contact_support">Contact support</string>
@@ -51,6 +56,10 @@
     <string name="delete_all">Delete all</string>
     <string name="delete_group_confirmation_message">Deleting this group also deletes its task setups. This can't be undone.</string>
     <string name="delete_group_confirmation_title">Delete group and its setups?</string>
+    <string name="proxies_delete_group_title">Delete group and its proxies?</string>
+    <string name="proxies_delete_group_message">Deleting this group also deletes all proxies in it. This can't be undone.</string>
+    <string name="custom_dataset_delete_group_title">Delete dataset and its records?</string>
+    <string name="custom_dataset_delete_group_message">Deleting this dataset also deletes all records in it. This can't be undone.</string>
     <string name="delete_script_instance_confirmation_title">Delete task setup?</string>
     <string name="delete_script_instance_confirmation_message">Delete &#8220;%1$s&#8221;? This will stop and remove all running tasks.</string>
     <string name="desktop_notifications">Desktop</string>

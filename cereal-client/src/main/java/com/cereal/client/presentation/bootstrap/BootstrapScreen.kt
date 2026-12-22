@@ -38,6 +38,9 @@ import com.cereal.client.presentation.view.LinearProgressBar
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.app_icon
 import com.cereal_automation.cereal_client.generated.resources.application
+import com.cereal_automation.cereal_client.generated.resources.bootstrap_failed_title
+import com.cereal_automation.cereal_client.generated.resources.bootstrap_quit
+import com.cereal_automation.cereal_client.generated.resources.bootstrap_retry
 import com.cereal_automation.cereal_client.generated.resources.close
 import com.cereal_automation.cereal_client.generated.resources.ignore
 import com.cereal_automation.cereal_client.generated.resources.installer_manual_message
@@ -148,6 +151,25 @@ fun BootstrapScreen(
 
         errorView(bootstrapViewModel.errorAction)
 
+        bootstrapViewModel.fatalError.value?.let { message ->
+            AlertDialog(
+                modifier = Modifier.widthIn(min = 400.dp),
+                onDismissRequest = { /* Bootstrap cannot continue until the user picks Retry or Quit. */ },
+                title = { CerealText(stringResource(Res.string.bootstrap_failed_title)) },
+                text = { CerealText(message) },
+                confirmButton = {
+                    CerealTextButton(onClick = { bootstrapViewModel.onRetryAfterFatalError() }) {
+                        CerealText(stringResource(Res.string.bootstrap_retry).uppercase())
+                    }
+                },
+                dismissButton = {
+                    CerealTextButton(onClick = { bootstrapViewModel.onQuit() }) {
+                        CerealText(stringResource(Res.string.bootstrap_quit).uppercase())
+                    }
+                },
+            )
+        }
+
         bootstrapViewModel.showUserAction.value?.let { userAction ->
             when (userAction) {
                 UserAction.AppUpdateRequired -> {
@@ -159,6 +181,11 @@ fun BootstrapScreen(
                         confirmButton = {
                             CerealTextButton(onClick = { bootstrapViewModel.onConfirmUserAction() }) {
                                 CerealText(stringResource(Res.string.update).uppercase())
+                            }
+                        },
+                        dismissButton = {
+                            CerealTextButton(onClick = { bootstrapViewModel.onQuit() }) {
+                                CerealText(stringResource(Res.string.bootstrap_quit).uppercase())
                             }
                         },
                     )

@@ -1,8 +1,6 @@
 package com.cereal.client.presentation.view.fields
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,12 +27,7 @@ fun FormField(
         }
 
     Column(modifier = modifier) {
-        Row(
-            horizontalArrangement = Arrangement.End,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            field()
-        }
+        field()
         textError?.let {
             Spacer(modifier = Modifier.height(4.dp))
             CerealText(

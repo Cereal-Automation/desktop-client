@@ -1,5 +1,6 @@
 package com.cereal.client.infrastructure.di.modules
 
+import com.cereal.client.domain.provider.AffiliateConfigProvider
 import com.cereal.client.domain.provider.AppUpdateProvider
 import com.cereal.client.domain.provider.AuthProvider
 import com.cereal.client.domain.provider.CheckoutProvider
@@ -17,6 +18,7 @@ import com.cereal.client.domain.provider.RemoteApprovalProvider
 import com.cereal.client.domain.provider.ScriptInstallProvider
 import com.cereal.client.domain.provider.SystemProvider
 import com.cereal.client.infrastructure.provider.LlmProviderImpl
+import com.cereal.client.infrastructure.provider.inmemory.InMemoryAffiliateConfigProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryAppUpdateProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryAuthProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryCheckoutProvider
@@ -54,6 +56,7 @@ object InMemoryProviderModule {
             single<CrashReportingProvider> { InMemoryCrashReportingProvider() }
             single<GoalRunReportProvider> { InMemoryGoalRunReportProvider() }
             single<FailureReportProvider> { InMemoryFailureReportProvider() }
+            single<AffiliateConfigProvider> { InMemoryAffiliateConfigProvider() }
             single<AppUpdateProvider> { InMemoryAppUpdateProvider() }
             single<AuthProvider> { InMemoryAuthProvider() }
             single<NotificationProvider> { InMemoryNotificationProvider() }

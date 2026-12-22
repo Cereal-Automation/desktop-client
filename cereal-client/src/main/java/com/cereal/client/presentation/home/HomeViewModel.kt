@@ -75,13 +75,14 @@ fun homeComposerSlot(
 /**
  * Whether Home shows this field: one the run needs a value for. That is a field the script marks
  * [Visibility.VisibleRequired] right now, or any non-null one not [Visibility.Hidden], prefilled with its
- * default when it has one. Nullable fields stay behind More options.
+ * default when it has one. Nullable fields, and fields in a collapsed section (the script's advanced
+ * settings, such as the agent's step and cost caps), stay behind More options.
  */
 fun ScriptConfigurationItemDefinition.isShownOnHome(config: ScriptConfig): Boolean =
     when (stateModifier?.getVisibility(config)) {
         Visibility.Hidden -> false
         Visibility.VisibleRequired -> true
-        else -> !isNullable
+        else -> !isNullable && section?.collapsed != true
     }
 
 /**
