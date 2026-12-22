@@ -15,10 +15,15 @@ import com.cereal.client.domain.service.ProxyHealthChecker
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryProxyProviderConnectorRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryProxyRepository
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryProxyConnectionProvider
+import com.cereal.client.presentation.error.ErrorAction
 import com.cereal.client.presentation.error.ErrorResolver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -74,9 +79,10 @@ class SyncProxiesViewModelTest {
     private fun viewModel(
         setup: Setup,
         healthChecker: ProxyHealthChecker = NoopHealthChecker(),
+        scope: CoroutineScope = CoroutineScope(dispatcher),
     ): SyncProxiesViewModel =
         SyncProxiesViewModel(
-            scope = CoroutineScope(dispatcher),
+            scope = scope,
             dispatcherProvider = dispatcherProvider,
             syncProxiesInteractor = SyncProxiesInteractor(setup.connectionProvider),
             getProxyGroupsInteractor = GetProxyGroupsInteractor(setup.proxyRepository),
@@ -231,6 +237,98 @@ class SyncProxiesViewModelTest {
 
             assertEquals(SyncWizardState.Closed, vm.state.value)
         }
+
+    @Test
+    fun `a sync that fails in the background surfaces an error`() =
+        runTest(dispatcher) {
+            val vm = viewModel(connected(syncFails = true))
+            vm.onSyncClicked()
+            dispatcher.scheduler.advanceUntilIdle()
+            vm.onNewGroupNameChanged("Doomed group")
+
+            vm.onStartSync()
+            vm.onRunInBackground()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertTrue(vm.errorAction.value is ErrorAction.Message)
+        }
+
+    @Test
+    fun `a background sync completes after the screen is left`() =
+        runTest(dispatcher) {
+            val setup = connected()
+            val screenScope = CoroutineScope(dispatcher)
+            val vm = viewModel(setup, scope = screenScope)
+            vm.onSyncClicked()
+            dispatcher.scheduler.advanceUntilIdle()
+            vm.onCountChanged(20)
+            vm.onNewGroupNameChanged("US")
+
+            vm.onStartSync()
+            vm.onRunInBackground()
+            screenScope.cancel()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val group =
+                setup.proxyRepository
+                    .getProxyGroups()
+                    .first()
+                    .single()
+            assertEquals(20, setup.proxyRepository.getProxiesFromGroup(group.id).size)
+        }
+
+    @Test
+    fun `sync more offers the group the previous sync created`() =
+        runTest(dispatcher) {
+            val vm = viewModel(connected())
+            vm.onSyncClicked()
+            dispatcher.scheduler.advanceUntilIdle()
+            vm.onNewGroupNameChanged("US")
+            vm.onStartSync()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            vm.onSyncMore()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val open = vm.state.value as SyncWizardState.Open
+            assertEquals(SyncWizardStep.CONFIGURE, open.step)
+            assertEquals(listOf("US"), open.existingGroups.map { it.name })
+        }
+
+    @Test
+    fun `failing to load the existing groups surfaces an error and keeps the wizard open`() =
+        runTest(dispatcher) {
+            val vm = viewModel(connected(proxyRepository = BrokenGroupsRepository()))
+
+            vm.onSyncClicked()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertTrue(vm.state.value is SyncWizardState.Open)
+            assertTrue(vm.errorAction.value is ErrorAction.Message)
+        }
+
+    @Test
+    fun `a crashing post-sync health check surfaces an error`() =
+        runTest(dispatcher) {
+            val vm = viewModel(connected(), healthChecker = BrokenHealthChecker())
+            vm.onSyncClicked()
+            dispatcher.scheduler.advanceUntilIdle()
+            vm.onNewGroupNameChanged("US")
+
+            vm.onStartSync()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(SyncWizardStep.DONE, (vm.state.value as SyncWizardState.Open).step)
+            assertTrue(vm.errorAction.value is ErrorAction.Message)
+        }
+
+    private class BrokenGroupsRepository : ProxyRepository by InMemoryProxyRepository() {
+        override suspend fun getProxyGroups(): Flow<List<ProxyGroup>> = flow { error("db") }
+    }
+
+    private class BrokenHealthChecker : ProxyHealthChecker {
+        override suspend fun check(proxy: Proxy): ProxyHealth = error("db")
+    }
 
     private class NoopHealthChecker : ProxyHealthChecker {
         override suspend fun check(proxy: Proxy): ProxyHealth = ProxyHealth.Unknown

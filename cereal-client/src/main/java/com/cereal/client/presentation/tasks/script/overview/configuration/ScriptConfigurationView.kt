@@ -30,7 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.script.configuration.ConfigItemType
@@ -48,6 +50,7 @@ import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealCard
 import com.cereal.client.presentation.view.CerealIconButton
 import com.cereal.client.presentation.view.CerealText
+import com.cereal.client.presentation.view.CerealTextButton
 import com.cereal.client.presentation.view.ClickableUrlText
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.InfoBox
@@ -72,12 +75,16 @@ import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.add
 import com.cereal_automation.cereal_client.generated.resources.copy_from_existing_script
 import com.cereal_automation.cereal_client.generated.resources.copy_from_existing_script_desc
+import com.cereal_automation.cereal_client.generated.resources.datasets_action_import
 import com.cereal_automation.cereal_client.generated.resources.hide_section_settings
+import com.cereal_automation.cereal_client.generated.resources.home_retry
 import com.cereal_automation.cereal_client.generated.resources.import_from_csv
 import com.cereal_automation.cereal_client.generated.resources.remove_entry
 import com.cereal_automation.cereal_client.generated.resources.row_number
 import com.cereal_automation.cereal_client.generated.resources.rows_replace_confirmation_message
 import com.cereal_automation.cereal_client.generated.resources.rows_replace_confirmation_title
+import com.cereal_automation.cereal_client.generated.resources.script_config_load_failed
+import com.cereal_automation.cereal_client.generated.resources.script_config_required_hint
 import com.cereal_automation.cereal_client.generated.resources.script_model
 import com.cereal_automation.cereal_client.generated.resources.script_model_desc
 import com.cereal_automation.cereal_client.generated.resources.section_error_count
@@ -172,7 +179,10 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
             }
         }
 
-        val scriptConfigurationForm = viewModel.scriptConfigurationForm.value
+        if (viewModel.formLoadFailed.value) {
+            LoadFailedView(message = stringResource(Res.string.script_config_load_failed), onRetry = viewModel::load)
+        }
+
         viewModel.fieldSections().forEach { (section, fields) ->
             if (section != null && fields.values.any { it.isVisible.value }) {
                 ConfigSectionHeader(
@@ -204,7 +214,7 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
 
         if (viewModel.showIndicatesRequiredFieldsHint.value) {
             CaptionText(
-                "* Required",
+                stringResource(Res.string.script_config_required_hint),
                 color = com.cereal.client.presentation.theme.CerealTheme.colorScheme.contentTertiary,
             )
         }
@@ -236,6 +246,25 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
     }
 }
 
+/** Stands in for content that failed to load, with a way to load it again. */
+@Composable
+internal fun LoadFailedView(
+    message: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CerealText(message, textAlign = TextAlign.Center)
+        CerealTextButton(onClick = onRetry) {
+            CerealText(stringResource(Res.string.home_retry))
+        }
+    }
+}
+
 /** The task setup's AI model, as a required configuration field; on the configure screen and the Home composer. */
 @Composable
 internal fun ModelConfigField(field: ModelFieldState) =
@@ -264,10 +293,13 @@ internal fun ConfigField(
 internal fun FieldLabel(
     title: String,
     isRequired: Boolean,
+    modifier: Modifier = Modifier,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         CerealText(
             text = title,
+            // Weighted so a long title wraps instead of squeezing out the required marker.
+            modifier = Modifier.weight(1f, fill = false),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
             color = CerealTheme.colorScheme.contentSecondary,
         )
@@ -290,7 +322,7 @@ private fun ConfigSectionHeader(
 ) {
     val rowModifier = Modifier.fillMaxWidth().padding(top = 8.dp)
     Row(
-        modifier = if (section.collapsed) rowModifier.clickable(onClick = onToggle) else rowModifier,
+        modifier = if (section.collapsed) rowModifier.clickable(role = Role.Button, onClick = onToggle) else rowModifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp), // 10px × 1.25
     ) {
@@ -308,7 +340,7 @@ private fun ConfigSectionHeader(
                 modifier = Modifier.size(18.dp),
             )
         }
-        SectionLabel(text = label.uppercase(), contentPadding = PaddingValues())
+        SectionLabel(text = label.uppercase(), modifier = Modifier.weight(1f, fill = false), contentPadding = PaddingValues())
         if (errorCount > 0) {
             CaptionText(
                 pluralStringResource(Res.plurals.section_error_count, errorCount, errorCount),
@@ -391,7 +423,7 @@ private fun Dropdown(
             Spacer(modifier = Modifier.width(16.dp))
             Column {
                 CerealButton(
-                    text = "Import",
+                    text = stringResource(Res.string.datasets_action_import),
                     onClick = {
                         state.onImport()
                     },

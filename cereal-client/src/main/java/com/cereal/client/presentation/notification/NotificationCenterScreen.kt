@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,7 +40,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -47,16 +50,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cereal.client.domain.model.notification.NotificationChannelType
+import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealOutlinedButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.collapse
+import com.cereal_automation.cereal_client.generated.resources.expand
 import com.cereal_automation.cereal_client.generated.resources.notification_center_couldnt_deliver
 import com.cereal_automation.cereal_client.generated.resources.notification_center_delivered
 import com.cereal_automation.cereal_client.generated.resources.notification_center_delivery_label
@@ -64,10 +72,12 @@ import com.cereal_automation.cereal_client.generated.resources.notification_cent
 import com.cereal_automation.cereal_client.generated.resources.notification_center_empty_message
 import com.cereal_automation.cereal_client.generated.resources.notification_center_empty_title
 import com.cereal_automation.cereal_client.generated.resources.notification_center_failed
+import com.cereal_automation.cereal_client.generated.resources.notification_center_load_failed
 import com.cereal_automation.cereal_client.generated.resources.notification_center_no_channels_message
 import com.cereal_automation.cereal_client.generated.resources.notification_center_no_channels_title
 import com.cereal_automation.cereal_client.generated.resources.notification_center_open_task
 import com.cereal_automation.cereal_client.generated.resources.notification_center_recorded_only
+import com.cereal_automation.cereal_client.generated.resources.notification_center_retry
 import com.cereal_automation.cereal_client.generated.resources.notification_center_summary
 import com.cereal_automation.cereal_client.generated.resources.notification_center_unknown_task
 import com.cereal_automation.cereal_client.generated.resources.notification_channel_discord
@@ -75,10 +85,12 @@ import com.cereal_automation.cereal_client.generated.resources.notification_chan
 import com.cereal_automation.cereal_client.generated.resources.notification_channel_system
 import com.cereal_automation.cereal_client.generated.resources.notification_channel_telegram
 import com.cereal_automation.cereal_client.generated.resources.notifications
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.parameter.parametersOf
 import org.koin.java.KoinJavaComponent
+import kotlin.time.Duration.Companion.minutes
 
 /** Width of the unseen-dot column at the start of each row. */
 private val UnseenDotColumnWidth = 10.dp
@@ -103,18 +115,35 @@ private fun NotificationCenterContent(
 ) {
     val notifications by viewModel.notifications
     val isLoading by viewModel.isLoading
+    val loadFailed by viewModel.loadFailed
     val unseenCount by viewModel.unseenCount
     val expandedId by viewModel.expandedId
     val expandedAttempts by viewModel.expandedAttempts
+    val attemptsLoaded by viewModel.attemptsLoaded
+    // Ticks so an idle screen doesn't keep calling an hour-old notification "Just now".
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(1.minutes)
+            value = System.currentTimeMillis()
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     ) {
-        NotificationCenterToolbar(unseenCount = unseenCount, totalCount = notifications.size)
+        NotificationCenterToolbar(
+            unseenCount = unseenCount,
+            totalCount = notifications.size,
+            showSummary = !isLoading && !loadFailed,
+        )
 
         when {
             isLoading -> {
                 Box(Modifier.fillMaxSize())
+            }
+
+            loadFailed -> {
+                NotificationCenterLoadFailed(onRetry = viewModel::onRetry)
             }
 
             notifications.isEmpty() -> {
@@ -122,12 +151,22 @@ private fun NotificationCenterContent(
             }
 
             else -> {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                val listState = rememberLazyListState()
+                // Keyed lists stay anchored to the old first row, which would hide a new arrival above the
+                // viewport while it is already being marked as seen. Follow the top if the user is there.
+                DisposableEffect(notifications.first().id) {
+                    if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                        listState.requestScrollToItem(0)
+                    }
+                    onDispose {}
+                }
+                LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
                     items(notifications, key = { it.id }) { item ->
                         NotificationRow(
                             item = item,
+                            now = now,
                             expanded = item.id == expandedId,
-                            attempts = if (item.id == expandedId) expandedAttempts else emptyList(),
+                            attempts = expandedAttempts.takeIf { attemptsLoaded && item.id == expandedId },
                             onToggle = { viewModel.onToggleExpand(item.id) },
                             onOpenTask = { onOpenTask(item.taskId) },
                         )
@@ -137,12 +176,15 @@ private fun NotificationCenterContent(
             }
         }
     }
+
+    errorView(viewModel.errorAction)
 }
 
 @Composable
 private fun NotificationCenterToolbar(
     unseenCount: Int,
     totalCount: Int,
+    showSummary: Boolean,
 ) {
     Column {
         Row(
@@ -159,13 +201,31 @@ private fun NotificationCenterToolbar(
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            CerealText(
-                text = stringResource(Res.string.notification_center_summary, unseenCount, totalCount),
-                style = MaterialTheme.typography.bodyMedium,
-                color = CerealTheme.colorScheme.contentTertiary,
-            )
+            if (showSummary) {
+                CerealText(
+                    text = stringResource(Res.string.notification_center_summary, unseenCount, totalCount),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CerealTheme.colorScheme.contentTertiary,
+                )
+            }
         }
         HorizontalDivider(color = CerealTheme.colorScheme.border)
+    }
+}
+
+@Composable
+private fun NotificationCenterLoadFailed(onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(40.dp),
+        verticalArrangement = Arrangement.spacedBy(CerealTheme.spacing.md, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CerealText(
+            text = stringResource(Res.string.notification_center_load_failed),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        CerealButton(onClick = onRetry, text = stringResource(Res.string.notification_center_retry))
     }
 }
 
@@ -210,8 +270,9 @@ private fun NotificationCenterEmptyState() {
 @Composable
 private fun NotificationRow(
     item: NotificationCenterUiModel,
+    now: Long,
     expanded: Boolean,
-    attempts: List<NotificationDeliveryUiModel>,
+    attempts: List<NotificationDeliveryUiModel>?,
     onToggle: () -> Unit,
     onOpenTask: () -> Unit,
 ) {
@@ -226,6 +287,7 @@ private fun NotificationRow(
                 .background(if (expanded) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.background)
                 .clickable(
                     onClick = onToggle,
+                    role = Role.Button,
                     // Ripple (not null) so keyboard focus is visible.
                     indication = ripple(),
                     interactionSource = remember { MutableInteractionSource() },
@@ -240,7 +302,7 @@ private fun NotificationRow(
                 contentAlignment = Alignment.TopCenter,
             ) {
                 if (item.unseen) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
                 }
             }
 
@@ -258,7 +320,7 @@ private fun NotificationRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                     CerealText(
-                        text = item.relativeTime,
+                        text = formatRelativeTime(item.timestamp, now),
                         style = MaterialTheme.typography.bodySmall,
                         color = CerealTheme.colorScheme.contentTertiary,
                         maxLines = 1,
@@ -282,7 +344,7 @@ private fun NotificationRow(
                     Icon(
                         imageVector = Icons.Filled.Bolt,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = CerealTheme.colorScheme.contentTertiary,
                         modifier = Modifier.size(12.dp),
                     )
                     CerealText(
@@ -297,7 +359,7 @@ private fun NotificationRow(
 
             Icon(
                 imageVector = Icons.Filled.ExpandMore,
-                contentDescription = null,
+                contentDescription = stringResource(if (expanded) Res.string.collapse else Res.string.expand),
                 tint = CerealTheme.colorScheme.contentTertiary,
                 modifier = Modifier.size(16.dp).rotate(chevronRotation),
             )
@@ -313,9 +375,10 @@ private fun NotificationRow(
     }
 }
 
+/** [attempts] is null while they are still loading, and empty when nothing was delivered to any channel. */
 @Composable
 fun NotificationDeliveryPanel(
-    attempts: List<NotificationDeliveryUiModel>,
+    attempts: List<NotificationDeliveryUiModel>?,
     taskName: String,
     onOpenTask: () -> Unit,
 ) {
@@ -337,23 +400,31 @@ fun NotificationDeliveryPanel(
             modifier = Modifier.padding(vertical = CerealTheme.spacing.sm),
         )
 
-        if (attempts.isEmpty()) {
+        if (attempts?.isEmpty() == true) {
             NoChannelsNotice()
-        } else {
+        } else if (attempts != null) {
             Column(verticalArrangement = Arrangement.spacedBy(CerealTheme.spacing.sm)) {
                 attempts.forEach { DeliveryChannelRow(it) }
             }
         }
 
         Spacer(Modifier.height(CerealTheme.spacing.lg))
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            OpenTaskButton(taskName = taskName, onClick = onOpenTask)
-            Spacer(Modifier.weight(1f))
-            CerealText(
-                text = deliverySummary(attempts),
-                style = MaterialTheme.typography.bodySmall,
-                color = CerealTheme.colorScheme.contentTertiary,
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(CerealTheme.spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Weighted so a long task name ellipsizes instead of squeezing out the summary.
+            Box(modifier = Modifier.weight(1f)) {
+                OpenTaskButton(taskName = taskName, onClick = onOpenTask)
+            }
+            if (attempts != null) {
+                CerealText(
+                    text = deliverySummary(attempts),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = CerealTheme.colorScheme.contentTertiary,
+                )
+            }
         }
     }
 }
@@ -441,7 +512,7 @@ private fun DeliveryChannelRow(attempt: NotificationDeliveryUiModel) {
 
 @Composable
 private fun DeliveryStatusChip(delivered: Boolean) {
-    val color = if (delivered) CerealTheme.colorScheme.success else MaterialTheme.colorScheme.primary
+    val color = if (delivered) CerealTheme.colorScheme.success else MaterialTheme.colorScheme.error
     Row(
         modifier =
             Modifier
@@ -484,7 +555,6 @@ private fun OpenTaskButton(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(ButtonDefaults.IconSize),
         )
         Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))

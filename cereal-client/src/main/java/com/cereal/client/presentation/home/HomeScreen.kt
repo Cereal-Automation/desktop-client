@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -42,6 +44,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cereal.client.presentation.error.errorView
@@ -77,6 +80,7 @@ import com.cereal_automation.cereal_client.generated.resources.home_composer_sub
 import com.cereal_automation.cereal_client.generated.resources.home_composer_title
 import com.cereal_automation.cereal_client.generated.resources.home_install
 import com.cereal_automation.cereal_client.generated.resources.home_installing
+import com.cereal_automation.cereal_client.generated.resources.home_load_failed
 import com.cereal_automation.cereal_client.generated.resources.home_maintenance_banner
 import com.cereal_automation.cereal_client.generated.resources.home_more_options
 import com.cereal_automation.cereal_client.generated.resources.home_not_installed_title
@@ -119,7 +123,17 @@ fun HomeScreen(
 
     val aiState = aiViewModel.state.value
     LaunchedEffect(aiState) {
-        if (aiState != HomeAiProviderState.Loading) viewModel.onAiProviderChanged(aiState is HomeAiProviderState.Configured)
+        when (aiState) {
+            HomeAiProviderState.Loading, HomeAiProviderState.Failed -> {}
+
+            HomeAiProviderState.None -> {
+                viewModel.onAiProviderChanged(false)
+            }
+
+            is HomeAiProviderState.Configured -> {
+                viewModel.onAiProviderChanged(true)
+            }
+        }
     }
 
     viewModel.startedTaskId.value?.let { taskId -> LaunchedEffect(taskId) { onOpenTasks(taskId) } }
@@ -144,12 +158,16 @@ fun HomeScreen(
                 modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                val slot = viewModel.slot.value
+                // Without the AI provider the slot can't settle, so its failed read is a failed load too.
+                val slot =
+                    viewModel.slot.value.let {
+                        if (it == HomeComposerSlot.Loading && aiState == HomeAiProviderState.Failed) HomeComposerSlot.LoadFailed else it
+                    }
                 // Connecting in place keeps the guided layout; the composer-first one is for a later visit.
                 var connectedHere by remember { mutableStateOf(false) }
                 LaunchedEffect(slot) { if (slot == HomeComposerSlot.NoAiProvider) connectedHere = true }
                 val provider = (aiState as? HomeAiProviderState.Configured)?.provider
-                if (slot != HomeComposerSlot.Loading) {
+                if (slot != HomeComposerSlot.Loading && slot != HomeComposerSlot.LoadFailed) {
                     Intro(
                         ready = slot == HomeComposerSlot.Composer,
                         provider = provider?.takeUnless { connectedHere },
@@ -158,6 +176,15 @@ fun HomeScreen(
                 }
                 when (slot) {
                     HomeComposerSlot.Loading -> {}
+
+                    HomeComposerSlot.LoadFailed -> {
+                        LoadFailedCard(
+                            onRetry = {
+                                viewModel.onRetryLoad()
+                                aiViewModel.onRetryLoad()
+                            },
+                        )
+                    }
 
                     HomeComposerSlot.NotInstalled -> {
                         InstallCard(installViewModel.installState.value, installViewModel::onInstall)
@@ -230,6 +257,13 @@ private fun SlotCard(
             )
             content()
         }
+    }
+}
+
+@Composable
+private fun LoadFailedCard(onRetry: () -> Unit) {
+    SlotCard(stringResource(Res.string.home_load_failed)) {
+        CerealButton(onClick = onRetry, text = stringResource(Res.string.home_retry))
     }
 }
 
@@ -497,6 +531,7 @@ internal fun ComposerField(
     value: String,
     onValueChange: (String) -> Unit,
     error: String?,
+    onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     help: String? = null,
@@ -513,6 +548,8 @@ internal fun ComposerField(
             singleLine = singleLine,
             secure = isPassword,
             revealed = revealed,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onSubmit() }),
             modifier = Modifier.fillMaxWidth(),
             trailingIcon =
                 if (isPassword && value.isNotEmpty()) {

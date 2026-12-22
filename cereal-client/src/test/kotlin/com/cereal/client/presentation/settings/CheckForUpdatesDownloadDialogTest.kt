@@ -95,5 +95,8 @@ class CheckForUpdatesDownloadDialogTest {
             onNodeWithText("Preparing...").assertIsDisplayed()
             // No UPDATE button while the download is in progress.
             assertTrue(dismissed.not())
+
+            onNodeWithText("Cancel").performClick()
+            assertTrue(dismissed)
         }
 }

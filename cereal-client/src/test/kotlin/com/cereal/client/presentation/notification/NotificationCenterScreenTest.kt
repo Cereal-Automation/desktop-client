@@ -53,6 +53,23 @@ class NotificationCenterScreenTest {
         }
 
     @Test
+    fun newArrivalIsVisibleWhenTheListIsAtTheTop() =
+        runScreenTest {
+            repeat(40) { seed("task-a", "Old $it", "x", 100L + it, listOf(success(NotificationChannelType.DISCORD))) }
+            setScreenContent { NotificationCenterScreen() }
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodes(hasText("Old 39")).fetchSemanticsNodes().isNotEmpty()
+            }
+
+            seed("task-b", "Fresh arrival", "x", 1_000L, listOf(success(NotificationChannelType.DISCORD)))
+
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodes(hasText("41 total", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText("Fresh arrival").assertIsDisplayed()
+        }
+
+    @Test
     fun showsEmptyStateWhenThereAreNoNotifications() =
         runScreenTest {
             setScreenContent { NotificationCenterScreen() }

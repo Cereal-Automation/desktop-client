@@ -44,6 +44,7 @@ fun HomeActivitySections(
         title = stringResource(Res.string.home_recent_runs),
         action = stringResource(Res.string.home_all_in_tasks),
         onAction = { onOpenTasks(null) },
+        isLoaded = viewModel.isLoaded.value,
         empty = stringResource(Res.string.home_recent_runs_empty).takeIf { viewModel.recentRuns.value.isEmpty() },
     ) {
         viewModel.recentRuns.value.forEachIndexed { index, run ->
@@ -78,6 +79,7 @@ private fun Section(
     title: String,
     action: String,
     onAction: () -> Unit,
+    isLoaded: Boolean,
     empty: String?,
     items: @Composable () -> Unit,
 ) {
@@ -91,16 +93,18 @@ private fun Section(
             )
             SettingsSmallButton(text = action, onClick = onAction, variant = SettingsButtonVariant.Ghost)
         }
-        CerealCard(modifier = Modifier.fillMaxWidth()) {
-            if (empty != null) {
-                CerealText(
-                    text = empty,
-                    color = CerealTheme.colorScheme.contentTertiary,
-                    modifier = Modifier.padding(CerealTheme.spacing.md),
-                )
-            } else {
-                Column {
-                    items()
+        if (isLoaded) {
+            CerealCard(modifier = Modifier.fillMaxWidth()) {
+                if (empty != null) {
+                    CerealText(
+                        text = empty,
+                        color = CerealTheme.colorScheme.contentTertiary,
+                        modifier = Modifier.padding(CerealTheme.spacing.md),
+                    )
+                } else {
+                    Column {
+                        items()
+                    }
                 }
             }
         }

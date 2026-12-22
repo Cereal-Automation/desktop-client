@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.cereal.client.application.exception.CerealException
@@ -164,6 +165,18 @@ class HomeScreenTest {
             awaitText("The provider rejected this API key. Check the key and try again.")
             onNodeWithText("Connect an AI model").assertIsDisplayed()
             assertNull(savedConfig())
+        }
+
+    @Test
+    fun `Enter in the API key field connects`() =
+        runScreenTest(overrides = listOf(agentInstalled)) {
+            setScreenContent { HomeScreen() }
+            awaitText("Connect an AI model")
+
+            enterApiKey("good-key")
+            onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(AI_API_KEY_TAG))).performImeAction()
+
+            awaitText("AI connected")
         }
 
     @Test

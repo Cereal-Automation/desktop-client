@@ -40,7 +40,7 @@ class TasksActionHandler(
         scope: CoroutineScope,
         groupName: String,
         onSuccess: (ScriptPackageGroup) -> Unit,
-    ) {
+    ): Job =
         scope.launch(dispatcherProvider.io) {
             createScriptInstanceGroupInteractor(CreateScriptInstanceGroupInteractor.Params(groupName)) { result ->
                 withContext(dispatcherProvider.main) {
@@ -50,14 +50,13 @@ class TasksActionHandler(
                 }
             }
         }
-    }
 
     fun editGroup(
         scope: CoroutineScope,
         taskGroupId: String,
         groupName: String,
         onSuccess: () -> Unit,
-    ) {
+    ): Job =
         scope.launch(dispatcherProvider.io) {
             editScriptInstanceGroupInteractor(
                 EditScriptInstanceGroupInteractor.Params(
@@ -72,13 +71,12 @@ class TasksActionHandler(
                 }
             }
         }
-    }
 
     fun deleteGroupInternal(
         scope: CoroutineScope,
         group: ScriptPackageGroup,
         onSuccess: () -> Unit,
-    ) {
+    ): Job =
         scope.launch(dispatcherProvider.io) {
             deleteTaskGroupInteractor(DeleteTaskGroupInteractor.Params(group)) { result ->
                 withContext(dispatcherProvider.main) {
@@ -88,14 +86,13 @@ class TasksActionHandler(
                 }
             }
         }
-    }
 
     fun changeGroup(
         scope: CoroutineScope,
         scriptPackageInstance: ScriptPackageInstance,
         newGroup: ScriptPackageGroup,
         onSuccess: () -> Unit,
-    ) {
+    ): Job =
         scope.launch(dispatcherProvider.io) {
             changeScriptPackageInstanceGroupInteractor(
                 ChangeScriptPackageInstanceGroupInteractor.Params(
@@ -110,13 +107,12 @@ class TasksActionHandler(
                 }
             }
         }
-    }
 
     fun deleteScriptInstance(
         scope: CoroutineScope,
         scriptPackageInstance: ScriptPackageInstance,
         onSuccess: () -> Unit,
-    ) {
+    ): Job =
         scope.launch(dispatcherProvider.io) {
             deleteScriptInstanceInteractor(DeleteScriptInstanceInteractor.Params(scriptPackageInstance)) { result ->
                 withContext(dispatcherProvider.main) {
@@ -126,7 +122,6 @@ class TasksActionHandler(
                 }
             }
         }
-    }
 
     fun startAllTasks(
         scope: CoroutineScope,

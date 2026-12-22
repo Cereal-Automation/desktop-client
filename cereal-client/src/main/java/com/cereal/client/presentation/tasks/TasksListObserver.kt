@@ -10,6 +10,7 @@ import com.cereal.client.domain.model.task.ScriptPackageGroup
 import com.cereal.client.domain.model.task.Task
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
+import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
@@ -27,16 +28,20 @@ class TasksListObserver(
 
     /**
      * Every group with its task setups, in group order. Reported only once every group's setups have loaded, so the
-     * list never shows a group without its setups (nor the empty state ahead of the list).
+     * list never shows a group without its setups (nor the empty state ahead of the list). [onLoadFailed] is called when
+     * the groups or a group's setups fail to load: a failed flow has ended, so only observing again recovers.
      */
     fun observeTaskGroups(
         scope: CoroutineScope,
+        onLoadFailed: () -> Unit,
         onGroupsChanged: (List<Pair<ScriptPackageGroup, List<ScriptPackageInstance>>>) -> Unit,
-    ) {
-        scope.launch(dispatcherProvider.io) {
+    ): Job {
+        getScriptsInGroupInteractorJob?.cancel()
+        return scope.launch(dispatcherProvider.io) {
             getTaskGroupsInteractor(Interactor.None()).collectLatest { result ->
                 withContext(dispatcherProvider.main) {
-                    result.handleFailureOrElse(errorResolver) { groups -> observeSetups(scope, groups, onGroupsChanged) }
+                    if (result is SuspendableResult.Failure) onLoadFailed()
+                    result.handleFailureOrElse(errorResolver) { groups -> observeSetups(scope, groups, onLoadFailed, onGroupsChanged) }
                 }
             }
         }
@@ -45,6 +50,7 @@ class TasksListObserver(
     private fun observeSetups(
         scope: CoroutineScope,
         groups: List<ScriptPackageGroup>,
+        onLoadFailed: () -> Unit,
         onGroupsChanged: (List<Pair<ScriptPackageGroup, List<ScriptPackageInstance>>>) -> Unit,
     ) {
         getScriptsInGroupInteractorJob?.cancel()
@@ -52,7 +58,11 @@ class TasksListObserver(
         val setupsByGroupId = mutableMapOf<String, List<ScriptPackageInstance>>()
 
         fun report() {
-            if (groups.all { it.id in setupsByGroupId }) onGroupsChanged(groups.map { it to setupsByGroupId.getValue(it.id) })
+            if (groups.any { it.id !in setupsByGroupId }) return
+            // Each group's setups arrive separately, so a moved setup can briefly be in both its old and its new group.
+            // List it once: the list is keyed by setup id, and a duplicate key crashes it.
+            val listed = mutableSetOf<String>()
+            onGroupsChanged(groups.map { group -> group to setupsByGroupId.getValue(group.id).filter { listed.add(it.id) } })
         }
 
         report()
@@ -63,6 +73,7 @@ class TasksListObserver(
                     launch {
                         getScriptsInGroupInteractor(GetScriptsInGroupInteractor.Params(group.id)).collectLatest { result ->
                             withContext(dispatcherProvider.main) {
+                                if (result is SuspendableResult.Failure) onLoadFailed()
                                 result.handleFailureOrElse(errorResolver) { setups ->
                                     setupsByGroupId[group.id] = setups.map { it.scriptPackageInstance }
                                     report()

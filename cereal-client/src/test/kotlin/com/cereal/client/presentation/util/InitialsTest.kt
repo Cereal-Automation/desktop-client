@@ -33,6 +33,12 @@ class InitialsTest {
     }
 
     @Test
+    fun `keeps an emoji whole`() {
+        assertEquals("😀S", initialsOf("😀 smith"))
+        assertEquals("A😀", initialsOf("a😀b"))
+    }
+
+    @Test
     fun `falls back to the first character when only separators remain`() {
         assertEquals("_", initialsOf("___"))
     }

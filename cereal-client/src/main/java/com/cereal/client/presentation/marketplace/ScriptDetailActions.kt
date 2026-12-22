@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
@@ -70,7 +70,7 @@ internal fun ScriptDetailActions(
         Spacer(modifier = Modifier.weight(1f))
 
         Box(
-            modifier = Modifier.height(40.dp),
+            modifier = Modifier.heightIn(min = 40.dp),
             contentAlignment = Alignment.Center,
         ) {
             when (installState) {
@@ -159,6 +159,8 @@ internal fun ScriptDetailActions(
                         horizontalArrangement = Arrangement.spacedBy(CerealTheme.spacing.sm),
                     ) {
                         CerealText(
+                            // Weighted, so it wraps instead of squeezing the buttons beside it.
+                            modifier = Modifier.weight(1f, fill = false),
                             text = stringResource(Res.string.marketplace_guest_purchase_required),
                             style = MaterialTheme.typography.bodySmall,
                             color = CerealTheme.colorScheme.contentSecondary,

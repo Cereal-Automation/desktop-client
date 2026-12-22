@@ -8,6 +8,9 @@ sealed class ScriptSelectionState {
         /** Installed scripts not loaded yet: render no placeholder, so opening the dialog doesn't flash one. */
         data object Loading : Overview()
 
+        /** The installed scripts couldn't be loaded; the dialog offers a retry. */
+        data object Failed : Overview()
+
         data object Empty : Overview()
 
         /** Exactly one script installed: it is auto-selected and the list is hidden. */

@@ -1,6 +1,7 @@
 package com.cereal.client.infrastructure.data
 
 import com.cereal.client.domain.model.exception.UpdateVerificationException
+import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -12,6 +13,8 @@ import java.security.MessageDigest
  * download-time hash check and launch (CWE-367).
  */
 object FileSha256 {
+    private val logger = LoggerFactory.getLogger(FileSha256::class.java)
+
     /**
      * Re-hashes [file] and throws [UpdateVerificationException] when it does not match
      * [expectedSha256] (skipped when null) or cannot be read. [subject] names the artifact in the
@@ -32,8 +35,9 @@ object FileSha256 {
                 throw UpdateVerificationException("Could not read the $subject for verification", e)
             }
         if (!actual.equals(expectedSha256, ignoreCase = true)) {
+            logger.error("$subject failed SHA-256 verification before launch: expected $expectedSha256 but was $actual")
             throw UpdateVerificationException(
-                "$subject failed SHA-256 verification before launch: expected $expectedSha256 but was $actual",
+                "The update file could not be verified before installing — it may be corrupted. Please download it again.",
             )
         }
     }

@@ -34,6 +34,7 @@ import com.cereal.client.presentation.view.group.GroupListItemContent
 import com.cereal.client.presentation.view.group.GroupedListViewModel
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -118,7 +119,15 @@ class ScriptSelectionViewModel(
 
     private var sdkVersion: SemVer? = null
 
+    // The pre-launch checks in flight.
+    private var launchCheckJob: Job? = null
+
     init {
+        loadInstalledScripts()
+    }
+
+    fun retryLoadInstalledScripts() {
+        overviewViewState.value = ScriptSelectionState.Overview.Loading
         loadInstalledScripts()
     }
 
@@ -131,19 +140,15 @@ class ScriptSelectionViewModel(
             }
             getScriptsInteractor(Interactor.None()).collectLatest { result ->
                 withContext(dispatcherProvider.main) {
+                    if (result is SuspendableResult.Failure && overviewViewState.value is ScriptSelectionState.Overview.Loading) {
+                        overviewViewState.value = ScriptSelectionState.Overview.Failed
+                    }
                     result.handleFailureOrElse(errorResolver) {
-                        val items =
-                            it.map { script ->
-                                val needsUpdate = sdkVersion?.let { version -> script.isClientUpdateRequired(version) } ?: false
-                                GroupListItemContent(
-                                    id = script,
-                                    title = script.manifest.name,
-                                    warningMessage = if (needsUpdate) UPDATE_REQUIRED_MESSAGE else null,
-                                    badge = if (needsUpdate) UPDATE_REQUIRED_BADGE else null,
-                                )
-                            }
+                        val items = selectableItems(it)
 
                         if (items.isEmpty()) {
+                            // The last script can be removed while its form is open.
+                            scriptsListViewModel.deselect()
                             overviewViewState.value = ScriptSelectionState.Overview.Empty
                         } else {
                             // Pick the duplicated instance's or requested script once; otherwise default to the first.
@@ -184,6 +189,27 @@ class ScriptSelectionViewModel(
                 }
             }
         }
+    }
+
+    private fun selectableItems(scripts: List<ScriptPackage>): List<GroupListItemContent<ScriptPackage>> {
+        // An edit keeps its script: falling back to another one would save that script's values into the setup.
+        val editedPackageName =
+            initialScriptPackageInstance
+                ?.takeIf { editing }
+                ?.definition
+                ?.manifest
+                ?.packageName
+        return scripts
+            .filter { editedPackageName == null || it.manifest.packageName == editedPackageName }
+            .map { script ->
+                val needsUpdate = sdkVersion?.let { version -> script.isClientUpdateRequired(version) } ?: false
+                GroupListItemContent(
+                    id = script,
+                    title = script.manifest.name,
+                    warningMessage = if (needsUpdate) UPDATE_REQUIRED_MESSAGE else null,
+                    badge = if (needsUpdate) UPDATE_REQUIRED_BADGE else null,
+                )
+            }
     }
 
     private fun updateConfig() {
@@ -245,7 +271,10 @@ class ScriptSelectionViewModel(
         scope.launch(dispatcherProvider.io) {
             getScriptCapacityInteractor(GetScriptCapacityInteractor.Params(scriptPackage)) { result ->
                 withContext(dispatcherProvider.main) {
-                    selectedScriptCapacity.value = (result as? SuspendableResult.Success)?.value ?: ScriptCapacity.None
+                    // Another script may have been selected while this one's capacity loaded.
+                    if (scriptsListViewModel.selectedItem == scriptPackage) {
+                        selectedScriptCapacity.value = (result as? SuspendableResult.Success)?.value ?: ScriptCapacity.None
+                    }
                 }
             }
         }
@@ -268,6 +297,8 @@ class ScriptSelectionViewModel(
      * missing provider breaks the script; the notification check follows.
      */
     fun launchScript() {
+        // A second click during the checks would run them twice and create two setups.
+        if (launchCheckJob?.isActive == true) return
         if (scriptsListViewModel.selectedItem
                 ?.manifest
                 ?.declares(ScriptFeature.LLM) != true
@@ -275,9 +306,10 @@ class ScriptSelectionViewModel(
             checkNotificationChannelsThenLaunch()
             return
         }
-        interactorRunner.launch(hasLlmProviderConfigInteractor, Interactor.None()) { hasProvider ->
-            if (hasProvider) checkNotificationChannelsThenLaunch() else showNoAiProviderWarning.value = true
-        }
+        launchCheckJob =
+            interactorRunner.launch(hasLlmProviderConfigInteractor, Interactor.None()) { hasProvider ->
+                if (hasProvider) checkNotificationChannelsThenLaunch() else showNoAiProviderWarning.value = true
+            }
     }
 
     fun onNoAiProviderWarningAccepted() {
@@ -292,16 +324,13 @@ class ScriptSelectionViewModel(
     private fun checkNotificationChannelsThenLaunch() {
         // Check if notification channels are configured (considering script overrides)
         val scriptOverrides = scriptConfigurationViewModel?.notificationOverridesForm?.toOverrides()
-        interactorRunner.launch(
-            hasNotificationChannelsConfiguredInteractor,
-            HasNotificationChannelsConfiguredInteractor.Params(scriptOverrides),
-        ) { hasChannels ->
-            if (!hasChannels && !showNoNotificationChannelsWarning.value) {
-                showNoNotificationChannelsWarning.value = true
-            } else {
-                launchScriptInternal(false)
+        launchCheckJob =
+            interactorRunner.launch(
+                hasNotificationChannelsConfiguredInteractor,
+                HasNotificationChannelsConfiguredInteractor.Params(scriptOverrides),
+            ) { hasChannels ->
+                if (hasChannels) launchScriptInternal(false) else showNoNotificationChannelsWarning.value = true
             }
-        }
     }
 
     fun onNoNotificationChannelsWarningAccepted() {
@@ -322,8 +351,8 @@ class ScriptSelectionViewModel(
             return
         }
 
+        val (mainConfiguration, childConfigurations) = configuredValues() ?: return
         scriptLaunchLoadState.value = LoadState.Loading()
-        val (mainConfiguration, childConfigurations) = configuredValues() ?: throw RuntimeException("No scriptConfigurationViewModel")
         val notificationOverrides = scriptConfigurationViewModel?.notificationOverridesForm?.toOverrides()
         val model = scriptConfigurationViewModel?.model()
         val onResult: suspend (SuspendableResult<ScriptPackageInstance, Exception>) -> Unit = { result ->

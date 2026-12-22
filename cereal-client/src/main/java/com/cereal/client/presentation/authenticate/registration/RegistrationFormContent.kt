@@ -74,9 +74,10 @@ fun RegistrationFormContent(
     AuthTextField(
         label = stringResource(Res.string.name),
         value = registrationViewModel.name.value,
-        onValueChange = { registrationViewModel.name.value = it },
+        onValueChange = { registrationViewModel.onNameChanged(it) },
         placeholder = stringResource(Res.string.name_placeholder),
         icon = Icons.Default.Person,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         modifier =
             (focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
                 .testTag(RegistrationTestTags.NAME_FIELD),
@@ -88,9 +89,10 @@ fun RegistrationFormContent(
     AuthTextField(
         label = stringResource(Res.string.email_address),
         value = registrationViewModel.username.value,
-        onValueChange = { registrationViewModel.username.value = it },
+        onValueChange = { registrationViewModel.onUsernameChanged(it) },
         placeholder = stringResource(Res.string.email_address_placeholder),
         icon = Icons.Default.AlternateEmail,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         modifier = Modifier.testTag(RegistrationTestTags.EMAIL_FIELD),
     )
 

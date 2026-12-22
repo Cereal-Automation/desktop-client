@@ -28,6 +28,7 @@ import com.cereal.client.presentation.view.group.DetailViewState
 import com.cereal.client.presentation.view.group.GroupListItemContent
 import com.cereal.client.presentation.view.group.GroupViewState
 import com.cereal.client.presentation.view.group.GroupedListViewModel
+import com.github.kittinunf.result.coroutines.SuspendableResult
 import com.github.kittinunf.result.coroutines.map
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -70,11 +71,17 @@ class ProxyViewModel(
     val selectedGroup = mutableStateOf<ProxyGroup?>(null, referentialEqualityPolicy())
     val inFlightProxyIds = mutableStateOf<Set<UUID>>(emptySet())
     val isCheckingGroup = mutableStateOf(false)
+    val isImporting = mutableStateOf(false)
+
+    /** Whether the last load failed; the flow is dead by then, so the screen offers a retry. */
+    val groupsLoadFailed = mutableStateOf(false)
+    val detailsLoadFailed = mutableStateOf(false)
 
     val errorAction = errorResolver.errorAction
 
     private var observerDetailsJob: Job? = null
     private var checkAllJob: Job? = null
+    private var createGroupJob: Job? = null
 
     init {
         observeProxyGroups()
@@ -121,11 +128,15 @@ class ProxyViewModel(
     }
 
     fun createGroup(groupName: String) {
-        interactorRunner.launch(createProxyGroupInteractor, CreateProxyGroupInteractor.Params(groupName)) {
-            closeDialog()
+        // Every call creates a new group, so a double-click must not run twice.
+        if (createGroupJob?.isActive == true) return
 
-            proxyGroupsListViewModel.selectItem(it)
-        }
+        createGroupJob =
+            interactorRunner.launch(createProxyGroupInteractor, CreateProxyGroupInteractor.Params(groupName)) {
+                closeDialog()
+
+                proxyGroupsListViewModel.selectItem(it)
+            }
     }
 
     fun editGroup(groupName: String) {
@@ -140,33 +151,38 @@ class ProxyViewModel(
         val proxyGroup = proxyGroupsListViewModel.selectedItem
 
         interactorRunner.launch(deleteProxyGroupInteractor, DeleteProxyGroupInteractor.Params(proxyGroup)) {
-            proxyGroupsListViewModel.selectItem(null)
-            selectedGroup.value = null
+            onCloseDetails()
             closeDialog()
         }
     }
 
     fun onImportFromFile(group: ProxyGroup) {
         proxyGroupsListViewModel.selectItem(group)
-        dialogState.value = ProxyViewState.DialogState.ImportFromFile
-    }
-
-    fun onCloseImportFromFileDialog() {
-        dialogState.value = ProxyViewState.DialogState.Hidden
+        dialogState.value = ProxyViewState.DialogState.ImportFromFile()
     }
 
     fun onDatasetFileSelected(file: File) {
         val proxyGroup = proxyGroupsListViewModel.selectedItem ?: return
+        // The dialog stays open while importing; a second click would add every proxy again.
+        if (isImporting.value) return
 
-        interactorRunner.launch(
-            addProxiesFromFileToGroupInteractor,
-            AddProxiesFromFileToGroupInteractor.Params(
-                file,
-                proxyGroup,
-            ),
-        ) {
-            dialogState.value = ProxyViewState.DialogState.Hidden
-            // Proxies are updated through the flow.
+        isImporting.value = true
+        val importDialog = dialogState.value
+        val importJob =
+            interactorRunner.launch(
+                addProxiesFromFileToGroupInteractor,
+                AddProxiesFromFileToGroupInteractor.Params(
+                    file,
+                    proxyGroup,
+                ),
+            ) {
+                // The user may have closed this dialog and opened another one in the meantime.
+                if (dialogState.value === importDialog) closeDialog()
+                // Proxies are updated through the flow.
+            }
+        scope.launch(dispatcherProvider.main) {
+            importJob.join()
+            isImporting.value = false
         }
     }
 
@@ -242,8 +258,13 @@ class ProxyViewModel(
         inFlightProxyIds.value = current
     }
 
+    fun onRetryLoadGroups() = observeProxyGroups()
+
+    fun onRetryLoadDetails() = updateProxies(proxyGroupsListViewModel.selectedItem)
+
     private fun observeProxyGroups() {
         groupViewState.value = GroupViewState.Loading
+        groupsLoadFailed.value = false
 
         scope.launch(dispatcherProvider.io) {
             getProxyGroupsInteractor(Interactor.None()).collectLatest { result ->
@@ -253,6 +274,7 @@ class ProxyViewModel(
                     }
 
                 withContext(dispatcherProvider.main) {
+                    groupsLoadFailed.value = mappedResult is SuspendableResult.Failure
                     mappedResult.handleFailureOrElse(errorResolver) { proxyGroupsUi ->
                         val newGroups = proxyGroupsUi.map { it.id }
                         groups.value = newGroups
@@ -266,7 +288,7 @@ class ProxyViewModel(
                         // Only clear when the open group vanished; a row action (edit/import) may have
                         // selected a group without opening it, and that target must survive re-emissions.
                         if (previous != null && selectedGroup.value == null) {
-                            proxyGroupsListViewModel.selectItem(null)
+                            onCloseDetails()
                         }
                         if (newGroups.isEmpty()) {
                             groupViewState.value = GroupViewState.Empty
@@ -286,11 +308,13 @@ class ProxyViewModel(
         proxyGroup?.let {
             val groupName = proxyGroup.name
             detailsViewState.value = DetailViewState.Loading(groupName)
+            detailsLoadFailed.value = false
 
             observerDetailsJob =
                 scope.launch(dispatcherProvider.io) {
                     getProxiesInteractor(GetProxiesInteractor.Params(proxyGroup)).collectLatest { result ->
                         withContext(dispatcherProvider.main) {
+                            detailsLoadFailed.value = result is SuspendableResult.Failure
                             result.handleFailureOrElse(errorResolver) {
                                 if (it.isEmpty()) {
                                     detailsViewState.value = DetailViewState.Empty(groupName)

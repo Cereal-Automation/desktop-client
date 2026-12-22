@@ -4,6 +4,7 @@ import com.cereal.client.application.CoroutinesDispatcherProvider
 import com.cereal.client.application.datasets.InvalidFileException
 import com.cereal.client.application.interactor.files.DownloadDatasetTemplateFileInteractor
 import com.cereal.client.application.interactor.files.OpenDatasetFileInteractor
+import com.cereal.client.domain.model.datasets.DatasetFileInfo
 import com.cereal.client.domain.model.datasets.DatasetType
 import com.cereal.client.presentation.error.ErrorResolver
 import com.github.kittinunf.result.coroutines.SuspendableResult
@@ -138,6 +139,35 @@ class ImportFromFileViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals("We couldn't read that file. Check it and try again.", viewModel.fileErrorMessage.value)
+    }
+
+    @Test
+    fun `onOpenFile replaces the previous file or error with the outcome of the new file`() {
+        val validFile = File("good.csv")
+        coEvery { openDatasetFileInteractor(any(), any()) } coAnswers {
+            val result: SuspendableResult<OpenDatasetFileInteractor.Result, Exception> =
+                if (firstArg<OpenDatasetFileInteractor.Params>().file == validFile) {
+                    SuspendableResult.Success(OpenDatasetFileInteractor.Result(DatasetFileInfo(1)))
+                } else {
+                    SuspendableResult.Failure(InvalidFileException("missing column"))
+                }
+            secondArg<suspend (SuspendableResult<OpenDatasetFileInteractor.Result, Exception>) -> Unit>()(result)
+        }
+        val viewModel = createViewModel(DatasetType.Proxy)
+
+        viewModel.onOpenFile(validFile)
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onOpenFile(File("bad.csv"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(viewModel.selectedFile.value)
+        assertNotNull(viewModel.fileErrorMessage.value)
+
+        viewModel.onOpenFile(validFile)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(validFile, viewModel.selectedFile.value?.file)
+        assertNull(viewModel.fileErrorMessage.value)
     }
 
     @Test

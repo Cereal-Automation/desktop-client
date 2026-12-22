@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScriptDetailViewModelTest {
@@ -134,6 +135,17 @@ class ScriptDetailViewModelTest {
     }
 
     @Test
+    fun `clicking install twice starts one install`() {
+        val viewModel = createViewModel()
+
+        viewModel.onInstall(script(isFree = false))
+        viewModel.onInstall(script(isFree = false))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { installMarketplaceScriptInteractor(any(), any()) }
+    }
+
+    @Test
     fun `onInstall returns to Idle when checkout is cancelled`() {
         coEvery { installMarketplaceScriptInteractor(any(), any()) } coAnswers {
             secondArg<suspend (SuspendableResult<Unit, Exception>) -> Unit>()(SuspendableResult.Failure(CheckoutCancelledException()))
@@ -217,6 +229,21 @@ class ScriptDetailViewModelTest {
 
         assertFalse(viewModel.confirmRemoveDialog.value)
         coVerify { errorResolver.setError(any<Exception>()) }
+    }
+
+    @Test
+    fun `a failed package lookup is reported and leaves the script installed`() {
+        coEvery { scriptRepository.getScript(any()) } throws IOException("timeout")
+        val viewModel = createViewModel()
+        viewModel.onScriptLoaded(script())
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onRemoveConfirmed()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(ScriptDetailViewModel.InstallState.AlreadyInstalled, viewModel.installState.value)
+        coVerify { errorResolver.setError(any<Exception>()) }
+        coVerify(exactly = 0) { removeMarketplaceScriptInteractor(any(), any()) }
     }
 
     @Test

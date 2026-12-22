@@ -17,6 +17,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** [HomeActivityViewModel] over an in-memory task repository. */
@@ -80,6 +82,18 @@ class HomeActivityViewModelTest {
                 ),
                 vm.recentRuns.value.single(),
             )
+        }
+
+    @Test
+    fun `with no runs it isn't loaded until the tasks were read`() =
+        runTest {
+            val vm = homeActivity()
+            assertFalse(vm.isLoaded.value)
+
+            advanceUntilIdle()
+
+            assertTrue(vm.isLoaded.value)
+            assertEquals(emptyList<RecentRunUiModel>(), vm.recentRuns.value)
         }
 
     @Test

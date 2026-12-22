@@ -1,6 +1,5 @@
 package com.cereal.client.presentation.view
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHost
@@ -8,14 +7,15 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.cereal.client.presentation.theme.CerealTheme
 
 @Composable
 fun CerealSnackbar(
     snackbarData: SnackbarData,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.primary,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
-    actionColor: Color = MaterialTheme.colorScheme.onPrimary,
+    containerColor: Color = CerealTheme.colorScheme.success,
+    contentColor: Color = CerealTheme.colorScheme.onSuccess,
+    actionColor: Color = contentColor,
 ) {
     Snackbar(
         snackbarData = snackbarData,
@@ -30,9 +30,9 @@ fun CerealSnackbar(
 fun CerealSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.primary,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
-    actionColor: Color = MaterialTheme.colorScheme.onPrimary,
+    containerColor: Color = CerealTheme.colorScheme.success,
+    contentColor: Color = CerealTheme.colorScheme.onSuccess,
+    actionColor: Color = contentColor,
 ) {
     SnackbarHost(
         hostState = hostState,

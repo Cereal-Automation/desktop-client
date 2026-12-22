@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Dp
@@ -34,6 +36,7 @@ import com.cereal.client.domain.repository.RunTraceRepository
 import com.cereal.client.domain.repository.ScriptInstanceRepository
 import com.cereal.client.domain.repository.TasksRepository
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryFailureReportProvider
+import com.cereal.client.presentation.group.GroupNameDialog
 import fixtures.aScriptInstance
 import fixtures.aScriptPackageInstance
 import kotlinx.coroutines.runBlocking
@@ -63,6 +66,49 @@ class TasksScreenTest {
             onNodeWithText("New group").assertIsDisplayed()
             onAllNodesWithText("New task setup")[0].assertIsDisplayed()
             onNodeWithText("or describe a goal on Home").assertIsDisplayed()
+        }
+
+    @Test
+    fun enterCreatesAGroupWithATrimmedNameAndABlankNameCannotBeSubmitted() =
+        runScreenTest {
+            val submitted = mutableListOf<String>()
+            setScreenContent { GroupNameDialog(onConfirmClicked = { submitted += it }, onDismissRequest = {}) }
+
+            onNodeWithText("Create").assertIsNotEnabled()
+            onNode(hasSetTextAction()).performTextInput("   ")
+            onNode(hasSetTextAction()).performImeAction()
+            onNodeWithText("Create").assertIsNotEnabled()
+            assertEquals(emptyList<String>(), submitted)
+
+            onNode(hasSetTextAction()).performTextInput("Work ")
+            onNode(hasSetTextAction()).performImeAction()
+            assertEquals(listOf("Work"), submitted)
+        }
+
+    /** The action handler's failures must reach the screen's own error dialog. */
+    @Test
+    fun anInvalidGroupNameShowsWhyItWasRejected() =
+        runScreenTest {
+            setScreenContent { TasksScreen() }
+            onNodeWithText("New group").performClick()
+            waitUntil { onAllNodesWithText("Create").fetchSemanticsNodes().isNotEmpty() }
+
+            onNode(hasSetTextAction()).performTextInput("Sneakers/EU")
+            onNodeWithText("Create").performClick()
+
+            waitUntil { onAllNodesWithText("Name can only contain", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        }
+
+    @Test
+    fun aNarrowSetupRowKeepsItsMenuInView() =
+        runScreenTest {
+            seedOneSetup()
+            setScreenContent { Box(Modifier.requiredWidth(400.dp)) { TasksScreen() } }
+            waitUntil { onAllNodesWithText("Sold out").fetchSemanticsNodes().isNotEmpty() }
+
+            onNodeWithText("2 tasks").assertDoesNotExist()
+            // The group label's "···" comes first, then the setup's.
+            onAllNodesWithContentDescription("More options")[1].assertIsDisplayed()
         }
 
     @Test

@@ -1,10 +1,9 @@
 package com.cereal.client.presentation.settings.state
 
-import com.cereal.client.presentation.view.fields.state.StringTextFieldState
 import com.cereal.client.presentation.view.fields.validator.RequiredStringFieldValidator
 import com.cereal.client.presentation.view.fields.validator.StringFieldValidator
 
-class TelegramBotTokenState : StringTextFieldState(validators = listOf(RequiredStringFieldValidator(), TelegramBotTokenValidator()))
+class TelegramBotTokenState : TrimmedTextFieldState(validators = listOf(RequiredStringFieldValidator(), TelegramBotTokenValidator()))
 
 class TelegramBotTokenValidator : StringFieldValidator {
     override fun validate(value: String?): String? =
@@ -17,6 +16,6 @@ class TelegramBotTokenValidator : StringFieldValidator {
         }
 
     companion object {
-        private val BOT_TOKEN_REGEX = Regex("\\d+:\\w+")
+        private val BOT_TOKEN_REGEX = Regex("\\d+:[\\w-]+")
     }
 }

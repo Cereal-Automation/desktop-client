@@ -56,6 +56,7 @@ import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
 import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.cancel
 import com.cereal_automation.cereal_client.generated.resources.email_address
 import com.cereal_automation.cereal_client.generated.resources.email_address_placeholder
 import com.cereal_automation.cereal_client.generated.resources.forgot_password
@@ -122,6 +123,11 @@ fun LoginFormContent(
                     }
                 }
             }
+            if (loginViewModel.awaitingBrowser.value) {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    AuthLink(text = stringResource(Res.string.cancel), onClick = { loginViewModel.cancelBrowserSignIn() })
+                }
+            }
             OrDivider()
         }
 
@@ -138,6 +144,8 @@ fun LoginFormContent(
                 placeholder = stringResource(Res.string.email_address_placeholder),
                 icon = Icons.Outlined.Email,
                 isError = isError,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { loginViewModel.login() }),
                 modifier = focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier,
             )
 
@@ -216,7 +224,7 @@ private fun TwoFactorFormContent(loginViewModel: LoginViewModel) {
                     imeAction = ImeAction.Done,
                 ),
             keyboardActions = KeyboardActions(onDone = { loginViewModel.login() }),
-            modifier = Modifier.focusRequester(focusRequester),
+            focusRequester = focusRequester,
         )
 
         CerealButton(

@@ -1,9 +1,8 @@
 package com.cereal.client.presentation.settings.state
 
-import com.cereal.client.presentation.view.fields.state.StringTextFieldState
 import com.cereal.client.presentation.view.fields.validator.RequiredStringFieldValidator
 
-class EmailSmtpPortState : StringTextFieldState(validators = listOf(RequiredStringFieldValidator(), EmailPortValidator()))
+class EmailSmtpPortState : TrimmedTextFieldState(validators = listOf(RequiredStringFieldValidator(), EmailPortValidator()))
 
 class EmailPortValidator : com.cereal.client.presentation.view.fields.validator.StringFieldValidator {
     override fun validate(value: String?): String? =

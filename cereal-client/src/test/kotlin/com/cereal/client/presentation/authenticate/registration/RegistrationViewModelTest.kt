@@ -11,6 +11,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -20,6 +21,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -69,6 +71,46 @@ class RegistrationViewModelTest {
         }
 
     @Test
+    fun `editing a field dismisses the error`() =
+        runTest {
+            val viewModel = createViewModel()
+            viewModel.updatePassword("weak")
+            viewModel.register()
+
+            viewModel.updatePassword("Password1")
+
+            assertTrue(viewModel.loadingState.value is LoadState.NotLoading)
+        }
+
+    @Test
+    fun `a user signed in elsewhere counts as authenticated after a failed registration`() =
+        runTest {
+            val users = MutableStateFlow<SuspendableResult<User?, Exception>>(SuspendableResult.Success(null))
+            coEvery { getAuthenticatedUserInteractor(any()) } returns users
+            val viewModel = createViewModel()
+            viewModel.updatePassword("weak")
+            viewModel.register()
+            assertTrue(viewModel.loadingState.value is LoadState.Error)
+            assertEquals("weak", viewModel.password.value)
+
+            users.value = SuspendableResult.Success(sampleUser())
+
+            assertTrue(viewModel.isAuthenticated.value == true)
+        }
+
+    @Test
+    fun `dispose stops following the signed-in user`() {
+        val users = MutableStateFlow<SuspendableResult<User?, Exception>>(SuspendableResult.Success(null))
+        coEvery { getAuthenticatedUserInteractor(any()) } returns users
+        val viewModel = createViewModel()
+
+        viewModel.dispose()
+        users.value = SuspendableResult.Success(sampleUser())
+
+        assertNull(viewModel.user.value)
+    }
+
+    @Test
     fun `register emits success and authenticates when registration succeeds`() =
         runTest {
             val viewModel = createViewModel()
@@ -88,6 +130,7 @@ class RegistrationViewModelTest {
             assertTrue(viewModel.isAuthenticated.value == true)
             assertTrue(viewModel.loadingState.value is LoadState.NotLoading)
             assertEquals(1, events.size)
+            assertEquals("", viewModel.password.value)
 
             job.cancel()
         }

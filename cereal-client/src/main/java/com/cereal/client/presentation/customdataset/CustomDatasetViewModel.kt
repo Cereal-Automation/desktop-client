@@ -24,6 +24,7 @@ import com.cereal.client.presentation.view.group.DetailViewState
 import com.cereal.client.presentation.view.group.GroupListItemContent
 import com.cereal.client.presentation.view.group.GroupViewState
 import com.cereal.client.presentation.view.group.GroupedListViewModel
+import com.github.kittinunf.result.coroutines.SuspendableResult
 import com.github.kittinunf.result.coroutines.map
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -54,9 +55,12 @@ class CustomDatasetViewModel(
         })
 
     val groupViewState =
-        mutableStateOf<GroupViewState>(GroupViewState.Empty)
+        mutableStateOf<GroupViewState>(GroupViewState.Loading)
+    val groupsLoadFailed = mutableStateOf(false)
     val detailsViewState =
         mutableStateOf<DetailViewState>(DetailViewState.NoSelection(""))
+    val detailsLoadFailed = mutableStateOf(false)
+    val isImporting = mutableStateOf(false)
     val dialogState =
         mutableStateOf<CustomDatasetViewState.DialogState>(CustomDatasetViewState.DialogState.Hidden)
     val groups = mutableStateOf<List<CustomDatasetGroup>>(emptyList(), referentialEqualityPolicy())
@@ -64,6 +68,7 @@ class CustomDatasetViewModel(
 
     val errorAction = errorResolver.errorAction
 
+    private var observerGroupsJob: Job? = null
     private var observerDetailsJob: Job? = null
 
     init {
@@ -131,16 +136,28 @@ class CustomDatasetViewModel(
 
     fun onDatasetFileSelected(file: File) {
         val customDatasetGroup = customDatasetGroupsListViewModel.selectedItem ?: return
+        // Every import adds new records, so a double-click would import the file twice.
+        if (isImporting.value) return
 
-        interactorRunner.launch(
-            addCustomDatasetItemsFromFileToGroupInteractor,
-            AddCustomDatasetItemsFromFileToGroupInteractor.Params(
-                file,
-                customDatasetGroup,
-            ),
-        ) {
-            dialogState.value = CustomDatasetViewState.DialogState.Hidden
-            // Items are updated through the flow.
+        isImporting.value = true
+        val importDialog = dialogState.value
+        val importJob =
+            interactorRunner.launch(
+                addCustomDatasetItemsFromFileToGroupInteractor,
+                AddCustomDatasetItemsFromFileToGroupInteractor.Params(
+                    file,
+                    customDatasetGroup,
+                ),
+            ) {
+                // The user may have closed this dialog and opened another one in the meantime.
+                if (dialogState.value === importDialog) {
+                    closeDialog()
+                }
+                // Items are updated through the flow.
+            }
+        scope.launch(dispatcherProvider.main) {
+            importJob.join()
+            isImporting.value = false
         }
     }
 
@@ -165,41 +182,63 @@ class CustomDatasetViewModel(
         delete(customDatasetItem)
     }
 
-    private fun observeCustomDatasets() {
-        scope.launch(dispatcherProvider.io) {
-            getCustomDatasetGroupsInteractor(Interactor.None()).collectLatest { result ->
-                val mappedResult =
-                    result.map {
-                        it.toCustomDatasetGroupUiModels()
-                    }
+    fun retryLoadGroups() {
+        groupsLoadFailed.value = false
+        groupViewState.value = GroupViewState.Loading
+        observeCustomDatasets()
+    }
 
-                withContext(dispatcherProvider.main) {
-                    mappedResult.handleFailureOrElse(errorResolver) { customDatasetGroupsUi ->
-                        val newGroups = customDatasetGroupsUi.map { it.id }
-                        groups.value = newGroups
-                        // If the currently selected group disappeared upstream, clear the
-                        // selection so we don't keep a stale detail view open.
-                        selectedGroup.value =
-                            selectedGroup.value?.let { current ->
-                                newGroups.find { it.id == current.id }
-                            }
-                        if (selectedGroup.value == null) {
-                            customDatasetGroupsListViewModel.selectItem(null)
+    fun retryLoadDetails() {
+        updateDatasetItems(customDatasetGroupsListViewModel.selectedItem)
+    }
+
+    private fun observeCustomDatasets() {
+        observerGroupsJob?.cancel()
+        observerGroupsJob =
+            scope.launch(dispatcherProvider.io) {
+                getCustomDatasetGroupsInteractor(Interactor.None()).collectLatest { result ->
+                    val mappedResult =
+                        result.map {
+                            it.toCustomDatasetGroupUiModels()
                         }
-                        if (newGroups.isEmpty()) {
-                            groupViewState.value = GroupViewState.Empty
-                        } else {
-                            customDatasetGroupsListViewModel.updateItems(customDatasetGroupsUi, true)
-                            groupViewState.value = GroupViewState.Filled(customDatasetGroupsListViewModel)
-                        }
+
+                    withContext(dispatcherProvider.main) {
+                        groupsLoadFailed.value = mappedResult is SuspendableResult.Failure
+                        mappedResult.handleFailureOrElse(errorResolver, ::onGroupsLoaded)
                     }
                 }
             }
+    }
+
+    private fun onGroupsLoaded(customDatasetGroupsUi: List<GroupListItemContent<CustomDatasetGroup>>) {
+        val newGroups = customDatasetGroupsUi.map { it.id }
+        groups.value = newGroups
+        // If the currently selected group disappeared upstream, clear the
+        // selection so we don't keep a stale detail view open.
+        selectedGroup.value =
+            selectedGroup.value?.let { current ->
+                newGroups.find { it.id == current.id }
+            }
+        // The selected item is what an open dialog acts on, also when no detail view is open. Only drop
+        // it when the group itself is gone, and never move it to another group: that would make the
+        // dialog rename, delete or import into the wrong one.
+        val dialogTarget = customDatasetGroupsListViewModel.selectedItem
+        if (dialogTarget != null && newGroups.none { it.id == dialogTarget.id }) {
+            customDatasetGroupsListViewModel.selectItem(null)
+            closeDialog()
         }
+        customDatasetGroupsListViewModel.updateItems(customDatasetGroupsUi, selectFirstWhenNoSelection = false)
+        groupViewState.value =
+            if (newGroups.isEmpty()) {
+                GroupViewState.Empty
+            } else {
+                GroupViewState.Filled(customDatasetGroupsListViewModel)
+            }
     }
 
     private fun updateDatasetItems(customDatasetGroup: CustomDatasetGroup?) {
         observerDetailsJob?.cancel()
+        detailsLoadFailed.value = false
 
         customDatasetGroup?.let {
             val groupName = customDatasetGroup.name
@@ -208,8 +247,14 @@ class CustomDatasetViewModel(
             observerDetailsJob =
                 scope.launch(dispatcherProvider.io) {
                     getCustomDatasetsInteractor(GetCustomDatasetsInteractor.Params(customDatasetGroup)).collectLatest { result ->
+                        val mappedResult =
+                            result.map {
+                                it.toCustomDatasetUiModels(customDatasetGroup.itemDefinitions)
+                            }
+
                         withContext(dispatcherProvider.main) {
-                            result.handleFailureOrElse(errorResolver) {
+                            detailsLoadFailed.value = mappedResult is SuspendableResult.Failure
+                            mappedResult.handleFailureOrElse(errorResolver) {
                                 detailsViewState.value =
                                     if (it.isEmpty()) {
                                         DetailViewState.Empty(groupName)
@@ -218,7 +263,7 @@ class CustomDatasetViewModel(
                                         // DetailViewState — the new pane renders neither.
                                         DetailViewState.Filled(
                                             DetailListViewHeader(headers = emptyList()),
-                                            it.toCustomDatasetUiModels(customDatasetGroup.itemDefinitions),
+                                            it,
                                             groupName,
                                         )
                                     }

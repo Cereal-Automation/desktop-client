@@ -3,7 +3,6 @@ package com.cereal.client.presentation.logs
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cereal.client.domain.model.artifact.Artifact
@@ -136,11 +137,14 @@ fun TaskLogSection(
     val coroutineScope = rememberCoroutineScope()
     val onCopyAll = {
         val text = filteredEvents.joinToString("\n") { formatLogLine(it.value) }
-        Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
-        coroutineScope.launch {
-            copied = true
-            delay(COPIED_FEEDBACK_MS)
-            copied = false
+        // Throws while another application holds the clipboard (Windows); then the check mark doesn't show.
+        val copySucceeded = runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null) }.isSuccess
+        if (copySucceeded) {
+            coroutineScope.launch {
+                copied = true
+                delay(COPIED_FEEDBACK_MS)
+                copied = false
+            }
         }
         Unit
     }
@@ -275,8 +279,10 @@ private fun FilterPill(
             Modifier
                 .clip(RoundedCornerShape(4.dp))
                 .background(if (selected) CerealTheme.colorScheme.border else Color.Transparent)
-                .clickable(
+                .selectable(
+                    selected = selected,
                     onClick = onClick,
+                    role = Role.RadioButton,
                     indication = ripple(color = MaterialTheme.colorScheme.primary),
                     interactionSource = interactionSource,
                 ).padding(horizontal = 10.dp, vertical = 4.dp),
@@ -393,6 +399,7 @@ private fun ArtifactRow(
                 text = artifact.name,
                 color = CerealTheme.colorScheme.contentSecondary,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 style = CerealTypography.logLine,
             )
             CerealText(

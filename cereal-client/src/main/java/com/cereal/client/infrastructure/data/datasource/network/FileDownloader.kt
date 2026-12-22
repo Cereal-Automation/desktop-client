@@ -55,7 +55,8 @@ class FileDownloader(
         val client =
             OkHttpClient
                 .Builder()
-                .readTimeout(1, TimeUnit.HOURS)
+                // Between reads, not for the whole download: a stalled one fails instead of hanging.
+                .readTimeout(1, TimeUnit.MINUTES)
                 .apply {
                     // Pin the download host so a compromised CA can't swap the installer binary.
                     CertificatePinnerFactory.create(url, sslPins)?.let { certificatePinner(it) }

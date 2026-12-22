@@ -15,7 +15,6 @@ import com.cereal.client.domain.provider.AppUpdateProvider
 import com.cereal.client.presentation.error.DEFAULT_ERROR_MESSAGE
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.error.handleFailureOrElse
-import com.cereal.client.presentation.util.InteractorRunner
 import com.cereal_automation.cereal_client.BuildConfig
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CancellationException
@@ -68,7 +67,6 @@ class BootstrapViewModel(
     private var loadingIndicatorJob: Job? = null
     private var installJob: Job? = null
     private var currentInterruptedState: BootstrapState.Interrupted? = null
-    private val interactorRunner = InteractorRunner(scope, dispatcherProvider, errorResolver)
 
     init {
         bootstrap()
@@ -97,6 +95,13 @@ class BootstrapViewModel(
                 return@launch
             }
 
+            // Fetching the metadata, or a download of unknown length, reports no progress of its own.
+            withContext(dispatcherProvider.main) {
+                progress.value = 0f
+                progressStatus.value = "Downloading update…"
+                resetLoadingIndicatorTimer()
+            }
+
             downloadLatestAppVersionInteractor(Interactor.None()).collectLatest {
                 withContext(dispatcherProvider.main) {
                     if (it is SuspendableResult.Failure) {
@@ -107,7 +112,6 @@ class BootstrapViewModel(
                         when (it) {
                             is DownloadStatus.Downloading -> {
                                 progress.value = it.progress.toFloat() / PERCENT_MAX
-                                progressStatus.value = "Downloading update…"
                                 resetLoadingIndicatorTimer()
                             }
 
@@ -152,7 +156,8 @@ class BootstrapViewModel(
         resetLoadingIndicatorTimer()
         bootstrapJob =
             scope.launch(dispatcherProvider.io) {
-                bootstrapInteractor(BootstrapInteractor.Params(startAt)).collectLatest {
+                // Not collectLatest: it drops states when main is busy, and startupCompleted must see them all.
+                bootstrapInteractor(BootstrapInteractor.Params(startAt)).collect {
                     withContext(dispatcherProvider.main) {
                         if (it is SuspendableResult.Failure) {
                             failFatally(it.error, ::retryBootstrap)
@@ -219,26 +224,47 @@ class BootstrapViewModel(
         if (installJob?.isActive == true) return
         val params = InstallUpdateInteractor.Params(file, pendingInstallerSha256)
         installJob =
-            interactorRunner.launch(installUpdateInteractor, params) { installResult ->
-                when (installResult) {
-                    // Linux AppImage self-installed and relaunched, or the OS installer
-                    // launched: quit (via shouldExitApp) so the new build takes over.
-                    UpdateInstallResult.Relaunching,
-                    UpdateInstallResult.Opened,
-                    -> {
-                        shouldExitApp.value = true
-                    }
+            scope.launch(dispatcherProvider.io) {
+                installUpdateInteractor(params) { result ->
+                    withContext(dispatcherProvider.main) {
+                        when (result) {
+                            // Typically a corrupt file, which fails every time: offer a new download.
+                            is SuspendableResult.Failure -> {
+                                openInstaller.value = null
+                                failFatally(result.error, ::onUpdateApp)
+                            }
 
-                    // Could not launch it; keep the app open and tell the user where the
-                    // download is so they can install it manually.
-                    UpdateInstallResult.Revealed,
-                    UpdateInstallResult.Failed,
-                    -> {
-                        openInstaller.value = null
-                        installerLocation.value = file
+                            is SuspendableResult.Success -> {
+                                onInstallResult(result.value, file)
+                            }
+                        }
                     }
                 }
             }
+    }
+
+    private fun onInstallResult(
+        installResult: UpdateInstallResult,
+        file: File,
+    ) {
+        when (installResult) {
+            // Linux AppImage self-installed and relaunched, or the OS installer
+            // launched: quit (via shouldExitApp) so the new build takes over.
+            UpdateInstallResult.Relaunching,
+            UpdateInstallResult.Opened,
+            -> {
+                shouldExitApp.value = true
+            }
+
+            // Could not launch it; keep the app open and tell the user where the
+            // download is so they can install it manually.
+            UpdateInstallResult.Revealed,
+            UpdateInstallResult.Failed,
+            -> {
+                openInstaller.value = null
+                installerLocation.value = file
+            }
+        }
     }
 
     private fun BootstrapState.toText(): String =

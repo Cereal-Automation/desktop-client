@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.authenticate.forgotpassword.ForgotPasswordFormContent
 import com.cereal.client.presentation.authenticate.forgotpassword.ForgotPasswordViewModel
 import com.cereal.client.presentation.authenticate.login.LoginFormContent
+import com.cereal.client.presentation.authenticate.login.LoginSetupContent
 import com.cereal.client.presentation.authenticate.login.LoginViewModel
 import com.cereal.client.presentation.authenticate.registration.RegistrationFormContent
 import com.cereal.client.presentation.authenticate.registration.RegistrationViewModel
@@ -97,6 +99,10 @@ fun AuthenticationDialog(
         }
     }
 
+    DisposableEffect(registrationViewModel) {
+        onDispose { registrationViewModel.dispose() }
+    }
+
     LaunchedEffect(currentMode.value) { focusRequester.requestFocus() }
 
     val title =
@@ -106,9 +112,10 @@ fun AuthenticationDialog(
             AuthenticationDialogMode.FORGOT_PASSWORD -> stringResource(Res.string.forgot_password_title)
         }
 
-    // Check if authentication is in progress
+    // Check if authentication is in progress. Waiting for the browser doesn't count: the user may have
+    // abandoned it there, and closing the dialog cancels it.
     val isAuthenticating =
-        loginViewModel.loadingState.value is LoadState.Loading ||
+        (loginViewModel.loadingState.value is LoadState.Loading && !loginViewModel.awaitingBrowser.value) ||
             registrationViewModel.loadingState.value is LoadState.Loading
 
     Dialog(
@@ -140,20 +147,26 @@ fun AuthenticationDialog(
                 ) {
                     when (currentMode.value) {
                         AuthenticationDialogMode.LOGIN -> {
-                            LoginFormContent(
-                                loginViewModel = loginViewModel,
-                                focusRequester = focusRequester,
-                                onForgotPasswordClick = {
-                                    currentMode.value = AuthenticationDialogMode.FORGOT_PASSWORD
-                                },
-                            )
+                            val setupProgress = loginViewModel.setupState.value
+                            if (setupProgress != null) {
+                                LoginSetupContent(setupProgress = setupProgress)
+                            } else {
+                                LoginFormContent(
+                                    loginViewModel = loginViewModel,
+                                    focusRequester = focusRequester,
+                                    onForgotPasswordClick = {
+                                        currentMode.value = AuthenticationDialogMode.FORGOT_PASSWORD
+                                    },
+                                )
 
-                            Spacer(modifier = Modifier.height(16.dp))
-                            AuthDialogFooter(
-                                label = stringResource(Res.string.new_to_platform_label) + " ",
-                                action = stringResource(Res.string.new_to_platform_action),
-                                onClick = { currentMode.value = AuthenticationDialogMode.REGISTRATION },
-                            )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                AuthDialogFooter(
+                                    label = stringResource(Res.string.new_to_platform_label) + " ",
+                                    action = stringResource(Res.string.new_to_platform_action),
+                                    enabled = !isAuthenticating,
+                                    onClick = { currentMode.value = AuthenticationDialogMode.REGISTRATION },
+                                )
+                            }
                         }
 
                         AuthenticationDialogMode.REGISTRATION -> {
@@ -166,6 +179,7 @@ fun AuthenticationDialog(
                             AuthDialogFooter(
                                 label = stringResource(Res.string.already_have_account_label) + " ",
                                 action = stringResource(Res.string.login_action),
+                                enabled = !isAuthenticating,
                                 onClick = { currentMode.value = AuthenticationDialogMode.LOGIN },
                             )
                         }
@@ -212,6 +226,7 @@ fun AuthenticationDialog(
 private fun AuthDialogFooter(
     label: String,
     action: String,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Row(
@@ -224,7 +239,7 @@ private fun AuthDialogFooter(
             style = MaterialTheme.typography.bodySmall,
             color = CerealTheme.colorScheme.contentTertiary,
         )
-        CerealTextButton(onClick = onClick) {
+        CerealTextButton(onClick = onClick, enabled = enabled) {
             CerealText(text = action)
         }
     }

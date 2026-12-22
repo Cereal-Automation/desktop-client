@@ -1,6 +1,7 @@
 package com.cereal.client.infrastructure.provider
 
 import com.cereal.client.application.datasets.toInvalidFileException
+import com.cereal.client.application.exception.CerealException
 import com.cereal.client.domain.model.datasets.DatasetFileInfo
 import com.cereal.client.domain.model.datasets.DatasetType
 import com.cereal.client.domain.model.datasets.InvalidDatasetFileException
@@ -12,6 +13,7 @@ import com.cereal.client.infrastructure.data.datasource.csv.CsvReader
 import com.cereal.client.infrastructure.data.datasource.csv.CsvWriter
 import com.cereal.client.infrastructure.data.datasource.filesystem.FileSystemProxyTemplateDataSource
 import java.io.File
+import java.io.IOException
 
 class DatasetFileProviderImpl(
     private val csvReader: CsvReader,
@@ -32,7 +34,7 @@ class DatasetFileProviderImpl(
             }
 
             DatasetType.Proxy -> {
-                fileSystemProxyTemplateDataSource.writeTemplate(file.ensureTxtExtension())
+                savingTemplate { fileSystemProxyTemplateDataSource.writeTemplate(file.ensureTxtExtension()) }
             }
         }
     }
@@ -68,7 +70,7 @@ class DatasetFileProviderImpl(
         file: File,
     ) {
         val headers = definitions.sortedBy { it.position }.map { it.key }
-        csvWriter.write(file.ensureCsvExtension(), listOf(headers))
+        savingTemplate { csvWriter.write(file.ensureCsvExtension(), listOf(headers)) }
     }
 
     /**
@@ -91,6 +93,14 @@ class DatasetFileProviderImpl(
         return DatasetFileInfo(records.size)
     }
 }
+
+/** An [IOException] would otherwise reach the user worded as a network error. */
+private fun savingTemplate(write: () -> Unit) =
+    try {
+        write()
+    } catch (e: IOException) {
+        throw CerealException("The template couldn't be saved. Choose another location and try again.", e)
+    }
 
 private fun File.ensureCsvExtension(): File = ensureExtension(".csv")
 

@@ -22,6 +22,8 @@ import fixtures.aScriptPackage
 import fixtures.aScriptPackageWithVariant
 import fixtures.aTask
 import fixtures.anAgentPackage
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.runBlocking
 import org.koin.dsl.module
 import org.koin.java.KoinJavaComponent
@@ -42,10 +44,25 @@ class MyScriptsScreenTest {
         runScreenTest {
             setScreenContent { MyScriptsScreen(onOpenMarketplace = {}) }
 
+            waitForText("No scripts installed yet")
             onNodeWithText("My scripts").assertIsDisplayed()
             onNodeWithText("No scripts installed yet").assertIsDisplayed()
             onNodeWithText("Browse marketplace").assertIsDisplayed()
         }
+
+    @Test
+    fun doesNotClaimNothingIsInstalledWhileLoading() {
+        val neverLoads =
+            object : ScriptRepository by InMemoryScriptRepository() {
+                override suspend fun getInstalledScripts(): Flow<List<ScriptPackage>> = MutableSharedFlow()
+            }
+        runScreenTest(overrides = listOf(module { single<ScriptRepository> { neverLoads } })) {
+            setScreenContent { MyScriptsScreen(onOpenMarketplace = {}) }
+
+            onNodeWithText("My scripts").assertIsDisplayed()
+            onAllNodesWithText("No scripts installed yet").assertCountEquals(0)
+        }
+    }
 
     @Test
     fun browseMarketplaceClickFiresCallback() =
@@ -53,6 +70,7 @@ class MyScriptsScreenTest {
             var marketplaceOpened = false
             setScreenContent { MyScriptsScreen(onOpenMarketplace = { marketplaceOpened = true }) }
 
+            waitForText("Browse marketplace")
             onNodeWithText("Browse marketplace").performClick()
 
             assertTrue(marketplaceOpened, "onOpenMarketplace callback should fire when Browse marketplace is clicked")

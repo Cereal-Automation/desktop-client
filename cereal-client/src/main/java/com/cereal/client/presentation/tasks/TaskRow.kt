@@ -73,6 +73,8 @@ internal fun TaskRow(
     onStopTask: () -> Unit,
     onRowClick: () -> Unit,
     onContinueClick: (() -> Unit)? = null,
+    // Leaves out the time, so the action button still fits a narrow list.
+    compact: Boolean = false,
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val interactionSource = remember { MutableInteractionSource() }
@@ -120,7 +122,7 @@ internal fun TaskRow(
             CerealText(
                 text = "#${taskItem.taskNumber}",
                 modifier = Modifier.width(40.dp),
-                color = accent,
+                color = CerealTheme.colorScheme.contentTertiary,
                 style =
                     MaterialTheme.typography.labelMedium.copy(
                         fontFamily = FontFamily.Monospace,
@@ -146,7 +148,7 @@ internal fun TaskRow(
                 }
             }
 
-            TimeSince(taskItem.statusSince)
+            if (!compact) TimeSince(taskItem.statusSince)
 
             if (taskItem.isRunning) {
                 ActivityIndicator(size = 18.dp)
@@ -311,7 +313,7 @@ internal fun StatusChip(
     val (textColor, bgColor) =
         when {
             isError -> {
-                MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.error.copy(alpha = 0.16f)
             }
 
             isRunning -> {

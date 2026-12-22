@@ -1,5 +1,6 @@
 package com.cereal.client.presentation.settings
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import com.cereal.client.application.CoroutinesDispatcherProvider
@@ -42,6 +43,7 @@ import com.cereal.client.presentation.settings.state.EmailUsernameState
 import com.cereal.client.presentation.settings.state.TelegramBotTokenState
 import com.cereal.client.presentation.settings.state.TelegramChatIdState
 import com.cereal.client.presentation.util.InteractorRunner
+import com.cereal.client.presentation.view.fields.state.StringTextFieldState
 import com.cereal_automation.cereal_client.BuildConfig
 import com.github.kittinunf.result.coroutines.SuspendableResult
 import kotlinx.coroutines.CoroutineScope
@@ -173,7 +175,7 @@ class ApplicationSettingsViewModel(
     val errorAction: State<ErrorAction> = errorResolver.errorAction
 
     private var downloadJob: Job? = null
-    private var appliedNotificationSettings: List<Any?>? = null
+    private var appliedSettings: ApplicationPreferenceSettings? = null
 
     init {
         getApplicationSettings()
@@ -237,49 +239,57 @@ class ApplicationSettingsViewModel(
         _discordActivityStatusEnabled.value = applicationSettings.discordActivityStatusEnabled
 
         // The settings flow re-emits on any preference change. Notification fields are only persisted on
-        // Save, so overwrite them only when their stored values actually changed — otherwise toggling an
-        // unrelated setting would wipe the user's unsaved notification edits.
-        val notificationSettings =
-            with(applicationSettings) {
-                listOf(
-                    desktopNotificationsEnabled,
-                    discordWebhookEnabled,
-                    discordWebhookUrl,
-                    telegramEnabled,
-                    telegramBotToken,
-                    telegramChatId,
-                    emailEnabled,
-                    emailSmtpHost,
-                    emailSmtpPort,
-                    emailUsername,
-                    emailPassword,
-                    emailFrom,
-                    emailTo,
-                    emailUseTls,
-                )
-            }
-        if (notificationSettings == appliedNotificationSettings) return
-        appliedNotificationSettings = notificationSettings
+        // Save, so overwrite a field only when its own stored value changed: otherwise toggling another
+        // setting or channel would wipe the user's unsaved edits.
+        val previous = appliedSettings
+        appliedSettings = applicationSettings
 
-        _desktopNotificationsEnabled.value = applicationSettings.desktopNotificationsEnabled
-        _discordWebhookEnabledState.value = applicationSettings.discordWebhookEnabled
-        discordWebhookUrlState.text = applicationSettings.discordWebhookUrl.orEmpty()
-        _telegramEnabled.value = applicationSettings.telegramEnabled
-        telegramBotTokenState.text = applicationSettings.telegramBotToken.orEmpty()
-        telegramChatIdState.text = applicationSettings.telegramChatId.orEmpty()
-        _emailEnabled.value = applicationSettings.emailEnabled
-        emailSmtpHostState.text = applicationSettings.emailSmtpHost.orEmpty()
-        emailSmtpPortState.text = applicationSettings.emailSmtpPort.toString()
-        emailUsernameState.text = applicationSettings.emailUsername.orEmpty()
-        emailPasswordState.text = applicationSettings.emailPassword.orEmpty()
-        emailFromState.text = applicationSettings.emailFrom.orEmpty()
-        emailToState.text = applicationSettings.emailTo.orEmpty()
-        emailUseTls.value = applicationSettings.emailUseTls
+        fun <T> ifChanged(
+            setting: (ApplicationPreferenceSettings) -> T,
+            apply: (T) -> Unit,
+        ) {
+            val value = setting(applicationSettings)
+            if (previous == null || setting(previous) != value) apply(value)
+        }
+
+        ifChanged({ it.desktopNotificationsEnabled }) { _desktopNotificationsEnabled.value = it }
+        ifChanged({ it.discordWebhookEnabled }) { _discordWebhookEnabledState.value = it }
+        ifChanged({ it.discordWebhookUrl }) { discordWebhookUrlState.text = it.orEmpty() }
+        ifChanged({ it.telegramEnabled }) { _telegramEnabled.value = it }
+        ifChanged({ it.telegramBotToken }) { telegramBotTokenState.text = it.orEmpty() }
+        ifChanged({ it.telegramChatId }) { telegramChatIdState.text = it.orEmpty() }
+        ifChanged({ it.emailEnabled }) { _emailEnabled.value = it }
+        ifChanged({ it.emailSmtpHost }) { emailSmtpHostState.text = it.orEmpty() }
+        ifChanged({ it.emailSmtpPort }) { emailSmtpPortState.text = it.toString() }
+        ifChanged({ it.emailUsername }) { emailUsernameState.text = it.orEmpty() }
+        ifChanged({ it.emailPassword }) { emailPasswordState.text = it.orEmpty() }
+        ifChanged({ it.emailFrom }) { emailFromState.text = it.orEmpty() }
+        ifChanged({ it.emailTo }) { emailToState.text = it.orEmpty() }
+        ifChanged({ it.emailUseTls }) { emailUseTls.value = it }
+    }
+
+    /** Shows [enabled] right away and saves it; a failed save puts the toggle back, so it never claims a choice that isn't stored. */
+    private fun <P> saveToggle(
+        state: MutableState<Boolean>,
+        enabled: Boolean,
+        interactor: Interactor<Unit, P>,
+        params: P,
+    ) {
+        state.value = enabled
+        scope.launch(dispatcherProvider.io) {
+            interactor(params) { result ->
+                withContext(dispatcherProvider.main) {
+                    if (result is SuspendableResult.Failure) {
+                        state.value = !enabled
+                        errorResolver.setError(result.error)
+                    }
+                }
+            }
+        }
     }
 
     fun setDesktopNotificationsEnabled(enabled: Boolean) {
-        _desktopNotificationsEnabled.value = enabled
-        saveNotificationToggle(SaveAllNotificationSettingsInteractor.Params(desktopNotificationsEnabled = enabled))
+        saveNotificationToggle(_desktopNotificationsEnabled, enabled, SaveAllNotificationSettingsInteractor.Params(desktopNotificationsEnabled = enabled))
     }
 
     fun setDevelopmentScriptsEnabled(enabled: Boolean) {
@@ -315,25 +325,15 @@ class ApplicationSettingsViewModel(
      * optimistically because nothing else publishes it.
      */
     fun setCrashReportingEnabled(enabled: Boolean) {
-        _crashReportingEnabled.value = enabled
-        val params = SetCrashReportingEnabledInteractor.Params(enabled)
-        interactorRunner.launch(setCrashReportingEnabledInteractor, params) {
-            // No-op, the state above is the only publisher.
-        }
+        saveToggle(_crashReportingEnabled, enabled, setCrashReportingEnabledInteractor, SetCrashReportingEnabledInteractor.Params(enabled))
     }
 
     fun setShareDiagnosticsEnabled(enabled: Boolean) {
-        _shareDiagnosticsEnabled.value = enabled
-        interactorRunner.launch(setShareDiagnosticsEnabledInteractor, SetShareDiagnosticsEnabledInteractor.Params(enabled)) {
-            // No-op, the state above is the only publisher.
-        }
+        saveToggle(_shareDiagnosticsEnabled, enabled, setShareDiagnosticsEnabledInteractor, SetShareDiagnosticsEnabledInteractor.Params(enabled))
     }
 
     fun setAffiliateLinksEnabled(enabled: Boolean) {
-        _affiliateLinksEnabled.value = enabled
-        interactorRunner.launch(setAffiliateLinksEnabledInteractor, SetAffiliateLinksEnabledInteractor.Params(enabled)) {
-            // No-op, the state above is the only publisher.
-        }
+        saveToggle(_affiliateLinksEnabled, enabled, setAffiliateLinksEnabledInteractor, SetAffiliateLinksEnabledInteractor.Params(enabled))
     }
 
     fun setShowDebugLogs(enabled: Boolean) {
@@ -351,8 +351,7 @@ class ApplicationSettingsViewModel(
     }
 
     fun setDiscordWebhookEnabled(enabled: Boolean) {
-        _discordWebhookEnabledState.value = enabled
-        saveNotificationToggle(SaveAllNotificationSettingsInteractor.Params(discordEnabled = enabled))
+        saveNotificationToggle(_discordWebhookEnabledState, enabled, SaveAllNotificationSettingsInteractor.Params(discordEnabled = enabled))
     }
 
     private fun setSuccessFeedback(message: String) {
@@ -369,24 +368,32 @@ class ApplicationSettingsViewModel(
             }
     }
 
-    fun testDiscordWebhook() {
+    fun testDiscordWebhook() =
+        sendTestMessage(listOf(discordWebhookUrlState)) {
+            SendNotificationTestMessageInteractor.Params.Discord(discordWebhookUrlState.text)
+        }
+
+    /** Sends the message built by [params], unless one of the [fields] it needs is invalid: that field then says why. */
+    private fun sendTestMessage(
+        fields: List<StringTextFieldState>,
+        params: () -> SendNotificationTestMessageInteractor.Params,
+    ) {
+        if (!validateAll(fields)) return
+        val testParams = params()
         scope.launch(dispatcherProvider.io) {
-            val params = SendNotificationTestMessageInteractor.Params.Discord(discordWebhookUrlState.text)
-            sendNotificationTestMessageInteractor(params) { result ->
+            sendNotificationTestMessageInteractor(testParams) { result ->
                 withContext(dispatcherProvider.main) {
                     when (result) {
-                        is SuspendableResult.Success -> {
-                            setSuccessFeedback(FEEDBACK_TEST_NOTIFICATION_SUCCESS)
-                        }
-
-                        is SuspendableResult.Failure -> {
-                            setErrorFeedback(FEEDBACK_TEST_NOTIFICATION_FAILURE)
-                        }
+                        is SuspendableResult.Success -> setSuccessFeedback(FEEDBACK_TEST_NOTIFICATION_SUCCESS)
+                        is SuspendableResult.Failure -> setErrorFeedback(FEEDBACK_TEST_NOTIFICATION_FAILURE)
                     }
                 }
             }
         }
     }
+
+    /** Validates every field (no short-circuit) so all errors show at once. */
+    private fun validateAll(fields: List<StringTextFieldState>): Boolean = fields.map { it.validate() }.all { it }
 
     fun openUrl(url: String) {
         val params = OpenUrlInteractor.Params(url)
@@ -403,79 +410,47 @@ class ApplicationSettingsViewModel(
     }
 
     fun setTelegramEnabled(enabled: Boolean) {
-        _telegramEnabled.value = enabled
-        saveNotificationToggle(SaveAllNotificationSettingsInteractor.Params(telegramEnabled = enabled))
+        saveNotificationToggle(_telegramEnabled, enabled, SaveAllNotificationSettingsInteractor.Params(telegramEnabled = enabled))
     }
 
     fun setEmailEnabled(enabled: Boolean) {
-        _emailEnabled.value = enabled
-        saveNotificationToggle(SaveAllNotificationSettingsInteractor.Params(emailEnabled = enabled))
+        saveNotificationToggle(_emailEnabled, enabled, SaveAllNotificationSettingsInteractor.Params(emailEnabled = enabled))
     }
 
     /**
      * Channel toggles save on click like every other toggle on the screen; only the channel's own
      * flag is written, so half-typed fields in its panel wait for that panel's Save.
      */
-    private fun saveNotificationToggle(params: SaveAllNotificationSettingsInteractor.Params) {
-        interactorRunner.launch(saveAllNotificationSettingsInteractor, params) {
-            // No-op, the state above is the only publisher.
-        }
-    }
+    private fun saveNotificationToggle(
+        state: MutableState<Boolean>,
+        enabled: Boolean,
+        params: SaveAllNotificationSettingsInteractor.Params,
+    ) = saveToggle(state, enabled, saveAllNotificationSettingsInteractor, params)
 
     fun setEmailUseTls(useTls: Boolean) {
         emailUseTls.value = useTls
     }
 
-    fun testTelegramMessage() {
-        scope.launch(dispatcherProvider.io) {
-            val params =
-                SendNotificationTestMessageInteractor.Params.Telegram(
-                    botToken = telegramBotTokenState.text,
-                    chatId = telegramChatIdState.text,
-                )
-            sendNotificationTestMessageInteractor(params) { result ->
-                withContext(dispatcherProvider.main) {
-                    when {
-                        result is SuspendableResult.Success -> {
-                            setSuccessFeedback(FEEDBACK_TEST_NOTIFICATION_SUCCESS)
-                        }
-
-                        result is SuspendableResult.Failure -> {
-                            setErrorFeedback(FEEDBACK_TEST_NOTIFICATION_FAILURE)
-                        }
-                    }
-                }
-            }
+    fun testTelegramMessage() =
+        sendTestMessage(listOf(telegramBotTokenState, telegramChatIdState)) {
+            SendNotificationTestMessageInteractor.Params.Telegram(
+                botToken = telegramBotTokenState.text,
+                chatId = telegramChatIdState.text,
+            )
         }
-    }
 
-    fun testEmailMessage() {
-        scope.launch(dispatcherProvider.io) {
-            val params =
-                SendNotificationTestMessageInteractor.Params.Email(
-                    smtpHost = emailSmtpHostState.text,
-                    smtpPort = emailSmtpPortState.text.toIntOrNull() ?: 587,
-                    username = emailUsernameState.text,
-                    password = emailPasswordState.text,
-                    from = emailFromState.text,
-                    to = emailToState.text,
-                    useTls = emailUseTls.value,
-                )
-            sendNotificationTestMessageInteractor(params) { result ->
-                withContext(dispatcherProvider.main) {
-                    when {
-                        result is SuspendableResult.Success -> {
-                            setSuccessFeedback(FEEDBACK_TEST_NOTIFICATION_SUCCESS)
-                        }
-
-                        result is SuspendableResult.Failure -> {
-                            setErrorFeedback(FEEDBACK_TEST_NOTIFICATION_FAILURE)
-                        }
-                    }
-                }
-            }
+    fun testEmailMessage() =
+        sendTestMessage(listOf(emailSmtpHostState, emailSmtpPortState, emailFromState, emailToState)) {
+            SendNotificationTestMessageInteractor.Params.Email(
+                smtpHost = emailSmtpHostState.text,
+                smtpPort = emailSmtpPortState.text.toInt(),
+                username = emailUsernameState.text,
+                password = emailPasswordState.text,
+                from = emailFromState.text,
+                to = emailToState.text,
+                useTls = emailUseTls.value,
+            )
         }
-    }
 
     fun saveAllNotifications() {
         // Only enabled channels must be complete; a disabled channel may hold half-typed values.
@@ -487,8 +462,7 @@ class ApplicationSettingsViewModel(
                     addAll(listOf(emailSmtpHostState, emailSmtpPortState, emailFromState, emailToState))
                 }
             }
-        // validate() every field (no short-circuit) so all errors show at once.
-        if (!fieldsToValidate.map { it.validate() }.all { it }) return
+        if (!validateAll(fieldsToValidate)) return
 
         val params =
             SaveAllNotificationSettingsInteractor.Params(
@@ -544,14 +518,13 @@ class ApplicationSettingsViewModel(
             scope.launch(dispatcherProvider.io) {
                 // Store builds: open store URL
                 if (BuildConfig.IS_STORE_BUILD) {
-                    version.storeUrl?.let { url ->
-                        openUrlInteractor(OpenUrlInteractor.Params(url)) { }
-                    }
+                    version.storeUrl?.let(::openUrl)
                     return@launch
                 }
                 // Direct builds: download
                 withContext(dispatcherProvider.main) {
                     _updateDownloadProgress.value = 0f
+                    _updateDownloadStatus.value = DOWNLOAD_STATUS_DOWNLOADING
                 }
                 downloadLatestAppVersionInteractor(Interactor.None()).collectLatest { downloadResult ->
                     when (downloadResult) {

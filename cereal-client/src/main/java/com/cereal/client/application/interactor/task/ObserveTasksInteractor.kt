@@ -5,8 +5,10 @@ import com.cereal.client.application.Interactor
 import com.cereal.client.domain.model.task.Task
 import com.cereal.client.domain.repository.TasksRepository
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.transform
 
 @OptIn(FlowPreview::class)
 class ObserveTasksInteractor(
@@ -15,14 +17,18 @@ class ObserveTasksInteractor(
     override suspend fun run(params: Interactor.None): Flow<List<Task>> =
         tasksRepository
             .getAllTasks()
-            .debounce(DEBOUNCE_MS)
+            .conflate()
+            .transform {
+                emit(it)
+                delay(MIN_INTERVAL_MS)
+            }
 
     companion object {
         /**
-         * Debounce interval applied to task-list emissions. Rapidly looping scripts can produce
-         * status updates every 50 ms; debouncing coalesces these bursts so the UI layer only
-         * recomposes at a reasonable rate while remaining visually responsive.
+         * Minimum time between task-list emissions. Rapidly looping scripts can produce status
+         * updates every 50 ms; only the latest is emitted per interval so the UI recomposes at a
+         * reasonable rate. Not a debounce: that emits nothing for as long as the updates keep coming.
          */
-        const val DEBOUNCE_MS = 100L
+        const val MIN_INTERVAL_MS = 100L
     }
 }

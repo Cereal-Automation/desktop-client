@@ -35,6 +35,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -494,11 +496,13 @@ private fun ProxyHealthCheckIntervalRow(
             horizontalArrangement = Arrangement.spacedBy(CerealTheme.spacing.xs),
         ) {
             com.cereal.client.domain.model.settings.ProxyHealthCheckInterval.entries.forEach { option ->
+                val isSelected = option == selected
                 SettingsSmallButton(
                     text = stringResource(option.labelResource()),
                     onClick = { onSelect(option) },
+                    modifier = Modifier.semantics { this.selected = isSelected },
                     variant =
-                        if (option == selected) {
+                        if (isSelected) {
                             SettingsButtonVariant.Primary
                         } else {
                             SettingsButtonVariant.Flat

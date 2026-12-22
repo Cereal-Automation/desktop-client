@@ -15,8 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -49,8 +52,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -143,6 +149,7 @@ fun SyncProxiesDialog(
     onStartSync: () -> Unit,
     onRunInBackground: () -> Unit,
     onSyncMore: () -> Unit,
+    onViewGroup: (String) -> Unit,
 ) {
     Popup(
         alignment = Alignment.Center,
@@ -168,6 +175,8 @@ fun SyncProxiesDialog(
                     modifier =
                         Modifier
                             .fillMaxWidth()
+                            // Give way to the footer, so its buttons stay reachable in a short window.
+                            .weight(1f, fill = false)
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 20.dp, vertical = 18.dp),
                 ) {
@@ -184,6 +193,7 @@ fun SyncProxiesDialog(
                                 onTargetModeChanged = onTargetModeChanged,
                                 onNewGroupNameChanged = onNewGroupNameChanged,
                                 onExistingGroupSelected = onExistingGroupSelected,
+                                onStartSync = onStartSync,
                             )
                         }
 
@@ -196,7 +206,7 @@ fun SyncProxiesDialog(
                         }
                     }
                 }
-                SyncFooter(state, onClose, onStartSync, onRunInBackground, onSyncMore)
+                SyncFooter(state, onClose, onStartSync, onRunInBackground, onSyncMore, onViewGroup)
             }
         }
     }
@@ -305,12 +315,13 @@ private fun ConfigureStep(
     onTargetModeChanged: (SyncTargetMode) -> Unit,
     onNewGroupNameChanged: (String) -> Unit,
     onExistingGroupSelected: (String) -> Unit,
+    onStartSync: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (state.failed) {
             InlineBanner(
                 icon = Icons.Outlined.ErrorOutline,
-                text = stringResource(Res.string.proxies_sync_failed_title),
+                text = listOfNotNull(stringResource(Res.string.proxies_sync_failed_title), state.failureMessage).joinToString("\n"),
                 color = MaterialTheme.colorScheme.error,
             )
         }
@@ -437,6 +448,8 @@ private fun ConfigureStep(
                         onValueChange = onNewGroupNameChanged,
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = stringResource(Res.string.proxies_sync_target_new_placeholder),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { onStartSync() }),
                     )
                 }
 
@@ -556,10 +569,10 @@ private fun DoneStep(state: SyncWizardState.Open) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
-                modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(8.dp)),
+                modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.Storage, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.Storage, contentDescription = null, tint = CerealTheme.colorScheme.contentSecondary, modifier = Modifier.size(18.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
                 CerealText(
@@ -603,6 +616,7 @@ private fun SyncFooter(
     onStartSync: () -> Unit,
     onRunInBackground: () -> Unit,
     onSyncMore: () -> Unit,
+    onViewGroup: (String) -> Unit,
 ) {
     Row(
         modifier =
@@ -650,7 +664,11 @@ private fun SyncFooter(
                     CerealText(stringResource(Res.string.proxies_sync_done_more), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                CerealButton(onClick = onClose, text = stringResource(Res.string.proxies_sync_done_view), type = CerealButtonType.Primary)
+                CerealButton(
+                    onClick = { state.done?.let { onViewGroup(it.groupId) } },
+                    text = stringResource(Res.string.proxies_sync_done_view),
+                    type = CerealButtonType.Primary,
+                )
             }
         }
     }
@@ -706,7 +724,7 @@ private fun SessionOption(
                     if (selected) MaterialTheme.colorScheme.primary else CerealTheme.colorScheme.border,
                     RoundedCornerShape(8.dp),
                 ).background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent, RoundedCornerShape(8.dp))
-                .clickable(onClick = onClick)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -730,7 +748,7 @@ private fun RadioOption(
                     if (selected) MaterialTheme.colorScheme.primary else CerealTheme.colorScheme.border,
                     RoundedCornerShape(8.dp),
                 ).background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent, RoundedCornerShape(8.dp))
-                .clickable(onClick = onClick)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .padding(horizontal = CerealTheme.spacing.md, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),
@@ -783,7 +801,7 @@ private fun Dropdown(
                     .height(40.dp)
                     .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
-                    .clickable { expanded = true }
+                    .clickable(role = Role.DropdownList) { expanded = true }
                     .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -792,6 +810,9 @@ private fun Dropdown(
                 text = value.ifBlank { placeholder },
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (value.isBlank()) CerealTheme.colorScheme.contentTertiary else MaterialTheme.colorScheme.onBackground,
+                // The box has a fixed height; a long group name would wrap and clip.
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             Icon(Icons.Outlined.ExpandMore, contentDescription = null, tint = CerealTheme.colorScheme.contentTertiary, modifier = Modifier.size(16.dp))
@@ -816,7 +837,7 @@ private fun Dropdown(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .clickable {
+                                    .selectable(selected = label == value) {
                                         onPick(key)
                                         expanded = false
                                     }.padding(horizontal = 10.dp, vertical = 9.dp),

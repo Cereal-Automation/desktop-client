@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,6 +35,7 @@ import com.cereal.client.domain.model.script.configuration.BOOLEAN_TRUE_VALUES
 import com.cereal.client.domain.model.script.configuration.ConfigItemType
 import com.cereal.client.domain.model.script.configuration.ScriptConfigurationItemDefinition
 import com.cereal.client.domain.model.script.configuration.constantNames
+import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealOutlinedButton
@@ -75,6 +77,8 @@ fun ImportFromFileDialog(
                 parameters = { parametersOf(coroutineScope, datasetType) },
             )
         },
+    // Disables the import button while the caller is still importing a previously confirmed file.
+    isImporting: Boolean = false,
     closeDialog: () -> Unit,
     importFile: (file: File) -> Unit,
 ) {
@@ -125,7 +129,12 @@ fun ImportFromFileDialog(
             if (errorMessage != null) {
                 CerealText(
                     text = errorMessage,
-                    modifier = Modifier.announceChanges(),
+                    // A file can have many problems; scroll them instead of pushing the buttons out of the dialog.
+                    modifier =
+                        Modifier
+                            .heightIn(max = 80.dp)
+                            .verticalScroll(rememberScrollState())
+                            .announceChanges(),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -146,6 +155,8 @@ fun ImportFromFileDialog(
                                 append(" ")
                                 append(selectedFile.file.name)
                             },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     CerealText(
@@ -204,7 +215,7 @@ fun ImportFromFileDialog(
                             importFile(it)
                         }
                     },
-                    enabled = selectedFile != null,
+                    enabled = selectedFile != null && !isImporting,
                     modifier =
                         Modifier
                             .testTag("import_button")
@@ -215,6 +226,8 @@ fun ImportFromFileDialog(
             }
         }
     }
+
+    errorView(viewModel.errorAction)
 }
 
 /**

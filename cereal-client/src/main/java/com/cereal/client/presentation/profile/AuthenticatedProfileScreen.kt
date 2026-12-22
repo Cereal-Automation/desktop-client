@@ -25,8 +25,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cereal.client.application.ApplicationConfig
+import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.util.initialsOf
 import com.cereal.client.presentation.view.CerealButtonType
@@ -68,6 +70,8 @@ fun AuthenticatedProfileScreen(
             onDismiss = { showLogoutConfirm.value = false },
         )
     }
+
+    errorView(vm.errorAction)
 
     Scaffold(modifier = Modifier.fillMaxSize()) { paddingValues ->
         Box(
@@ -119,6 +123,7 @@ fun AuthenticatedProfileScreen(
                                 MaterialTheme.typography.titleLarge.copy(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 ),
+                            textAlign = TextAlign.Center,
                         )
 
                         CerealText(
@@ -128,6 +133,7 @@ fun AuthenticatedProfileScreen(
                                     .orEmpty(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = CerealTheme.colorScheme.contentSecondary,
+                            textAlign = TextAlign.Center,
                             modifier = Modifier.padding(top = CerealTheme.spacing.xxs),
                         )
                     }
@@ -166,6 +172,7 @@ fun AuthenticatedProfileScreen(
                     ) {
                         CerealOutlinedButton(
                             onClick = { showLogoutConfirm.value = true },
+                            enabled = !vm.isLoggingOut.value,
                             type = CerealButtonType.Neutral,
                         ) {
                             CerealText(text = stringResource(Res.string.logout))
