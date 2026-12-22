@@ -338,7 +338,7 @@ private fun ModelLabel(model: LlmModelUiModel) {
 private fun FreeBadge() = Badge(stringResource(Res.string.ai_model_free), CerealTheme.colorScheme.success)
 
 @Composable
-private fun RecommendedBadge() = Badge(stringResource(Res.string.ai_model_recommended), MaterialTheme.colorScheme.primary)
+private fun RecommendedBadge() = Badge(stringResource(Res.string.ai_model_recommended), CerealTheme.colorScheme.info)
 
 @Composable
 private fun Badge(

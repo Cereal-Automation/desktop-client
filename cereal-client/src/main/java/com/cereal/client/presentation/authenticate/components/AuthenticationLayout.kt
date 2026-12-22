@@ -267,7 +267,7 @@ fun AuthErrorMessage(
     modifier: Modifier = Modifier,
 ) {
     val shape = MaterialTheme.shapes.medium
-    val red = MaterialTheme.colorScheme.primary
+    val red = MaterialTheme.colorScheme.error
     Row(
         modifier =
             modifier
