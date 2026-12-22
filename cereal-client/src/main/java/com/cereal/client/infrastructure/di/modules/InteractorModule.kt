@@ -146,7 +146,7 @@ object InteractorModule {
             factory { GetPreviousRunModelsInteractor(get()) }
             factory { GetAiBrowserAgentListingInteractor(get()) }
             factory { InstallAiBrowserAgentInteractor(get(), get()) }
-            factory { GetScriptsInGroupInteractor(get(), get()) }
+            factory { GetScriptsInGroupInteractor(get()) }
             factory { SyncScriptsOnScriptSelectionInteractor(get()) }
             factory { StartChildScriptInteractor(get(), get(), get()) }
             factory { DeleteDatasetItemInteractor(get()) }
