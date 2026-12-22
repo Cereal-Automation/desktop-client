@@ -46,18 +46,18 @@ class ScriptConfigurationItemDefinitionCustomDatasetFieldValidator(
             val fieldValue = scriptConfig.valueForKey(itemDefinition.key)
             when {
                 fieldValue == ScriptConfigValue.NullScriptConfigValue -> {
-                    return "A dataset with '${itemDefinition.key}' in it is required."
+                    return "Choose a dataset that includes the '${itemDefinition.key}' column."
                 }
 
                 fieldValue is ScriptConfigValue.SequenceScriptConfigValue &&
                     fieldValue.values.any { it == ScriptConfigValue.NullScriptConfigValue } -> {
-                    return "'${itemDefinition.key}' is required but contains empty values."
+                    return "Some records have no '${itemDefinition.key}'. Fill them in to use this dataset."
                 }
             }
         }
 
         itemDefinition.stateModifier?.getError(scriptConfig)?.let { error ->
-            return "'${itemDefinition.key}' contains an invalid value: $error"
+            return "Check the '${itemDefinition.key}' column: $error"
         }
         return null
     }

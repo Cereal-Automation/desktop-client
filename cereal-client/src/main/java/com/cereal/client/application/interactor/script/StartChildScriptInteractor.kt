@@ -66,6 +66,6 @@ class StartChildScriptInteractor(
     )
 }
 
-class ScriptNotFoundException : CerealException("This script couldn't start because part of it is missing. Please reinstall it from the marketplace.")
+class ScriptNotFoundException : CerealException("This script couldn't start because part of it is missing. Reinstall it from the marketplace.")
 
-class ScriptConfigurationNotFoundException : CerealException("This script couldn't start because part of its setup is missing. Please reinstall it from the marketplace.")
+class ScriptConfigurationNotFoundException : CerealException("This script couldn't start because part of its setup is missing. Reinstall it from the marketplace.")

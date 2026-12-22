@@ -166,7 +166,7 @@ class MarketplaceViewModel(
                             is SuspendableResult.Failure -> {
                                 val message =
                                     result.error.localizedMessage
-                                        ?: "An unexpected error occurred."
+                                        ?: "Something went wrong. Try again, or contact support if it keeps happening."
                                 if (append) {
                                     loadMoreError.value = message
                                 } else {

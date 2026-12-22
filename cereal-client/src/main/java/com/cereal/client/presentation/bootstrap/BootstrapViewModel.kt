@@ -98,7 +98,7 @@ class BootstrapViewModel(
             // Fetching the metadata, or a download of unknown length, reports no progress of its own.
             withContext(dispatcherProvider.main) {
                 progress.value = 0f
-                progressStatus.value = "Downloading update..."
+                progressStatus.value = "Downloading update…"
                 resetLoadingIndicatorTimer()
             }
 
@@ -269,15 +269,15 @@ class BootstrapViewModel(
 
     private fun BootstrapState.toText(): String =
         when (this) {
-            BootstrapState.BootingUp -> "Booting"
-            BootstrapState.CheckingApplicationFiles -> "Checking application files"
-            BootstrapState.LoadingScriptConfigurationFiles -> "Loading script configuration files"
+            BootstrapState.BootingUp -> "Starting up"
+            BootstrapState.CheckingApplicationFiles -> "Checking app files"
+            BootstrapState.LoadingScriptConfigurationFiles -> "Loading script settings"
             BootstrapState.InitializeDiscord -> "Connecting to Discord"
-            BootstrapState.ValidatingDirectories -> "Validating application files"
+            BootstrapState.ValidatingDirectories -> "Verifying app files"
             BootstrapState.Finishing -> "Starting Cereal"
             BootstrapState.Finished -> "Ready"
             BootstrapState.RestoringTasks -> "Restoring tasks"
-            BootstrapState.RestoreUser -> "Checking authentication"
+            BootstrapState.RestoreUser -> "Checking your account"
             is BootstrapState.SynchronizeScripts -> countText()
             BootstrapState.CheckingForUpdates -> "Checking for updates"
             is BootstrapState.Interrupted -> "Waiting for your response…"

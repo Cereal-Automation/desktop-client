@@ -214,6 +214,6 @@ class ScriptDetailViewModel(
         // Mirrors R.string.script_update_required_message; resolved here because the install result is handled
         // off the Compose thread.
         private const val UPDATE_REQUIRED_MESSAGE =
-            "This script requires a newer version of Cereal. Update your client to use it."
+            "This script needs a newer version of Cereal. Update Cereal to use it."
     }
 }

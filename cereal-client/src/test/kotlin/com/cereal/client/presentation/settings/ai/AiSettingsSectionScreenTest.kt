@@ -299,7 +299,7 @@ class AiSettingsSectionScreenTest {
 
             onNodeWithText("Save").performClick()
 
-            awaitText("Bad API key")
+            awaitText("The provider rejected this API key")
             assertNull(savedConfig())
         }
 }

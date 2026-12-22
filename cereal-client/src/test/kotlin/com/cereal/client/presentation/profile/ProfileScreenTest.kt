@@ -23,9 +23,9 @@ class ProfileScreenTest {
             setScreenContent { ProfileScreen() }
 
             // The user loads asynchronously and the screen renders nothing until it has.
-            waitUntilAtLeastOneExists(hasText("Guest Profile"), timeoutMillis = 5_000)
+            waitUntilAtLeastOneExists(hasText("Guest profile"), timeoutMillis = 5_000)
 
-            onNodeWithText("Guest Profile").assertIsDisplayed()
+            onNodeWithText("Guest profile").assertIsDisplayed()
             onNodeWithText("Create account").assertIsDisplayed()
             onNodeWithText("Sign in").assertIsDisplayed()
         }

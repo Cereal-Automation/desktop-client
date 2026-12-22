@@ -8,5 +8,5 @@ import com.cereal.client.application.exception.CerealException
  */
 class PaidSubscriptionActiveException :
     CerealException(
-        "This script has an active paid subscription. Please visit the marketplace website to manage your subscriptions.",
+        "You have a paid subscription to this script. Cancel it on the marketplace website first, then uninstall the script.",
     )

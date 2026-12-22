@@ -8,9 +8,9 @@ class EmailToState : TrimmedTextFieldState(validators = listOf(RequiredStringFie
 class EmailValidator : StringFieldValidator {
     override fun validate(value: String?): String? =
         if (value.isNullOrBlank()) {
-            "Email address is required"
+            "Enter an email address"
         } else if (!value.matches(EMAIL_REGEX)) {
-            "Invalid email address format"
+            "Enter a full email address, like you@example.com"
         } else {
             null
         }

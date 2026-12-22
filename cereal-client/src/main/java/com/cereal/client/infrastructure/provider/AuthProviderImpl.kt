@@ -88,7 +88,7 @@ class AuthProviderImpl(
             return loginResponse.user.toDomain(loginResponse.token)
         } catch (_: AuthenticationException) {
             // An invalid/expired one-time code — surface as a domain error like the password path does.
-            throw OAuthAuthenticationException("Sign-in could not be completed. Please try again.")
+            throw OAuthAuthenticationException("Sign-in wasn't completed. Try again.")
         }
     }
 
@@ -176,7 +176,7 @@ class AuthProviderImpl(
  */
 private fun ApiException.throwIfThrottled() {
     if (httpStatus == HTTP_TOO_MANY_REQUESTS) {
-        throw CerealException("Too many attempts. Please wait a minute and try again.", this)
+        throw CerealException("Too many attempts. Wait a minute and try again.", this)
     }
 }
 

@@ -6,7 +6,7 @@ import com.cereal.client.domain.model.datasets.InvalidDatasetFileException
 class InvalidFileException(
     message: String,
     cause: Throwable? = null,
-) : CerealException("The provided file is invalid: $message", cause)
+) : CerealException("This file can't be imported. $message", cause)
 
 /**
  * Translates the domain's rejection of a file into the user-facing error the import dialog renders.

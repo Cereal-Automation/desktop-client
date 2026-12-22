@@ -7,9 +7,9 @@ class EmailSmtpPortState : TrimmedTextFieldState(validators = listOf(RequiredStr
 class EmailPortValidator : com.cereal.client.presentation.view.fields.validator.StringFieldValidator {
     override fun validate(value: String?): String? =
         if (value.isNullOrBlank()) {
-            "Port is required"
+            "Enter a port"
         } else if (value.toIntOrNull() == null || value.toInt() !in 1..MAX_TCP_PORT) {
-            "Invalid port number. Must be between 1 and $MAX_TCP_PORT"
+            "Enter a port between 1 and $MAX_TCP_PORT"
         } else {
             null
         }

@@ -6,7 +6,7 @@ import com.cereal.client.presentation.util.exhaustive
 import com.github.kittinunf.result.coroutines.SuspendableResult
 
 const val DEFAULT_ERROR_MESSAGE =
-    "An unexpected error occurred, we are notified about this and will fix it asap."
+    "Something went wrong. Try again, or contact support if it keeps happening."
 
 class ErrorResolver {
     private val _errorAction = mutableStateOf<ErrorAction>(ErrorAction.None)

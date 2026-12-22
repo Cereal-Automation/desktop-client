@@ -116,7 +116,7 @@ class ScriptDetailDialogTest {
     fun clickingStartNewInstanceInvokesCallbackWithPublicIdentifier() =
         runScreenTest {
             // Seed the in-memory script repository so the script reads as already installed, which is
-            // the only install state that surfaces the "Start new instance" button. The interactor
+            // the only install state that surfaces the "New task setup" button. The interactor
             // matches an installed package by its manifest packageName, so seed it with the script's
             // public identifier.
             val scriptRepository =
@@ -133,10 +133,10 @@ class ScriptDetailDialogTest {
             }
 
             waitUntil(timeoutMillis = 5_000) {
-                onAllNodes(hasText("Start new instance")).fetchSemanticsNodes().isNotEmpty()
+                onAllNodes(hasText("New task setup")).fetchSemanticsNodes().isNotEmpty()
             }
             onNodeWithText("Uninstall").assertExists()
-            onNodeWithText("Start new instance").performClick()
+            onNodeWithText("New task setup").performClick()
             waitForIdle()
 
             assertEquals(listOf(SCRIPT_PUBLIC_ID), started)
@@ -150,7 +150,7 @@ class ScriptDetailDialogTest {
             setScreenContent { ScriptDetailDialog(script = anAgentListing(), onDismiss = {}) }
 
             waitUntil(timeoutMillis = 5_000) {
-                onAllNodes(hasText("Start new instance")).fetchSemanticsNodes().isNotEmpty()
+                onAllNodes(hasText("New task setup")).fetchSemanticsNodes().isNotEmpty()
             }
             onNodeWithText("Uninstall").assertDoesNotExist()
         }

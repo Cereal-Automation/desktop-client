@@ -112,7 +112,7 @@ class LlmComponentImplTest {
             val error = assertThrows<LlmException.RateLimited> { component.complete(request) }
 
             assertEquals(30.seconds, error.retryAfter)
-            assertEquals("The AI provider is rate limiting requests. Try again later.", error.message)
+            assertEquals("You've reached the AI provider's request limit. Try again later.", error.message)
         }
 
     @Test

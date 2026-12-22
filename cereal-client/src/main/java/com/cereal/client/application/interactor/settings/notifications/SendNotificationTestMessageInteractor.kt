@@ -21,7 +21,7 @@ class SendNotificationTestMessageInteractor(
                 is Params.System -> {
                     SystemNotificationData(
                         title = "Desktop Notification Test",
-                        message = "This is a test notification from Cereal! Your desktop notifications are working correctly.",
+                        message = "This is a test from Cereal. Desktop notifications are working.",
                     )
                 }
 
@@ -34,8 +34,7 @@ class SendNotificationTestMessageInteractor(
                                 DiscordEmbed(
                                     title = "Success!",
                                     description =
-                                        "This is a test from Cereal using your webhook! " +
-                                            "By seeing this message, it means your webhook is setup correctly.",
+                                        "This is a test from Cereal. Your webhook is set up correctly.",
                                     color = "6613812",
                                 ),
                             ),
@@ -44,7 +43,7 @@ class SendNotificationTestMessageInteractor(
 
                 is Params.Telegram -> {
                     TelegramNotificationData(
-                        text = "🔔 *Telegram Test*\n\nThis is a test message from Cereal!\n\n✅ Your Telegram integration is working correctly.",
+                        text = "🔔 *Telegram Test*\n\nThis is a test from Cereal. Telegram notifications are working.",
                         parseMode = TelegramParseMode.MARKDOWN,
                         botToken = params.botToken,
                         chatId = params.chatId,
@@ -54,7 +53,7 @@ class SendNotificationTestMessageInteractor(
                 is Params.Email -> {
                     EmailNotificationData(
                         subject = "Cereal Email Test",
-                        body = "📧 Email Test\n\nThis is a test email from Cereal!\n\n✅ Your email integration is working correctly.",
+                        body = "📧 Email Test\n\nThis is a test from Cereal. Email notifications are working.",
                         smtpHost = params.smtpHost,
                         smtpPort = params.smtpPort,
                         username = params.username,

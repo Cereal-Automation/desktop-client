@@ -24,11 +24,11 @@ class GuestProfileScreenTest {
                 GuestProfileScreen(onLoginClick = {}, onCreateAccountClick = {})
             }
 
-            onNodeWithText("Guest Profile").assertIsDisplayed()
+            onNodeWithText("Guest profile").assertIsDisplayed()
             onNodeWithText("Create account").assertIsDisplayed()
             onNodeWithText("Sign in").assertIsDisplayed()
             // The locked-features card sits below the fold; assert it exists in the tree.
-            onNodeWithText("Locked features".uppercase()).assertExists()
+            onNodeWithText("Available with an account".uppercase()).assertExists()
             onNodeWithText("Premium scripts").assertExists()
             onNodeWithText("Cloud sync").assertExists()
             onNodeWithText("Community").assertExists()

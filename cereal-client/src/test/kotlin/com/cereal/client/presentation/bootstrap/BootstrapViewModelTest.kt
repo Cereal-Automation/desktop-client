@@ -79,7 +79,7 @@ class BootstrapViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(0.05f, viewModel.progress.value)
-        assertEquals("Booting", viewModel.progressStatus.value)
+        assertEquals("Starting up", viewModel.progressStatus.value)
         assertFalse(viewModel.windowClosed.value)
     }
 
@@ -324,7 +324,7 @@ class BootstrapViewModelTest {
         viewModel.onConfirmUserAction()
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("Downloading update...", viewModel.progressStatus.value)
+        assertEquals("Downloading update…", viewModel.progressStatus.value)
     }
 
     @Test

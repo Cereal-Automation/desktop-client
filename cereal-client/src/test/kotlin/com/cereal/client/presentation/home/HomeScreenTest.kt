@@ -162,7 +162,7 @@ class HomeScreenTest {
             enterApiKey("bad-key")
             onNodeWithText("Connect").performClick()
 
-            awaitText("Bad API key: the provider rejected it.")
+            awaitText("The provider rejected this API key. Check the key and try again.")
             onNodeWithText("Connect an AI model").assertIsDisplayed()
             assertNull(savedConfig())
         }

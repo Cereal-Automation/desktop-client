@@ -191,6 +191,6 @@ class ScriptConfigurationItemDefinitionValidatorsTest {
         val error = validator.validate(group)
 
         assertNotNull(error)
-        assertEquals("A dataset with 'email' in it is required.", error)
+        assertEquals("Choose a dataset that includes the 'email' column.", error)
     }
 }

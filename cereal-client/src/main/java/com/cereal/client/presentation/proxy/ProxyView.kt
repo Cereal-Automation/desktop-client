@@ -116,7 +116,6 @@ import com.cereal_automation.cereal_client.generated.resources.proxies_column_en
 import com.cereal_automation.cereal_client.generated.resources.proxies_column_name
 import com.cereal_automation.cereal_client.generated.resources.proxies_delete_failing_confirm
 import com.cereal_automation.cereal_client.generated.resources.proxies_delete_failing_message
-import com.cereal_automation.cereal_client.generated.resources.proxies_delete_failing_message_one
 import com.cereal_automation.cereal_client.generated.resources.proxies_delete_failing_title
 import com.cereal_automation.cereal_client.generated.resources.proxies_delete_group_message
 import com.cereal_automation.cereal_client.generated.resources.proxies_delete_group_title
@@ -364,12 +363,7 @@ fun ProxiesScreen(
         is ProxyViewState.DialogState.ConfirmDeleteFailing -> {
             ConfirmationDialog(
                 title = stringResource(Res.string.proxies_delete_failing_title),
-                message =
-                    if (state.failedCount == 1) {
-                        stringResource(Res.string.proxies_delete_failing_message_one)
-                    } else {
-                        stringResource(Res.string.proxies_delete_failing_message, state.failedCount)
-                    },
+                message = pluralStringResource(Res.plurals.proxies_delete_failing_message, state.failedCount, state.failedCount),
                 confirmButtonText = stringResource(Res.string.proxies_delete_failing_confirm),
                 isDestructive = true,
                 onConfirm = { viewModel.onDeleteFailingProxiesConfirmed() },

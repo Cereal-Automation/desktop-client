@@ -597,14 +597,14 @@ class ApplicationSettingsViewModel(
     }
 
     companion object {
-        private const val FEEDBACK_TEST_NOTIFICATION_SUCCESS = "Test notification sent successfully!"
+        private const val FEEDBACK_TEST_NOTIFICATION_SUCCESS = "Test notification sent."
         private const val FEEDBACK_TEST_NOTIFICATION_FAILURE =
-            "Failed to send test notification. Please check your settings and try again."
-        private const val FEEDBACK_NOTIFICATION_SETTINGS_SAVED = "Notification settings saved successfully!"
-        private const val FEEDBACK_UP_TO_DATE = "You're up to date!"
+            "Couldn't send the test notification. Check your settings and try again."
+        private const val FEEDBACK_NOTIFICATION_SETTINGS_SAVED = "Notification settings saved."
+        private const val FEEDBACK_UP_TO_DATE = "You're up to date."
         private const val FEEDBACK_INSTALLER_MANUAL =
-            "Couldn't open the installer automatically. Your download is here: %s"
-        private const val DOWNLOAD_STATUS_DOWNLOADING = "Downloading update..."
+            "Couldn't start the installer. Open it yourself to finish updating: %s"
+        private const val DOWNLOAD_STATUS_DOWNLOADING = "Downloading update…"
         private const val DOWNLOAD_STATUS_FINISHED = "Finished"
         private const val PERCENT_MAX = 100f
     }

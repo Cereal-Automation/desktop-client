@@ -417,12 +417,12 @@ class ScriptSelectionViewModel(
             buildString {
                 exception.numberOfConcurrentTasksLimited?.let {
                     appendLine(
-                        "The selected '${it.definition.name}' contains fewer records (${it.numberOfRecords}) than the number of concurrent tasks. Because of this, the number of concurrent tasks will be limited to ${it.numberOfRecords}.",
+                        "'${it.definition.name}' has fewer records (${it.numberOfRecords}) than you have tasks. The number of tasks will be lowered to ${it.numberOfRecords}.",
                     )
                 }
                 exception.recordsUsedByMultipleTasks.forEach {
                     appendLine(
-                        "The selected '${it.definition.name}' contains fewer records (${it.numberOfRecords}) than the number of concurrent tasks. Because of this, records in '${it.definition.name}' will be used by multiple tasks.",
+                        "'${it.definition.name}' has fewer records (${it.numberOfRecords}) than you have tasks. Some records will be used by more than one task.",
                     )
                 }
             }
@@ -469,7 +469,7 @@ class ScriptSelectionViewModel(
         // are built off the Compose thread (consistent with other user-facing strings in this ViewModel).
         private const val UPDATE_REQUIRED_BADGE = "Update required"
         private const val UPDATE_REQUIRED_MESSAGE =
-            "This script requires a newer version of Cereal. Update your client to use it."
+            "This script needs a newer version of Cereal. Update Cereal to use it."
     }
 }
 

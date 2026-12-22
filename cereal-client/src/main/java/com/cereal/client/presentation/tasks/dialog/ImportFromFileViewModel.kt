@@ -56,11 +56,11 @@ class ImportFromFileViewModel(
                             fileErrorMessage.value =
                                 when (error) {
                                     is InvalidFileException -> {
-                                        error.message ?: "File contains invalid data."
+                                        error.message ?: "This file contains data we can't import. Check it and try again."
                                     }
 
                                     else -> {
-                                        error.message ?: "We couldn't read that file. Please check it and try again."
+                                        error.message ?: "We couldn't read that file. Check it and try again."
                                     }
                                 }
                         })
