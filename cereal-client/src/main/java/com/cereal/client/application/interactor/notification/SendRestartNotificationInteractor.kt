@@ -63,7 +63,7 @@ class SendRestartNotificationInteractor(
         val resumed: Int,
         /** Tasks that should have resumed but couldn't. */
         val needAttention: Int,
-        /** Tasks that were running, but whose setup or the global setting has resume turned off. */
+        /** Tasks that were running, but whose setup has resume turned off. */
         val stayedStopped: Int,
     )
 }

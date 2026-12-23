@@ -82,7 +82,7 @@ object ApplicationModule {
             factory { ScriptInstanceManager(get(), get(), get()) }
             factory { UserAuthManager(get(), get(), get(), get(), get(), get(), get(), get()) }
             single { TaskManager(get(), get(), get(), get(), get(), get(), get(), get()) }
-            single { TaskResumer(get(), get(), get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
+            single { TaskResumer(get(), get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
             single { GoalRunReporter(get(), get(), get(), get()) }
             single { FailureReporter(get(), get(), get(), get()) }
             single { ScriptManager(get(), get(), get(), get()) }

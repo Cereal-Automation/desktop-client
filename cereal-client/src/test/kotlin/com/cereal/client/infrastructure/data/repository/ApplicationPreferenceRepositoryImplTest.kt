@@ -118,14 +118,4 @@ class ApplicationPreferenceRepositoryImplTest {
                 repository.getProxyHealthCheckInterval().first(),
             )
         }
-
-    @Test
-    fun `resume tasks is on until turned off`() =
-        runTest {
-            assertEquals(true, repository.isResumeTasksEnabled())
-
-            repository.setResumeTasksEnabled(false)
-
-            assertEquals(false, repository.isResumeTasksEnabled())
-        }
 }

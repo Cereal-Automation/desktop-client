@@ -24,9 +24,8 @@ import com.cereal.client.application.interactor.settings.privacy.SetAffiliateLin
 import com.cereal.client.application.interactor.settings.privacy.SetCrashReportingEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.SetShareDiagnosticsEnabledInteractor
 import com.cereal.client.application.interactor.settings.proxy.SetProxyHealthCheckIntervalInteractor
-import com.cereal.client.application.interactor.settings.restart.GetRestartSettingsInteractor
+import com.cereal.client.application.interactor.settings.restart.GetRestartNotificationEnabledInteractor
 import com.cereal.client.application.interactor.settings.restart.SetRestartNotificationEnabledInteractor
-import com.cereal.client.application.interactor.settings.restart.SetResumeTasksEnabledInteractor
 import com.cereal.client.domain.model.app.DownloadStatus
 import com.cereal.client.domain.model.app.UpdateInstallResult
 import com.cereal.client.domain.model.app.Version
@@ -76,8 +75,7 @@ class ApplicationSettingsViewModel(
     private val setShareDiagnosticsEnabledInteractor: SetShareDiagnosticsEnabledInteractor,
     private val getAffiliateLinksEnabledInteractor: GetAffiliateLinksEnabledInteractor,
     private val setAffiliateLinksEnabledInteractor: SetAffiliateLinksEnabledInteractor,
-    private val getRestartSettingsInteractor: GetRestartSettingsInteractor,
-    private val setResumeTasksEnabledInteractor: SetResumeTasksEnabledInteractor,
+    private val getRestartNotificationEnabledInteractor: GetRestartNotificationEnabledInteractor,
     private val setRestartNotificationEnabledInteractor: SetRestartNotificationEnabledInteractor,
     private val sendNotificationTestMessageInteractor: SendNotificationTestMessageInteractor,
     private val saveAllNotificationSettingsInteractor: SaveAllNotificationSettingsInteractor,
@@ -118,9 +116,6 @@ class ApplicationSettingsViewModel(
     // Off until the stored value loads, so the default lives only in the repository.
     private val _affiliateLinksEnabled = mutableStateOf(false)
     val affiliateLinksEnabled: State<Boolean> = _affiliateLinksEnabled
-
-    private val _resumeTasksEnabled = mutableStateOf(true)
-    val resumeTasksEnabled: State<Boolean> = _resumeTasksEnabled
 
     private val _restartNotificationEnabled = mutableStateOf(true)
     val restartNotificationEnabled: State<Boolean> = _restartNotificationEnabled
@@ -194,7 +189,7 @@ class ApplicationSettingsViewModel(
         getCrashReportingEnabled()
         getShareDiagnosticsEnabled()
         getAffiliateLinksEnabled()
-        getRestartSettings()
+        getRestartNotificationEnabled()
         scope.launch(dispatcherProvider.io) {
             checkForUpdatesInteractor(Interactor.None()) { result ->
                 if (result is SuspendableResult.Success) {
@@ -239,10 +234,9 @@ class ApplicationSettingsViewModel(
         }
     }
 
-    private fun getRestartSettings() {
-        interactorRunner.launch(getRestartSettingsInteractor, Interactor.None()) { settings ->
-            _resumeTasksEnabled.value = settings.resumeTasks
-            _restartNotificationEnabled.value = settings.notify
+    private fun getRestartNotificationEnabled() {
+        interactorRunner.launch(getRestartNotificationEnabledInteractor, Interactor.None()) { enabled ->
+            _restartNotificationEnabled.value = enabled
         }
     }
 
@@ -354,10 +348,6 @@ class ApplicationSettingsViewModel(
 
     fun setAffiliateLinksEnabled(enabled: Boolean) {
         saveToggle(_affiliateLinksEnabled, enabled, setAffiliateLinksEnabledInteractor, SetAffiliateLinksEnabledInteractor.Params(enabled))
-    }
-
-    fun setResumeTasksEnabled(enabled: Boolean) {
-        saveToggle(_resumeTasksEnabled, enabled, setResumeTasksEnabledInteractor, SetResumeTasksEnabledInteractor.Params(enabled))
     }
 
     fun setRestartNotificationEnabled(enabled: Boolean) {

@@ -7,7 +7,6 @@ import com.cereal.client.infrastructure.data.datasource.auth.UserSession
 import com.cereal.client.infrastructure.data.datasource.database.KeyValueDataSource
 import com.cereal.client.infrastructure.data.datasource.preference.ApplicationPreferenceKey
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class ApplicationPreferenceRepositoryImpl(
@@ -106,14 +105,5 @@ class ApplicationPreferenceRepositoryImpl(
         return keyValueDataSource.getStringByKey(key, userSession.requireUser()).map {
             TaskSetupSort.fromStorageValue(it)
         }
-    }
-
-    override suspend fun isResumeTasksEnabled(): Boolean {
-        val key = ApplicationPreferenceKey.ResumeTasksEnabled
-        return keyValueDataSource.getBooleanByKey(key.key, userSession.requireUser()).first() ?: key.defaultValue
-    }
-
-    override suspend fun setResumeTasksEnabled(enabled: Boolean) {
-        keyValueDataSource.setBooleanByKey(ApplicationPreferenceKey.ResumeTasksEnabled.key, enabled, userSession.requireUser())
     }
 }

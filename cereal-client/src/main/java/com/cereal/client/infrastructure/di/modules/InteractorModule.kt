@@ -102,9 +102,8 @@ import com.cereal.client.application.interactor.settings.privacy.SetCrashReporti
 import com.cereal.client.application.interactor.settings.privacy.SetShareDiagnosticsEnabledInteractor
 import com.cereal.client.application.interactor.settings.proxy.ObserveProxyHealthCheckIntervalInteractor
 import com.cereal.client.application.interactor.settings.proxy.SetProxyHealthCheckIntervalInteractor
-import com.cereal.client.application.interactor.settings.restart.GetRestartSettingsInteractor
+import com.cereal.client.application.interactor.settings.restart.GetRestartNotificationEnabledInteractor
 import com.cereal.client.application.interactor.settings.restart.SetRestartNotificationEnabledInteractor
-import com.cereal.client.application.interactor.settings.restart.SetResumeTasksEnabledInteractor
 import com.cereal.client.application.interactor.task.ChangeScriptPackageInstanceGroupInteractor
 import com.cereal.client.application.interactor.task.CountRunningTasksInteractor
 import com.cereal.client.application.interactor.task.CreateScriptInstanceGroupInteractor
@@ -212,8 +211,7 @@ object InteractorModule {
             factory { SetShareDiagnosticsEnabledInteractor(get(), get()) }
             factory { GetAffiliateLinksEnabledInteractor(get()) }
             factory { SetAffiliateLinksEnabledInteractor(get()) }
-            factory { GetRestartSettingsInteractor(get(), get()) }
-            factory { SetResumeTasksEnabledInteractor(get()) }
+            factory { GetRestartNotificationEnabledInteractor(get()) }
             factory { SetRestartNotificationEnabledInteractor(get()) }
             factory { SendRestartNotificationInteractor(get(), get(), get(), NotificationResolver()) }
             factory { CountRunningTasksInteractor(get()) }

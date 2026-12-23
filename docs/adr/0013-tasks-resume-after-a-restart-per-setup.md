@@ -6,8 +6,7 @@ Status: accepted
 
 Users run tasks around the clock, and a forced operating system restart used to leave every task idle. Tasks that
 were running when Cereal ended can now start again on the next launch (**task resume**). Each task setup decides
-whether its tasks do, and that is off until the user turns it on. One global setting, on by default, switches resume off
-for every setup at once. A task never resumes if the user stopped it, signed out, or closed Cereal themselves (a
+whether its tasks do, and that is off until the user turns it on. A task never resumes if the user stopped it, signed out, or closed Cereal themselves (a
 **user quit**). When Cereal can't tell a user quit from the computer shutting down, it counts as a shutdown.
 
 A script has no saved position, so a resumed script starts over. One that was interrupted while placing an order may
@@ -23,6 +22,9 @@ why existing setups stay off.
 - **Per task group (rejected).** Fewer switches, but a group can hold a monitor next to a checkout.
 - **Let each script declare it (rejected).** Scripts already published would not resume until updated.
 - **Resume after a user quit too (rejected).** Tasks would start again after the user deliberately closed the app.
+
+- **A global switch on top of the one per setup (rejected).** Two switches for one behaviour. The app settings only
+  say where the choice is made.
 
 ## Consequences
 

@@ -18,7 +18,6 @@ class InMemoryApplicationPreferenceRepository : ApplicationPreferenceRepository 
     private val myScriptsIntroDismissed = MutableStateFlow(false)
     private val proxyHealthCheckInterval = MutableStateFlow(ProxyHealthCheckInterval.Default)
     private val taskSetupSort = MutableStateFlow(TaskSetupSort.Default)
-    private val resumeTasksEnabled = MutableStateFlow(true)
 
     override suspend fun setDiscordActivityStatusEnabled(enabled: Boolean) {
         discordActivityStatusEnabled.value = enabled
@@ -61,10 +60,4 @@ class InMemoryApplicationPreferenceRepository : ApplicationPreferenceRepository 
     }
 
     override suspend fun getTaskSetupSort(): Flow<TaskSetupSort> = taskSetupSort
-
-    override suspend fun isResumeTasksEnabled(): Boolean = resumeTasksEnabled.value
-
-    override suspend fun setResumeTasksEnabled(enabled: Boolean) {
-        resumeTasksEnabled.value = enabled
-    }
 }

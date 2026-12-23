@@ -214,11 +214,11 @@ fun ApplicationSettingsScreen(
                             checked = vm.discordActivityStatusEnabled.value,
                             onCheckedChange = { vm.setDiscordActivityStatusEnabled(it) },
                         )
-                        SettingsToggleRow(
+                        // Chosen per task setup; this row only tells where.
+                        SettingsSectionRow(
                             title = stringResource(Res.string.resume_tasks),
                             description = stringResource(Res.string.resume_tasks_desc),
-                            checked = vm.resumeTasksEnabled.value,
-                            onCheckedChange = { vm.setResumeTasksEnabled(it) },
+                            trailing = {},
                         )
                         val checkForUpdatesDesc =
                             vm.updateVersionString.value

@@ -10,7 +10,6 @@ import com.cereal.client.domain.model.script.ScriptInstance
 import com.cereal.client.domain.model.script.getScriptPackageInstance
 import com.cereal.client.domain.model.task.JobTask
 import com.cereal.client.domain.model.task.TaskStatus
-import com.cereal.client.domain.repository.ApplicationPreferenceRepository
 import com.cereal.client.domain.repository.TasksRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +21,6 @@ import kotlin.time.Clock
 class TaskResumer(
     private val taskManager: TaskManager,
     private val tasksRepository: TasksRepository,
-    private val applicationPreferenceRepository: ApplicationPreferenceRepository,
     private val sendRestartNotificationInteractor: SendRestartNotificationInteractor,
     private val scope: CoroutineScope,
 ) {
@@ -35,11 +33,10 @@ class TaskResumer(
 
         // A script starts its child scripts itself, so resuming those next to it would run them twice.
         val interruptedScripts = interrupted.map { it.scriptInstance.id }.toSet()
-        val resumeEnabled = applicationPreferenceRepository.isResumeTasksEnabled()
         val (toResume, stayedStopped) =
             interrupted
                 .filterNot { task -> task.scriptInstance.ancestors().any { it.id in interruptedScripts } }
-                .partition { resumeEnabled && it.scriptInstance.getScriptPackageInstance().resumeAfterRestart }
+                .partition { it.scriptInstance.getScriptPackageInstance().resumeAfterRestart }
         val (resumed, failed) = toResume.partition { resume(it) }
         logger.info("After a restart: ${resumed.size} tasks resumed, ${failed.size} couldn't, ${stayedStopped.size} have resume turned off.")
 

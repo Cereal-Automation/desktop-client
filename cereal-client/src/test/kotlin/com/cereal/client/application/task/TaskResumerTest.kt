@@ -4,7 +4,6 @@ import com.cereal.client.application.interactor.notification.SendRestartNotifica
 import com.cereal.client.domain.model.exception.InvalidScriptConfigurationException
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.model.task.TaskStatus
-import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryApplicationPreferenceRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryTasksRepository
 import fixtures.aScriptInstance
 import fixtures.aScriptPackageInstance
@@ -25,7 +24,6 @@ import kotlin.test.assertEquals
 class TaskResumerTest {
     private val taskManager = mockk<TaskManager>(relaxed = true)
     private val tasksRepository = InMemoryTasksRepository()
-    private val preferences = InMemoryApplicationPreferenceRepository()
     private val sendRestartNotification = mockk<SendRestartNotificationInteractor>(relaxed = true)
 
     private fun setup(
@@ -39,7 +37,7 @@ class TaskResumerTest {
     }
 
     private suspend fun TestScope.resume() =
-        TaskResumer(taskManager, tasksRepository, preferences, sendRestartNotification, TestScope(UnconfinedTestDispatcher(testScheduler)))
+        TaskResumer(taskManager, tasksRepository, sendRestartNotification, TestScope(UnconfinedTestDispatcher(testScheduler)))
             .resumeInterruptedTasks()
 
     private fun verifyNotified(
@@ -60,18 +58,6 @@ class TaskResumerTest {
             coVerify(exactly = 1) { taskManager.startTask("monitor", any()) }
             coVerify(exactly = 0) { taskManager.startTask("checkout", any()) }
             verifyNotified(resumed = 1, needAttention = 0, stayedStopped = 1)
-        }
-
-    @Test
-    fun `nothing starts while the global setting is off`() =
-        runTest {
-            preferences.setResumeTasksEnabled(false)
-            interrupted(setup("monitor", resume = true))
-
-            resume()
-
-            coVerify(exactly = 0) { taskManager.startTask(any(), any()) }
-            verifyNotified(resumed = 0, needAttention = 0, stayedStopped = 1)
         }
 
     @Test
