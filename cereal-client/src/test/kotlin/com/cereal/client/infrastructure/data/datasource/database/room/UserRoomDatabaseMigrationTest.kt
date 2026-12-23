@@ -438,6 +438,27 @@ class UserRoomDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun `testMigration16To17 leaves resume after a restart off for existing task setups`() {
+        val driver = BundledSQLiteDriver()
+        val connection = driver.open(":memory:")
+
+        try {
+            connection.execSQL("CREATE TABLE script_package (id TEXT NOT NULL PRIMARY KEY, package_name TEXT NOT NULL)")
+            connection.execSQL("INSERT INTO script_package (id, package_name) VALUES ('p1', 'com.example')")
+
+            DatabaseConnector.MIGRATION_16_17.migrate(connection)
+
+            connection.prepare("SELECT package_name, resume_after_restart FROM script_package WHERE id = 'p1'").use { stmt ->
+                assertTrue(stmt.step(), "Existing row should still be present after migration")
+                assertEquals("com.example", stmt.getText(0))
+                assertEquals(0L, stmt.getLong(1))
+            }
+        } finally {
+            connection.close()
+        }
+    }
+
     /**
      * The version-12 shape of the three tables holding typed values, each seeded with one row per type
      * the migration touches plus a plain string row that must survive.

@@ -2,6 +2,7 @@ package com.cereal.client
 
 import com.cereal.client.application.ApplicationConfig
 import com.cereal.client.application.Environment
+import com.cereal.client.application.task.TaskManager
 import com.cereal.client.domain.model.featureflag.FeatureFlag
 import com.cereal.client.domain.provider.RemoteApprovalProvider
 import com.cereal.client.domain.repository.FeatureFlagRepository
@@ -80,6 +81,10 @@ object App {
         // Quitting strips the remote approval buttons of every waiting confirmation (best effort, a few seconds).
         val remoteApproval = koin.get<RemoteApprovalProvider>()
         Runtime.getRuntime().addShutdownHook(Thread(remoteApproval::stripAll))
+
+        // The computer shutting down ends the scripts' browsers too; what their tasks end with then isn't a result.
+        val taskManager = koin.get<TaskManager>()
+        Runtime.getRuntime().addShutdownHook(Thread(taskManager::onProcessShutdown))
 
         return koin
     }

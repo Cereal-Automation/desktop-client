@@ -2,6 +2,10 @@ package com.cereal.client.presentation.tasks.script.overview.configuration
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
@@ -24,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import testutil.runScreenTest
 import testutil.setScreenContent
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class ScriptConfigurationViewSectionTest {
@@ -76,5 +81,19 @@ class ScriptConfigurationViewSectionTest {
 
             onNodeWithText("HIDE ADVANCED SETTINGS").assertIsDisplayed()
             onAllNodesWithText("Retries").onFirst().assertIsDisplayed()
+        }
+
+    @Test
+    fun `resume after a restart is off until the user turns it on`() =
+        runScreenTest {
+            val viewModel = viewModel()
+            setScreenContent { ScriptConfigurationView(viewModel) }
+            val toggle = onNode(isToggleable() and hasContentDescription("Resume after a restart"))
+
+            toggle.assertIsOff()
+            toggle.performClick()
+
+            toggle.assertIsOn()
+            assertTrue(viewModel.resumeAfterRestart.value)
         }
 }

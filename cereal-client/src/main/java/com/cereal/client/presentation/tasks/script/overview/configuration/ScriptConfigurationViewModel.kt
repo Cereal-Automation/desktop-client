@@ -66,6 +66,9 @@ class ScriptConfigurationViewModel(
             initialScriptPackageInstance?.notificationOverrides?.let { applyOverrides(it) }
         }
 
+    /** Whether the setup's running tasks start again after Cereal restarts. */
+    val resumeAfterRestart = mutableStateOf(initialScriptPackageInstance?.resumeAfterRestart ?: false)
+
     /** The form couldn't be built; [load] tries again. */
     val formLoadFailed = mutableStateOf(false)
     val showIndicatesRequiredFieldsHint = mutableStateOf(true)

@@ -2,6 +2,7 @@ package com.cereal.client.infrastructure.data.datasource.os
 
 import com.cereal.client.application.exception.CrashReporter
 import com.cereal.client.domain.model.exception.UpdateVerificationException
+import com.cereal.client.infrastructure.bootstrap.LaunchArguments
 import com.cereal.client.infrastructure.data.FileSha256
 import org.slf4j.LoggerFactory
 import java.io.File
@@ -88,7 +89,7 @@ class AppImageInstaller(
             if (!downloaded.delete()) {
                 logger.debug("Could not delete consumed download ${downloaded.path}")
             }
-            processLauncher(listOf(target.absolutePath))
+            processLauncher(listOf(target.absolutePath, LaunchArguments.RELAUNCHED))
             true
         } catch (e: IOException) {
             logger.error("Failed to self-install AppImage to ${target.path}", e)

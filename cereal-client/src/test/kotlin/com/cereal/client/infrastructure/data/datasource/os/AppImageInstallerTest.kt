@@ -45,7 +45,7 @@ class AppImageInstallerTest {
         assertEquals("NEW", target.readText())
         assertTrue(target.canExecute())
         // The new image is relaunched by absolute path.
-        assertEquals(listOf(listOf(target.absolutePath)), launched)
+        assertEquals(listOf(listOf(target.absolutePath, "--relaunched")), launched)
         // The consumed download is cleaned up.
         assertFalse(downloaded.exists())
     }
@@ -88,7 +88,7 @@ class AppImageInstallerTest {
 
         assertTrue(result)
         assertEquals("NEW", target.readText())
-        assertEquals(listOf(listOf(target.absolutePath)), launched)
+        assertEquals(listOf(listOf(target.absolutePath, "--relaunched")), launched)
     }
 
     @Test

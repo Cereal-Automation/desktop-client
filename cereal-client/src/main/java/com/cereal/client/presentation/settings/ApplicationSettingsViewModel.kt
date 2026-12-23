@@ -24,7 +24,12 @@ import com.cereal.client.application.interactor.settings.privacy.SetAffiliateLin
 import com.cereal.client.application.interactor.settings.privacy.SetCrashReportingEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.SetShareDiagnosticsEnabledInteractor
 import com.cereal.client.application.interactor.settings.proxy.SetProxyHealthCheckIntervalInteractor
+import com.cereal.client.application.interactor.settings.restart.GetRestartNotificationEnabledInteractor
+import com.cereal.client.application.interactor.settings.restart.SetRestartNotificationEnabledInteractor
+import com.cereal.client.application.interactor.settings.startup.GetStartAtSignInInteractor
+import com.cereal.client.application.interactor.settings.startup.SetStartAtSignInInteractor
 import com.cereal.client.domain.model.app.DownloadStatus
+import com.cereal.client.domain.model.app.StartAtSignIn
 import com.cereal.client.domain.model.app.UpdateInstallResult
 import com.cereal.client.domain.model.app.Version
 import com.cereal.client.domain.model.settings.ApplicationPreferenceSettings
@@ -73,6 +78,10 @@ class ApplicationSettingsViewModel(
     private val setShareDiagnosticsEnabledInteractor: SetShareDiagnosticsEnabledInteractor,
     private val getAffiliateLinksEnabledInteractor: GetAffiliateLinksEnabledInteractor,
     private val setAffiliateLinksEnabledInteractor: SetAffiliateLinksEnabledInteractor,
+    private val getStartAtSignInInteractor: GetStartAtSignInInteractor,
+    private val setStartAtSignInInteractor: SetStartAtSignInInteractor,
+    private val getRestartNotificationEnabledInteractor: GetRestartNotificationEnabledInteractor,
+    private val setRestartNotificationEnabledInteractor: SetRestartNotificationEnabledInteractor,
     private val sendNotificationTestMessageInteractor: SendNotificationTestMessageInteractor,
     private val saveAllNotificationSettingsInteractor: SaveAllNotificationSettingsInteractor,
     private val checkForUpdatesInteractor: CheckForUpdatesInteractor,
@@ -112,6 +121,14 @@ class ApplicationSettingsViewModel(
     // Off until the stored value loads, so the default lives only in the repository.
     private val _affiliateLinksEnabled = mutableStateOf(false)
     val affiliateLinksEnabled: State<Boolean> = _affiliateLinksEnabled
+
+    private val _startAtSignIn = mutableStateOf<StartAtSignIn?>(null)
+
+    /** Null until the operating system has answered, and while it handles a change. */
+    val startAtSignIn: State<StartAtSignIn?> = _startAtSignIn
+
+    private val _restartNotificationEnabled = mutableStateOf(true)
+    val restartNotificationEnabled: State<Boolean> = _restartNotificationEnabled
 
     private val _discordWebhookEnabledState = mutableStateOf(false)
     val discordWebhookEnabledState: State<Boolean> = _discordWebhookEnabledState
@@ -182,6 +199,7 @@ class ApplicationSettingsViewModel(
         getCrashReportingEnabled()
         getShareDiagnosticsEnabled()
         getAffiliateLinksEnabled()
+        getRestartNotificationEnabled()
         scope.launch(dispatcherProvider.io) {
             checkForUpdatesInteractor(Interactor.None()) { result ->
                 if (result is SuspendableResult.Success) {
@@ -223,6 +241,32 @@ class ApplicationSettingsViewModel(
     private fun getAffiliateLinksEnabled() {
         interactorRunner.launch(getAffiliateLinksEnabledInteractor, Interactor.None()) { enabled ->
             _affiliateLinksEnabled.value = enabled
+        }
+    }
+
+    /** The user can change it in the operating system's settings too, so the screen reads it again whenever they come back. */
+    fun refreshStartAtSignIn() {
+        interactorRunner.launch(getStartAtSignInInteractor, Interactor.None()) { status ->
+            _startAtSignIn.value = status
+        }
+    }
+
+    fun setStartAtSignIn(enabled: Boolean) {
+        val previous = _startAtSignIn.value
+        _startAtSignIn.value = null
+        scope.launch(dispatcherProvider.io) {
+            setStartAtSignInInteractor(SetStartAtSignInInteractor.Params(enabled)) { result ->
+                withContext(dispatcherProvider.main) {
+                    if (result is SuspendableResult.Failure) _startAtSignIn.value = previous
+                    result.handleFailureOrElse(errorResolver) { _startAtSignIn.value = it }
+                }
+            }
+        }
+    }
+
+    private fun getRestartNotificationEnabled() {
+        interactorRunner.launch(getRestartNotificationEnabledInteractor, Interactor.None()) { enabled ->
+            _restartNotificationEnabled.value = enabled
         }
     }
 
@@ -334,6 +378,10 @@ class ApplicationSettingsViewModel(
 
     fun setAffiliateLinksEnabled(enabled: Boolean) {
         saveToggle(_affiliateLinksEnabled, enabled, setAffiliateLinksEnabledInteractor, SetAffiliateLinksEnabledInteractor.Params(enabled))
+    }
+
+    fun setRestartNotificationEnabled(enabled: Boolean) {
+        saveToggle(_restartNotificationEnabled, enabled, setRestartNotificationEnabledInteractor, SetRestartNotificationEnabledInteractor.Params(enabled))
     }
 
     fun setShowDebugLogs(enabled: Boolean) {

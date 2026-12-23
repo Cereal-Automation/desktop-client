@@ -19,6 +19,7 @@ import com.cereal.client.application.interactor.task.GetOrCreateDefaultTaskGroup
 import com.cereal.client.application.interactor.task.ObserveTaskSetupSortInteractor
 import com.cereal.client.application.interactor.task.SetConcurrentTaskCountInteractor
 import com.cereal.client.application.interactor.task.SetTaskSetupSortInteractor
+import com.cereal.client.application.script.invalidFieldNames
 import com.cereal.client.domain.model.artifact.Artifact
 import com.cereal.client.domain.model.logging.LoggingEvent
 import com.cereal.client.domain.model.logging.LoggingPriority
@@ -96,6 +97,18 @@ class TasksViewModel(
     private val collapsedSetupIds = mutableStateOf(emptySet<String>())
 
     /**
+     * The fields to fix per setup id. Kept apart from [listState]: checking runs the script's own rules, which is too
+     * much for every change of a task's status.
+     */
+    private val invalidFields =
+        derivedStateOf {
+            groupedSetups.value
+                .orEmpty()
+                .flatMap { it.second }
+                .associate { it.id to it.invalidFieldNames() }
+        }
+
+    /**
      * Every task setup under its group, with its tasks. Starts in Loading, not Empty: rendering the empty state before
      * the groups first load would flicker ahead of the real list.
      */
@@ -110,6 +123,7 @@ class TasksViewModel(
                 groupFilter.value,
                 collapsedSetupIds.value,
                 sort,
+                invalidFields.value,
             )
         }
 

@@ -39,6 +39,7 @@ class PeriodicScriptSyncer(
                                     delay(DELAY)
                                     try {
                                         scriptSyncManager.sync(updateScripts = false)
+                                        failCount = 0
                                     } catch (e: CancellationException) {
                                         throw e
                                     } catch (e: Exception) {

@@ -102,6 +102,8 @@ data class TaskSetupSection(
     val showStopAll: Boolean,
     /** Start all has something to start. */
     val canStartAll: Boolean,
+    /** The fields to fix before the setup can start, such as after an update of the script; empty when all is well. */
+    val invalidFields: List<String>,
     val menuOptions: List<SetupMenuOption>,
     /** Edit is offered only while none of its tasks runs. */
     val editable: Boolean,

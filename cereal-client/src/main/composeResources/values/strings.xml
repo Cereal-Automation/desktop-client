@@ -28,6 +28,20 @@
     <string name="bootstrap_failed_title">Cereal couldn't start</string>
     <string name="bootstrap_retry">Try again</string>
     <string name="bootstrap_quit">Quit</string>
+    <string name="quit_confirmation_title">Close %1$s?</string>
+    <plurals name="quit_confirmation_message">
+        <item quantity="one">%1$d task is running. Closing %2$s stops it.</item>
+        <item quantity="other">%1$d tasks are running. Closing %2$s stops them.</item>
+    </plurals>
+    <string name="start_at_sign_in">Start %1$s when I sign in</string>
+    <string name="start_at_sign_in_desc">%1$s opens by itself after your computer restarts, once you sign in. Your scripts can start again too: go to Tasks, stop the script, choose Edit and turn on "Resume after a restart".</string>
+    <string name="start_at_sign_in_disabled_by_system">Your computer's startup settings have this turned off. Turn %1$s on there first.</string>
+    <string name="start_at_sign_in_unavailable">Not available on this computer.</string>
+    <string name="setup_invalid_fields">Check these settings, or the script can't start: %1$s. Choose Edit to fix them.</string>
+    <string name="setup_resume">Resume after a restart</string>
+    <string name="setup_resume_desc">If Cereal or your computer restarts while this script runs, it starts over from the beginning. A script that buys may place the same order again.</string>
+    <string name="restart_notification">Notify me after a restart</string>
+    <string name="restart_notification_desc">Sends one message with how many tasks resumed or stayed stopped, on the channels you turned on here.</string>
     <string name="collapse">Collapse</string>
     <string name="configuration_for">Configuration for "%1$s"</string>
     <string name="crash_reporting">Send crash reports</string>

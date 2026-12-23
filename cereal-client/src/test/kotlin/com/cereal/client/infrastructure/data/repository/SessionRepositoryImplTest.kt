@@ -5,12 +5,15 @@ import com.cereal.client.fixtures.FakeMarketplaceDataSource
 import com.cereal.client.fixtures.InMemoryKeyValueDataSource
 import com.cereal.client.infrastructure.data.datasource.auth.UserSession
 import com.cereal.client.infrastructure.data.datasource.auth.UserTokenDataSource
+import com.cereal.client.infrastructure.data.datasource.network.exception.ApiException
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.net.UnknownHostException
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import com.cereal.client.infrastructure.data.datasource.network.marketplace.responses.model.User as ApiUser
 
@@ -81,5 +84,26 @@ class SessionRepositoryImplTest {
             assertNull(userTokenDataSource.loadToken())
             // MockK: auth session edge
             coVerify { userSession.setUser(null) }
+        }
+
+    @Test
+    fun `getStoredUser fails without a verdict on the session when the marketplace can't be reached`() =
+        runTest {
+            repository.setSessionUser(User("u", "n", "e", "k", "stored-token", false))
+
+            marketplaceDataSource.authenticatedUserError = UnknownHostException("offline")
+            assertFailsWith<UnknownHostException> { repository.getStoredUser() }
+
+            marketplaceDataSource.authenticatedUserError = ApiException("down", httpStatus = 503)
+            assertFailsWith<ApiException> { repository.getStoredUser() }
+        }
+
+    @Test
+    fun `getStoredUser returns null when the marketplace rejects the token`() =
+        runTest {
+            repository.setSessionUser(User("u", "n", "e", "k", "stored-token", false))
+            marketplaceDataSource.authenticatedUserError = ApiException("Unauthenticated.", httpStatus = 401)
+
+            assertNull(repository.getStoredUser())
         }
 }

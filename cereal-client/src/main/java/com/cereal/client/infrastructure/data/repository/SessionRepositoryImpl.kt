@@ -1,6 +1,7 @@
 package com.cereal.client.infrastructure.data.repository
 
 import com.cereal.client.application.exception.CrashReporter
+import com.cereal.client.application.exception.isMarketplaceUnreachable
 import com.cereal.client.domain.model.user.User
 import com.cereal.client.domain.repository.SessionRepository
 import com.cereal.client.infrastructure.data.datasource.auth.UserSession
@@ -38,9 +39,9 @@ class SessionRepositoryImpl(
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
-                // A network/auth failure here is expected (offline, expired token) and CrashReporter
-                // filters that noise; anything else is an unexpected defect that would otherwise be
-                // silently masked as "no stored user", so surface it to Sentry.
+                if (e.isMarketplaceUnreachable()) throw e
+                // An auth failure here is expected (expired token); anything else is an unexpected defect
+                // that would otherwise be silently masked as "no stored user", so surface it to Sentry.
                 logger.warn("Failed to restore stored user from token", e)
                 CrashReporter.report(e)
                 null

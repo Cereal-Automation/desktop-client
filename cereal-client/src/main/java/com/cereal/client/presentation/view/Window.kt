@@ -25,6 +25,7 @@ import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.application
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
@@ -94,6 +95,25 @@ fun CerealWindow(
             } else {
                 content()
             }
+        }
+    }
+}
+
+/** Brings this window to the front, also from the taskbar or Dock, on each of [showRequests]. */
+@Composable
+fun FrameWindowScope.ShowOnRequest(
+    showRequests: Flow<Unit>,
+    state: WindowState,
+) {
+    LaunchedEffect(showRequests, window) {
+        showRequests.collect {
+            state.isMinimized = false
+            // Windows only flashes the taskbar button for a background app's toFront, unless it is briefly on top.
+            val alwaysOnTop = window.isAlwaysOnTop
+            window.isAlwaysOnTop = true
+            window.toFront()
+            window.requestFocus()
+            window.isAlwaysOnTop = alwaysOnTop
         }
     }
 }

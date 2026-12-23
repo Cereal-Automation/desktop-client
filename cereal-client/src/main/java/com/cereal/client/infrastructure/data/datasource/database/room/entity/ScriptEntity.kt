@@ -127,6 +127,9 @@ data class ScriptPackageEntity
         /** The AI model id the task setup's LLM calls use; null when none was picked. */
         @ColumnInfo(name = "model")
         val model: String? = null,
+        /** Whether the setup's running tasks start again after Cereal restarts. */
+        @ColumnInfo(name = "resume_after_restart", defaultValue = "0")
+        val resumeAfterRestart: Boolean = false,
     )
 
 /**

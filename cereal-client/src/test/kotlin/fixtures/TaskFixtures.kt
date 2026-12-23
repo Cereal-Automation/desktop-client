@@ -86,6 +86,20 @@ fun aScriptPackageWithVariant(
     )
 }
 
+/** A package whose script needs a value for one text field, [fieldName]. */
+fun aScriptPackageRequiring(
+    packageName: String,
+    fieldName: String,
+): ScriptPackage {
+    val withField =
+        aScriptPackageWithVariant(packageName)
+            .variants.values
+            .single()
+            .script
+    val items = withField.configuration.configurationItems.map { it.copy(name = fieldName, isNullable = false) }
+    return aScriptPackage(packageName).copy(mainScript = withField.copy(configuration = withField.configuration.copy(configurationItems = items)))
+}
+
 const val VARIANT_FIELD = "variantField"
 
 @OptIn(ExperimentalTime::class)

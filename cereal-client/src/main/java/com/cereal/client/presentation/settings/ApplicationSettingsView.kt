@@ -35,12 +35,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cereal.client.application.ApplicationConfig
+import com.cereal.client.domain.model.app.StartAtSignIn
 import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.feedback.feedbackView
 import com.cereal.client.presentation.settings.ai.AiSettingsSection
@@ -96,6 +98,8 @@ import com.cereal_automation.cereal_client.generated.resources.notifications
 import com.cereal_automation.cereal_client.generated.resources.open
 import com.cereal_automation.cereal_client.generated.resources.privacy
 import com.cereal_automation.cereal_client.generated.resources.proxies
+import com.cereal_automation.cereal_client.generated.resources.restart_notification
+import com.cereal_automation.cereal_client.generated.resources.restart_notification_desc
 import com.cereal_automation.cereal_client.generated.resources.save
 import com.cereal_automation.cereal_client.generated.resources.settings_footer_tagline
 import com.cereal_automation.cereal_client.generated.resources.settings_proxy_health_check_24h
@@ -109,6 +113,10 @@ import com.cereal_automation.cereal_client.generated.resources.show_debug_logs
 import com.cereal_automation.cereal_client.generated.resources.show_debug_logs_desc
 import com.cereal_automation.cereal_client.generated.resources.show_development_scripts
 import com.cereal_automation.cereal_client.generated.resources.show_development_scripts_desc
+import com.cereal_automation.cereal_client.generated.resources.start_at_sign_in
+import com.cereal_automation.cereal_client.generated.resources.start_at_sign_in_desc
+import com.cereal_automation.cereal_client.generated.resources.start_at_sign_in_disabled_by_system
+import com.cereal_automation.cereal_client.generated.resources.start_at_sign_in_unavailable
 import com.cereal_automation.cereal_client.generated.resources.test_message
 import com.cereal_automation.cereal_client.generated.resources.test_webhook
 import com.cereal_automation.cereal_client.generated.resources.update
@@ -147,6 +155,8 @@ fun ApplicationSettingsScreen(
     scrollToAiOnOpen: Boolean = false,
 ) {
     val listState = rememberLazyListState()
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(windowFocused) { vm.refreshStartAtSignIn() }
     LaunchedEffect(Unit) { if (checkForUpdatesOnOpen) vm.checkForUpdates() }
     LaunchedEffect(Unit) { if (scrollToAiOnOpen) listState.scrollToItem(AI_SECTION_INDEX) }
     Scaffold { paddingValues ->
@@ -204,6 +214,19 @@ fun ApplicationSettingsScreen(
                 // General Section
                 item {
                     SettingsSectionCard(title = stringResource(Res.string.general)) {
+                        val startAtSignIn = vm.startAtSignIn.value
+                        SettingsToggleRow(
+                            title = stringResource(Res.string.start_at_sign_in, applicationConfig.name),
+                            description =
+                                when (startAtSignIn) {
+                                    StartAtSignIn.DisabledBySystem -> stringResource(Res.string.start_at_sign_in_disabled_by_system, applicationConfig.name)
+                                    StartAtSignIn.Unavailable -> stringResource(Res.string.start_at_sign_in_unavailable)
+                                    else -> stringResource(Res.string.start_at_sign_in_desc, applicationConfig.name)
+                                },
+                            checked = startAtSignIn == StartAtSignIn.Enabled,
+                            enabled = startAtSignIn == StartAtSignIn.Enabled || startAtSignIn == StartAtSignIn.Disabled,
+                            onCheckedChange = { vm.setStartAtSignIn(it) },
+                        )
                         SettingsToggleRow(
                             title = stringResource(Res.string.enable_discord_status),
                             description = stringResource(Res.string.enable_discord_status_desc),
@@ -241,6 +264,13 @@ fun ApplicationSettingsScreen(
                             description = stringResource(Res.string.desktop_notifications_desc),
                             checked = vm.desktopNotificationsEnabled.value,
                             onCheckedChange = { vm.setDesktopNotificationsEnabled(it) },
+                        )
+
+                        SettingsToggleRow(
+                            title = stringResource(Res.string.restart_notification),
+                            description = stringResource(Res.string.restart_notification_desc),
+                            checked = vm.restartNotificationEnabled.value,
+                            onCheckedChange = { vm.setRestartNotificationEnabled(it) },
                         )
 
                         // Telegram

@@ -64,6 +64,8 @@ sealed class ApplicationPreferenceKey<T>(
     /** Settings → AI config as one JSON value (it carries the API key). */
     object LlmProviderConfig : ApplicationPreferenceKey<String>(KEY_LLM_PROVIDER_CONFIG, "")
 
+    object RestartNotificationEnabled : ApplicationPreferenceKey<Boolean>(KEY_RESTART_NOTIFICATION_ENABLED, true)
+
     companion object {
         const val KEY_DESKTOP_NOTIFICATIONS_ENABLED = "key_desktop_notifications_enabled"
         const val KEY_DISCORD_ACTIVITY_STATUS_ENABLED = "key_discord_activity_status_enabled"
@@ -91,6 +93,7 @@ sealed class ApplicationPreferenceKey<T>(
         const val KEY_NOTIFICATION_CENTER_LAST_SEEN_AT = "key_notification_center_last_seen_at"
         const val KEY_MARS_PROXIES_API_TOKEN = "key_mars_proxies_api_token"
         const val KEY_LLM_PROVIDER_CONFIG = "key_llm_provider_config"
+        const val KEY_RESTART_NOTIFICATION_ENABLED = "key_restart_notification_enabled"
 
         private const val DEFAULT_SMTP_PORT = 587
 

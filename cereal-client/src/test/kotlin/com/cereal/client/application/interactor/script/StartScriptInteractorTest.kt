@@ -290,4 +290,16 @@ class StartScriptInteractorTest {
             capacity: ScriptCapacity,
         ) = Subscription(id = "sub-$publicId", entitlement = listing(publicId, capacity))
     }
+
+    @Test
+    fun `run should leave resume after a restart off unless it was chosen`() =
+        runTest {
+            coEvery { taskManager.createTasks(any()) } returns emptyList()
+            val interactor = interactorWith(subscriptions = listOf(subscription(PACKAGE, ScriptCapacity.None)))
+
+            interactor.run(params())
+            interactor.run(params().copy(resumeAfterRestart = true))
+
+            assertEquals(listOf(false, true), scriptInstanceRepository.getScriptPackageInstances().map { it.resumeAfterRestart })
+        }
 }

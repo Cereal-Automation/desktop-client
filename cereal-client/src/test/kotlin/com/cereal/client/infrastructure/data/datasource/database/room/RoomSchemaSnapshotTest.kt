@@ -62,6 +62,15 @@ class RoomSchemaSnapshotTest {
         helper.runMigrationsAndValidate(16, listOf(DatabaseConnector.MIGRATION_15_16)).close()
     }
 
+    @Test
+    fun userDatabaseMigration16To17MatchesExportedSchema(
+        @TempDir tempDir: Path,
+    ) {
+        val helper = helper(tempDir, "user.db", UserRoomDatabase::class)
+        helper.createDatabase(16).close()
+        helper.runMigrationsAndValidate(17, listOf(DatabaseConnector.MIGRATION_16_17)).close()
+    }
+
     private fun helper(
         tempDir: Path,
         databaseName: String,

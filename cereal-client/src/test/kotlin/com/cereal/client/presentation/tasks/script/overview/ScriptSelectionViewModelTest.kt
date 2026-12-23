@@ -87,6 +87,7 @@ class ScriptSelectionViewModelTest {
         // ScriptSelectionViewModel resolves ScriptConfigurationViewModel from Koin when a script is selected.
         every { configViewModel.scriptConfigurationForm } returns mutableStateOf(ConfigurationItemsForm(emptyList(), emptyMap()) { _, _, _ -> })
         every { configViewModel.notificationOverridesForm } returns NotificationOverridesForm()
+        every { configViewModel.resumeAfterRestart } returns mutableStateOf(true)
         every { configViewModel.validate() } returns true
         startKoin {
             modules(
@@ -348,6 +349,7 @@ class ScriptSelectionViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals("setup-1", saved.captured.scriptPackageInstance.id)
+        assertTrue(saved.captured.scriptPackageInstance.resumeAfterRestart)
         assertEquals(setup, viewModel.scriptInstanceStarted.value)
         coVerify(exactly = 0) { startScriptInteractor(any(), any()) }
     }
