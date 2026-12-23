@@ -118,7 +118,7 @@ Starting again the tasks that were running when Cereal ended without the user en
 _Avoid_: restore (that is loading the task list), restart (a user starting a finished task again), continue
 
 **User quit**:
-The user closing Cereal themselves. Counts as stopping every running task, so none is resumed. The computer shutting down or restarting is not a user quit, even though it closes Cereal too.
+The user closing Cereal themselves. Counts as stopping every running task, so none is resumed. The computer shutting down or restarting is not a user quit, and neither is Cereal closing to install its own update, even though both close Cereal too.
 _Avoid_: exit, shutdown, close
 
 ## Affiliate links
