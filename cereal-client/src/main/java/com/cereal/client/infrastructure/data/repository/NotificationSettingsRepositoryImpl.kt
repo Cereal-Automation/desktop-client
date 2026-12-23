@@ -58,6 +58,12 @@ class NotificationSettingsRepositoryImpl(
         }
     }
 
+    override suspend fun isRestartNotificationEnabled(): Boolean = booleanSetting(ApplicationPreferenceKey.RestartNotificationEnabled)
+
+    override suspend fun setRestartNotificationEnabled(enabled: Boolean) {
+        keyValueDataSource.setBooleanByKey(ApplicationPreferenceKey.RestartNotificationEnabled.key, enabled, userSession.requireUser())
+    }
+
     override suspend fun setDiscordWebhookEnabled(enabled: Boolean) {
         val key = ApplicationPreferenceKey.DiscordWebhookEnabled.key
 

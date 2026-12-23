@@ -96,6 +96,10 @@ import com.cereal_automation.cereal_client.generated.resources.notifications
 import com.cereal_automation.cereal_client.generated.resources.open
 import com.cereal_automation.cereal_client.generated.resources.privacy
 import com.cereal_automation.cereal_client.generated.resources.proxies
+import com.cereal_automation.cereal_client.generated.resources.restart_notification
+import com.cereal_automation.cereal_client.generated.resources.restart_notification_desc
+import com.cereal_automation.cereal_client.generated.resources.resume_tasks
+import com.cereal_automation.cereal_client.generated.resources.resume_tasks_desc
 import com.cereal_automation.cereal_client.generated.resources.save
 import com.cereal_automation.cereal_client.generated.resources.settings_footer_tagline
 import com.cereal_automation.cereal_client.generated.resources.settings_proxy_health_check_24h
@@ -210,6 +214,12 @@ fun ApplicationSettingsScreen(
                             checked = vm.discordActivityStatusEnabled.value,
                             onCheckedChange = { vm.setDiscordActivityStatusEnabled(it) },
                         )
+                        SettingsToggleRow(
+                            title = stringResource(Res.string.resume_tasks),
+                            description = stringResource(Res.string.resume_tasks_desc),
+                            checked = vm.resumeTasksEnabled.value,
+                            onCheckedChange = { vm.setResumeTasksEnabled(it) },
+                        )
                         val checkForUpdatesDesc =
                             vm.updateVersionString.value
                                 ?.let { stringResource(Res.string.check_for_updates_available_desc, it) }
@@ -241,6 +251,13 @@ fun ApplicationSettingsScreen(
                             description = stringResource(Res.string.desktop_notifications_desc),
                             checked = vm.desktopNotificationsEnabled.value,
                             onCheckedChange = { vm.setDesktopNotificationsEnabled(it) },
+                        )
+
+                        SettingsToggleRow(
+                            title = stringResource(Res.string.restart_notification),
+                            description = stringResource(Res.string.restart_notification_desc),
+                            checked = vm.restartNotificationEnabled.value,
+                            onCheckedChange = { vm.setRestartNotificationEnabled(it) },
                         )
 
                         // Telegram

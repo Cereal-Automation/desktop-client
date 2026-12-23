@@ -17,6 +17,7 @@ import com.cereal.client.presentation.home.HomeActivityViewModel
 import com.cereal.client.presentation.home.HomeAiProviderViewModel
 import com.cereal.client.presentation.home.HomeViewModel
 import com.cereal.client.presentation.main.MainViewModel
+import com.cereal.client.presentation.main.QuitViewModel
 import com.cereal.client.presentation.marketplace.MarketplaceViewModel
 import com.cereal.client.presentation.marketplace.ScriptDetailViewModel
 import com.cereal.client.presentation.myscripts.MyScriptsViewModel
@@ -47,6 +48,7 @@ object ViewModelModule {
         module {
             single { MenuReselectionCoordinator() }
             single { TaskInspectorLayoutState() }
+            factory { (scope: CoroutineScope) -> QuitViewModel(scope, get(), get(), get()) }
             factory { MainViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
             factory { (scope: CoroutineScope, onStartNewInstance: Function1<String, Unit>) ->
                 MarketplaceViewModel(scope, get(), get(), get(), onStartNewInstance)
@@ -155,6 +157,9 @@ object ViewModelModule {
             factory { (scope: CoroutineScope) ->
                 ApplicationSettingsViewModel(
                     scope,
+                    get(),
+                    get(),
+                    get(),
                     get(),
                     get(),
                     get(),

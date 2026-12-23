@@ -32,6 +32,7 @@ class UserAuthManagerTest {
                     scriptInstanceRepository = InMemoryScriptInstanceRepository(),
                     taskManager = mockk(relaxed = true),
                     scriptManager = mockk(relaxed = true),
+                    taskResumer = mockk(relaxed = true),
                 )
 
             userAuthManager.register(registeredUser.name, registeredUser.email, "s3cret")

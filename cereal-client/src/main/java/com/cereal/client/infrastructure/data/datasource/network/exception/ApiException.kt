@@ -1,6 +1,7 @@
 package com.cereal.client.infrastructure.data.datasource.network.exception
 
 import com.cereal.client.application.exception.SentryDiagnostics
+import com.cereal.client.application.exception.ServerFailure
 
 /**
  * A non-2xx API response, or one whose body could not be parsed.
@@ -22,7 +23,10 @@ class ApiException(
     /** The login needs a second factor (see [com.cereal.client.application.exception.TwoFactorRequiredException]). */
     val twoFactorRequired: Boolean = false,
 ) : Exception(message),
-    SentryDiagnostics {
+    SentryDiagnostics,
+    ServerFailure {
+    override val isTemporary get() = httpStatus != null && (httpStatus >= HTTP_SERVER_ERROR || httpStatus == HTTP_TOO_MANY_REQUESTS)
+
     override val sentryContextKey = "api_error"
 
     override fun sentryContext(): Map<String, Any> =
@@ -32,4 +36,9 @@ class ApiException(
             put("validation_error_count", validationErrors?.size ?: 0)
             edgeHeaders.forEach { (name, value) -> put(name, value) }
         }
+
+    private companion object {
+        const val HTTP_TOO_MANY_REQUESTS = 429
+        const val HTTP_SERVER_ERROR = 500
+    }
 }

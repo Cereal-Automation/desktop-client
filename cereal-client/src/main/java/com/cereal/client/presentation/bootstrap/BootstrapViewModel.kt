@@ -56,6 +56,9 @@ class BootstrapViewModel(
     val showLoadingIndicator = mutableStateOf(false)
     val shouldExitApp = mutableStateOf(false)
 
+    /** Bootstrap is retrying to connect; the screen offers Quit meanwhile, as the window has no close button. */
+    val waitingForConnection = mutableStateOf(false)
+
     /** Message of a failure that stopped bootstrap; the screen offers Retry or Quit while it is set. */
     val fatalError = mutableStateOf<String?>(null)
     private var retryAfterFatalError: () -> Unit = {}
@@ -165,6 +168,7 @@ class BootstrapViewModel(
                         }
                         it.handleFailureOrElse(errorResolver) {
                             if (it.state == BootstrapState.CheckingApplicationFiles) startupCompleted = true
+                            waitingForConnection.value = it.state == BootstrapState.WaitingForConnection
                             progress.value = it.progress
                             progressStatus.value = it.state.toText()
                             resetLoadingIndicatorTimer()
@@ -278,6 +282,7 @@ class BootstrapViewModel(
             BootstrapState.Finished -> "Ready"
             BootstrapState.RestoringTasks -> "Restoring tasks"
             BootstrapState.RestoreUser -> "Checking your account"
+            BootstrapState.WaitingForConnection -> "Couldn't connect. Trying again…"
             is BootstrapState.SynchronizeScripts -> countText()
             BootstrapState.CheckingForUpdates -> "Checking for updates"
             is BootstrapState.Interrupted -> "Waiting for your response…"

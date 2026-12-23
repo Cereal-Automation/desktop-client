@@ -4,6 +4,7 @@ import com.cereal.client.application.script.ScriptManager
 import com.cereal.client.application.script.ScriptSyncManager
 import com.cereal.client.application.script.SyncProgress
 import com.cereal.client.application.task.TaskManager
+import com.cereal.client.application.task.TaskResumer
 import com.cereal.client.domain.model.auth.OAuthProvider
 import com.cereal.client.domain.model.auth.TwoFactorCode
 import com.cereal.client.domain.model.discord.rpc.DiscordPresenceBuilder
@@ -28,6 +29,7 @@ class UserAuthManager(
     private val scriptInstanceRepository: ScriptInstanceRepository,
     private val taskManager: TaskManager,
     private val scriptManager: ScriptManager,
+    private val taskResumer: TaskResumer,
 ) {
     /**
      * Returns the user authentication state flow if user is authenticated or null when user is not authenticated.
@@ -93,6 +95,7 @@ class UserAuthManager(
             syncScripts()
             emit(UserAuthenticatingState.RestoreTasks)
             restoreTasks()
+            taskResumer.resumeInterruptedTasks()
         }
     }
 

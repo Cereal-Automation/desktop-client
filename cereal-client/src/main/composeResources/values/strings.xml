@@ -28,6 +28,17 @@
     <string name="bootstrap_failed_title">Cereal couldn't start</string>
     <string name="bootstrap_retry">Try again</string>
     <string name="bootstrap_quit">Quit</string>
+    <string name="quit_confirmation_title">Close %1$s?</string>
+    <plurals name="quit_confirmation_message">
+        <item quantity="one">%1$d task is running. Closing %2$s stops it.</item>
+        <item quantity="other">%1$d tasks are running. Closing %2$s stops them.</item>
+    </plurals>
+    <string name="resume_tasks">Resume tasks after a restart</string>
+    <string name="resume_tasks_desc">Only for setups with "Resume after a restart" on. Never after you close Cereal yourself.</string>
+    <string name="setup_resume">Resume after a restart</string>
+    <string name="setup_resume_desc">If Cereal or your computer restarts while this script runs, it starts over from the beginning. A script that buys may place the same order again.</string>
+    <string name="restart_notification">Notify me after a restart</string>
+    <string name="restart_notification_desc">Sends one message with how many tasks resumed or stayed stopped, on the channels you turned on here.</string>
     <string name="collapse">Collapse</string>
     <string name="configuration_for">Configuration for "%1$s"</string>
     <string name="crash_reporting">Send crash reports</string>

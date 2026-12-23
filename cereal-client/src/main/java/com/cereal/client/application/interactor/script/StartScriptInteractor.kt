@@ -65,6 +65,7 @@ class StartScriptInteractor(
                 params.notificationOverrides,
                 params.variantId,
                 params.model,
+                resumeAfterRestart = params.resumeAfterRestart,
             )
 
         val scriptInstance =
@@ -98,6 +99,8 @@ class StartScriptInteractor(
         val variantId: String? = null,
         /** The AI model id the task setup's LLM calls use; null when none was picked. */
         val model: String? = null,
+        /** Whether the task setup's running tasks start again after Cereal restarts. */
+        val resumeAfterRestart: Boolean = false,
     )
 }
 

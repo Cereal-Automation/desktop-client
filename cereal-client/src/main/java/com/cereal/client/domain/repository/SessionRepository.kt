@@ -12,6 +12,10 @@ import kotlinx.coroutines.flow.Flow
 interface SessionRepository {
     suspend fun setSessionUser(user: User?)
 
+    /**
+     * The user of the stored session, or null when there is none or the marketplace rejected it. Throws when the
+     * marketplace can't be reached, because then the session may still be good.
+     */
     suspend fun getStoredUser(): User?
 
     /**

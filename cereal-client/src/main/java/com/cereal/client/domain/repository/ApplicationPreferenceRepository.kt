@@ -36,4 +36,9 @@ interface ApplicationPreferenceRepository {
     suspend fun setTaskSetupSort(sort: TaskSetupSort)
 
     suspend fun getTaskSetupSort(): Flow<TaskSetupSort>
+
+    /** Whether tasks that were running when Cereal ended start again on the next launch (task resume). */
+    suspend fun isResumeTasksEnabled(): Boolean
+
+    suspend fun setResumeTasksEnabled(enabled: Boolean)
 }

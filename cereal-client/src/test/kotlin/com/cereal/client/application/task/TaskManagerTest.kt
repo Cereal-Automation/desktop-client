@@ -242,4 +242,76 @@ class TaskManagerTest {
             assertTrue(job.isCancelled)
             assertTrue(tasksRepository.getAllTasks().first().isEmpty())
         }
+
+    private fun taskManager(
+        tasksRepository: InMemoryTasksRepository,
+        dispatcherProvider: CoroutinesDispatcherProvider = CoroutinesDispatcherProvider(),
+        scriptInstances: ScriptInstanceRepository = scriptInstanceRepository,
+    ) = TaskManager(
+        dispatcherProvider = dispatcherProvider,
+        tasksRepository = tasksRepository,
+        taskConfigurationBuilder = taskConfigurationBuilder,
+        scriptInstanceRepository = scriptInstances,
+        jobTaskFactory = mockk(relaxed = true),
+        artifactRepository = mockk(relaxed = true),
+        goalRunReporter = mockk(relaxed = true),
+        failureReporter = mockk(relaxed = true),
+    )
+
+    private val running = listOf(TaskStatus.Running("Working", Clock.System.now()))
+
+    /** An updated script restores its tasks during the script sync, before every setup is restored. */
+    @Test
+    fun `restoreTasks remembers an interrupted task across a second restore, and hands it out once`() =
+        runTest {
+            val tasksRepository = InMemoryTasksRepository()
+            coEvery { taskConfigurationBuilder.get(any()) } returns emptyList()
+            coEvery { scriptInstanceRepository.getScriptInstances(packageInstance) } returns listOf(scriptInstance)
+            val taskManager = taskManager(tasksRepository)
+            tasksRepository.addTask(buildTask("interrupted", running))
+            tasksRepository.addTask(buildTask("stopped", listOf(TaskStatus.Idle("Stopped", timestamp = Clock.System.now()))))
+
+            taskManager.restoreTasks(packageInstance)
+            taskManager.restoreTasks(packageInstance)
+
+            assertEquals(setOf("interrupted"), taskManager.takeInterruptedTaskIds())
+            assertEquals(emptySet<String>(), taskManager.takeInterruptedTaskIds())
+        }
+
+    @Test
+    fun `stopTasksForQuit leaves no task running and starts no other`() =
+        runTest {
+            val tasksRepository = InMemoryTasksRepository()
+            coEvery { taskConfigurationBuilder.get(any()) } returns emptyList()
+            val taskManager = taskManager(tasksRepository)
+            tasksRepository.addTask(buildTask("running", running))
+            tasksRepository.addTask(buildTask("idle"))
+            val job = launch(Dispatchers.Default) { awaitCancellation() }
+            tasksRepository.setTaskJob("running", job)
+
+            taskManager.stopTasksForQuit()
+            taskManager.startTask("idle")
+
+            assertTrue(job.isCancelled)
+            assertTrue(tasksRepository.getTask("running")!!.status is TaskStatus.Idle)
+            assertTrue(tasksRepository.getTask("idle")!!.statusHistory.none { it is TaskStatus.Running })
+        }
+
+    @Test
+    fun `a task that ends while the process shuts down stays Running, so it resumes`() =
+        runTest {
+            val tasksRepository = InMemoryTasksRepository()
+            val scriptInstances = InMemoryScriptInstanceRepository()
+            scriptInstances.addScriptPackageInstance("default", packageInstance, scriptInstance)
+            val io = StandardTestDispatcher(testScheduler)
+            val taskManager = taskManager(tasksRepository, CoroutinesDispatcherProvider().copy(io = io), scriptInstances)
+            tasksRepository.addTask(buildTask("task"))
+
+            taskManager.startTask("task")
+            taskManager.onProcessShutdown()
+            // The mocked script can't run, so its executor ends in an error right away.
+            tasksRepository.getTask("task")!!.job!!.join()
+
+            assertTrue(tasksRepository.getTask("task")!!.status is TaskStatus.Running)
+        }
 }

@@ -148,6 +148,12 @@ fun BootstrapScreen(
                                 .fillMaxWidth(),
                         progress = bootstrapViewModel.progress.value,
                     )
+
+                    if (bootstrapViewModel.waitingForConnection.value) {
+                        CerealTextButton(onClick = { bootstrapViewModel.onQuit() }) {
+                            CerealText(stringResource(Res.string.bootstrap_quit).uppercase())
+                        }
+                    }
                 }
             }
         }

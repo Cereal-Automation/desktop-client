@@ -355,6 +355,7 @@ class ScriptSelectionViewModel(
         scriptLaunchLoadState.value = LoadState.Loading()
         val notificationOverrides = scriptConfigurationViewModel?.notificationOverridesForm?.toOverrides()
         val model = scriptConfigurationViewModel?.model()
+        val resumeAfterRestart = scriptConfigurationViewModel?.resumeAfterRestart?.value ?: false
         val onResult: suspend (SuspendableResult<ScriptPackageInstance, Exception>) -> Unit = { result ->
             withContext(dispatcherProvider.main) {
                 when (result) {
@@ -386,6 +387,7 @@ class ScriptSelectionViewModel(
                             childConfigurations = childConfigurations,
                             notificationOverrides = notificationOverrides,
                             model = model,
+                            resumeAfterRestart = resumeAfterRestart,
                         ),
                         ignoreConcurrencyConflicts,
                     ),
@@ -405,6 +407,7 @@ class ScriptSelectionViewModel(
                         ignoreConcurrencyConflicts = ignoreConcurrencyConflicts,
                         notificationOverrides = notificationOverrides,
                         model = model,
+                        resumeAfterRestart = resumeAfterRestart,
                     ),
                     onResult,
                 )

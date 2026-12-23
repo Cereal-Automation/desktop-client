@@ -20,6 +20,10 @@
 
 * Signing in with email and password works for accounts with two-factor authentication: after the password, the
   sign-in asks for the 6-digit code from your authenticator app, or one of your recovery codes.
+* Tasks can start again by themselves after a crash, a computer restart or a Cereal update. Turn on *Resume after a
+  restart* in the settings of each script that should; it is off for all of them until you do, because a script starts
+  over from the beginning. One notification tells you what resumed and what didn't.
+* Closing Cereal while tasks are running asks first.
 
 # Changed
 
@@ -30,6 +34,8 @@
   custom dataset files that relied on the old behaviour need their values corrected.
 
 # Fixed
+* Starting Cereal without internet keeps trying to connect instead of showing the login screen.
+* Script syncs that failed now and then over days no longer sign you out; only three in a row do.
 
 * A yes/no field inside a complex list kept its value when reopening a configuration or copying an existing script,
   instead of reverting to unset.

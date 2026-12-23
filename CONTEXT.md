@@ -114,7 +114,7 @@ Cereal opening by itself, minimized, when the user signs in to their computer. A
 _Avoid_: autostart, start at boot (nothing starts before the user signs in), launch at login
 
 **Task resume**:
-Starting again the tasks that were running when Cereal ended without the user ending them, such as a computer restart or a crash. The script starts over from the beginning; it does not continue where it was. A task the user stopped, a finished task, and any task running at a **user quit** are never resumed.
+Starting again the tasks that were running when Cereal ended without the user ending them, such as a computer restart or a crash. Happens only for a task setup that has it turned on, which none has by default. The script starts over from the beginning; it does not continue where it was. A task the user stopped, a finished task, and any task running at a **user quit** are never resumed.
 _Avoid_: restore (that is loading the task list), restart (a user starting a finished task again), continue
 
 **User quit**:

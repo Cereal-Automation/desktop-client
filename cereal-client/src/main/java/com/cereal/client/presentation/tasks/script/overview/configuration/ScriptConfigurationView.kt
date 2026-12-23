@@ -22,8 +22,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -31,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -55,6 +59,7 @@ import com.cereal.client.presentation.view.ClickableUrlText
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.InfoBox
 import com.cereal.client.presentation.view.SectionLabel
+import com.cereal.client.presentation.view.SettingsItem
 import com.cereal.client.presentation.view.announceChanges
 import com.cereal.client.presentation.view.fields.DropdownTextField
 import com.cereal.client.presentation.view.fields.FileField
@@ -89,6 +94,8 @@ import com.cereal_automation.cereal_client.generated.resources.script_model
 import com.cereal_automation.cereal_client.generated.resources.script_model_desc
 import com.cereal_automation.cereal_client.generated.resources.section_error_count
 import com.cereal_automation.cereal_client.generated.resources.select_script
+import com.cereal_automation.cereal_client.generated.resources.setup_resume
+import com.cereal_automation.cereal_client.generated.resources.setup_resume_desc
 import com.cereal_automation.cereal_client.generated.resources.show_section_settings
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -209,6 +216,7 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
                 }
             }
         }
+        ResumeAfterRestartField(viewModel.resumeAfterRestart)
         // Notification Overrides Section
         NotificationOverridesSection(viewModel.notificationOverridesForm)
 
@@ -438,4 +446,16 @@ private fun Dropdown(
 @Composable
 private fun File(state: FileFieldState) {
     FileField(state)
+}
+
+@Composable
+private fun ResumeAfterRestartField(enabled: MutableState<Boolean>) {
+    val title = stringResource(Res.string.setup_resume)
+    SettingsItem(title = title, description = stringResource(Res.string.setup_resume_desc)) {
+        Switch(
+            checked = enabled.value,
+            onCheckedChange = { enabled.value = it },
+            modifier = Modifier.semantics { contentDescription = title },
+        )
+    }
 }

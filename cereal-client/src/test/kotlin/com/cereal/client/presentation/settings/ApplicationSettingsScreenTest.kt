@@ -32,6 +32,7 @@ class ApplicationSettingsScreenTest {
             setScreenContent { ApplicationSettingsScreen() }
 
             onNodeWithText("General").assertIsDisplayed()
+            onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Notifications"))
             onNodeWithText("Notifications").assertIsDisplayed()
         }
 

@@ -309,6 +309,17 @@ object DatabaseConnector {
         }
 
     /**
+     * Migration from version 16 to 17: a script package instance stores whether its tasks resume after a restart.
+     * Existing rows stay off, so no script starts over without the user having chosen it.
+     */
+    internal val MIGRATION_16_17 =
+        object : Migration(16, 17) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE script_package ADD COLUMN resume_after_restart INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+    /**
      * Connect to an application Room database
      *
      * @param directory The directory where the database file should be stored
@@ -360,6 +371,7 @@ object DatabaseConnector {
                 MIGRATION_13_14,
                 MIGRATION_14_15,
                 MIGRATION_15_16,
+                MIGRATION_16_17,
             )
         }
     }

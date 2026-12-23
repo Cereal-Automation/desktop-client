@@ -20,13 +20,18 @@ import com.cereal.client.application.interactor.settings.privacy.SetAffiliateLin
 import com.cereal.client.application.interactor.settings.privacy.SetCrashReportingEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.SetShareDiagnosticsEnabledInteractor
 import com.cereal.client.application.interactor.settings.proxy.SetProxyHealthCheckIntervalInteractor
+import com.cereal.client.application.interactor.settings.restart.GetRestartSettingsInteractor
+import com.cereal.client.application.interactor.settings.restart.SetRestartNotificationEnabledInteractor
+import com.cereal.client.application.interactor.settings.restart.SetResumeTasksEnabledInteractor
 import com.cereal.client.domain.model.app.DownloadStatus
 import com.cereal.client.domain.model.app.UpdateInstallResult
 import com.cereal.client.domain.model.app.Version
 import com.cereal.client.domain.model.settings.ApplicationPreferenceSettings
 import com.cereal.client.domain.model.settings.ProxyHealthCheckInterval
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryAffiliateLinksRepository
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryApplicationPreferenceRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryDiagnosticsSharingRepository
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationSettingsRepository
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryCrashReportingProvider
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.feedback.FeedbackAction
@@ -100,6 +105,9 @@ class ApplicationSettingsViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private val preferences = InMemoryApplicationPreferenceRepository()
+    private val notificationSettings = InMemoryNotificationSettingsRepository()
+
     private fun createViewModel() {
         viewModel =
             ApplicationSettingsViewModel(
@@ -118,6 +126,9 @@ class ApplicationSettingsViewModelTest {
                 setShareDiagnosticsEnabledInteractor = SetShareDiagnosticsEnabledInteractor(diagnosticsSharing, mockk(relaxed = true)),
                 getAffiliateLinksEnabledInteractor = GetAffiliateLinksEnabledInteractor(affiliateLinks),
                 setAffiliateLinksEnabledInteractor = SetAffiliateLinksEnabledInteractor(affiliateLinks),
+                getRestartSettingsInteractor = GetRestartSettingsInteractor(preferences, notificationSettings),
+                setResumeTasksEnabledInteractor = SetResumeTasksEnabledInteractor(preferences),
+                setRestartNotificationEnabledInteractor = SetRestartNotificationEnabledInteractor(notificationSettings),
                 sendNotificationTestMessageInteractor = sendNotificationTestMessageInteractor,
                 saveAllNotificationSettingsInteractor = saveAllNotificationSettingsInteractor,
                 checkForUpdatesInteractor = checkForUpdatesInteractor,
@@ -702,5 +713,23 @@ class ApplicationSettingsViewModelTest {
             dispatcher.scheduler.advanceUntilIdle()
 
             assertFalse(viewModel.affiliateLinksEnabled.value)
+        }
+
+    @Test
+    fun `restart settings load and are saved when toggled`() =
+        runTest(dispatcher) {
+            preferences.setResumeTasksEnabled(false)
+            createViewModel()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(viewModel.resumeTasksEnabled.value)
+            assertTrue(viewModel.restartNotificationEnabled.value)
+
+            viewModel.setResumeTasksEnabled(true)
+            viewModel.setRestartNotificationEnabled(false)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertTrue(preferences.isResumeTasksEnabled())
+            assertFalse(notificationSettings.isRestartNotificationEnabled())
         }
 }
