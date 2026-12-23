@@ -34,9 +34,9 @@
   custom dataset files that relied on the old behaviour need their values corrected.
 
 # Fixed
-* Starting Cereal without internet keeps trying to connect instead of showing the login screen.
-* Script syncs that failed now and then over days no longer sign you out; only three in a row do.
 
 * A yes/no field inside a complex list kept its value when reopening a configuration or copying an existing script,
   instead of reverting to unset.
 * On macOS, the app reopens by itself after installing an update that also updates its bundled Java runtime.
+* Starting Cereal without internet keeps trying to connect instead of showing the login screen.
+* Script syncs that failed now and then over days no longer sign you out; only three in a row do.
