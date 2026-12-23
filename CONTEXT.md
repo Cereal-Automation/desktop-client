@@ -107,6 +107,20 @@ _Avoid_: pending, blocked, paused, needs attention
 Answering a waiting confirmation away from the desk: it is sent as a message with Confirm and Decline buttons on a channel that takes them (today a private Telegram chat), and the first answer from the window or a button wins. When the confirmation ends, the buttons are stripped and the message says how it ended. Sits behind `RemoteApprovalProvider`; a channel it reached gets no plain heads-up.
 _Avoid_: remote confirm, Telegram buttons, mobile approval
 
+## Restarts
+
+**Start at sign-in**:
+Cereal opening by itself, minimized, when the user signs in to their computer. A user choice, off by default; when the operating system's own startup settings turn it off, that choice wins.
+_Avoid_: autostart, start at boot (nothing starts before the user signs in), launch at login
+
+**Task resume**:
+Starting again the tasks that were running when Cereal ended without the user ending them, such as a computer restart or a crash. The script starts over from the beginning; it does not continue where it was. A task the user stopped, a finished task, and any task running at a **user quit** are never resumed.
+_Avoid_: restore (that is loading the task list), restart (a user starting a finished task again), continue
+
+**User quit**:
+The user closing Cereal themselves. Counts as stopping every running task, so none is resumed. The computer shutting down or restarting is not a user quit, even though it closes Cereal too.
+_Avoid_: exit, shutdown, close
+
 ## Affiliate links
 
 **Affiliate link**:
