@@ -33,8 +33,11 @@
         <item quantity="one">%1$d task is running. Closing %2$s stops it.</item>
         <item quantity="other">%1$d tasks are running. Closing %2$s stops them.</item>
     </plurals>
-    <string name="resume_tasks">Resume tasks after a restart</string>
-    <string name="resume_tasks_desc">You choose this per script: go to Tasks, stop the script, choose Edit and turn on "Resume after a restart".</string>
+    <string name="start_at_sign_in">Start %1$s when I sign in</string>
+    <string name="start_at_sign_in_desc">%1$s opens by itself after your computer restarts, once you sign in. Your scripts can start again too: go to Tasks, stop the script, choose Edit and turn on "Resume after a restart".</string>
+    <string name="start_at_sign_in_disabled_by_system">Your computer's startup settings have this turned off. Turn %1$s on there first.</string>
+    <string name="start_at_sign_in_unavailable">Not available on this computer.</string>
+    <string name="setup_invalid_fields">Check these settings, or the script can't start: %1$s. Choose Edit to fix them.</string>
     <string name="setup_resume">Resume after a restart</string>
     <string name="setup_resume_desc">If Cereal or your computer restarts while this script runs, it starts over from the beginning. A script that buys may place the same order again.</string>
     <string name="restart_notification">Notify me after a restart</string>

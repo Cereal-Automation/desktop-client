@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -72,6 +73,7 @@ import com.cereal_automation.cereal_client.generated.resources.more_concurrent_t
 import com.cereal_automation.cereal_client.generated.resources.new_group
 import com.cereal_automation.cereal_client.generated.resources.new_task_setup
 import com.cereal_automation.cereal_client.generated.resources.setup_failed_count
+import com.cereal_automation.cereal_client.generated.resources.setup_invalid_fields
 import com.cereal_automation.cereal_client.generated.resources.setup_running_count
 import com.cereal_automation.cereal_client.generated.resources.start_all_tasks
 import com.cereal_automation.cereal_client.generated.resources.stop_all_tasks
@@ -331,14 +333,27 @@ private fun SetupTitle(
 ) {
     Column(modifier = modifier) {
         // Ellipsized: on a narrow list the row's fixed-width items leave the title only what's left; hovering shows it whole.
-        TooltipArea(tooltip = { TextTooltip(section.name) }) {
-            CerealText(
-                text = section.name,
-                style = CerealTypography.rowTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            TooltipArea(tooltip = { TextTooltip(section.name) }, modifier = Modifier.weight(1f, fill = false)) {
+                CerealText(
+                    text = section.name,
+                    style = CerealTypography.rowTitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (section.invalidFields.isNotEmpty()) {
+                val message = stringResource(Res.string.setup_invalid_fields, section.invalidFields.joinToString())
+                TooltipArea(tooltip = { TextTooltip(message) }) {
+                    Icon(
+                        imageVector = Icons.Filled.Warning,
+                        contentDescription = message,
+                        tint = CerealTheme.colorScheme.warning,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
         }
         if (!section.subtitle.isNullOrEmpty()) {
             CerealText(
@@ -403,7 +418,7 @@ private fun TextTooltip(text: String) {
     Surface(modifier = Modifier.shadow(4.dp), shape = MaterialTheme.shapes.extraSmall) {
         CerealText(
             text = text,
-            modifier = Modifier.padding(CerealTheme.spacing.sm),
+            modifier = Modifier.padding(CerealTheme.spacing.sm).widthIn(max = 400.dp),
             style = MaterialTheme.typography.bodySmall,
         )
     }

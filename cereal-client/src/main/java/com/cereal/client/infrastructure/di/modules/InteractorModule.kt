@@ -104,6 +104,8 @@ import com.cereal.client.application.interactor.settings.proxy.ObserveProxyHealt
 import com.cereal.client.application.interactor.settings.proxy.SetProxyHealthCheckIntervalInteractor
 import com.cereal.client.application.interactor.settings.restart.GetRestartNotificationEnabledInteractor
 import com.cereal.client.application.interactor.settings.restart.SetRestartNotificationEnabledInteractor
+import com.cereal.client.application.interactor.settings.startup.GetStartAtSignInInteractor
+import com.cereal.client.application.interactor.settings.startup.SetStartAtSignInInteractor
 import com.cereal.client.application.interactor.task.ChangeScriptPackageInstanceGroupInteractor
 import com.cereal.client.application.interactor.task.CountRunningTasksInteractor
 import com.cereal.client.application.interactor.task.CreateScriptInstanceGroupInteractor
@@ -211,6 +213,8 @@ object InteractorModule {
             factory { SetShareDiagnosticsEnabledInteractor(get(), get()) }
             factory { GetAffiliateLinksEnabledInteractor(get()) }
             factory { SetAffiliateLinksEnabledInteractor(get()) }
+            factory { GetStartAtSignInInteractor(get()) }
+            factory { SetStartAtSignInInteractor(get()) }
             factory { GetRestartNotificationEnabledInteractor(get()) }
             factory { SetRestartNotificationEnabledInteractor(get()) }
             factory { SendRestartNotificationInteractor(get(), get(), get(), NotificationResolver()) }

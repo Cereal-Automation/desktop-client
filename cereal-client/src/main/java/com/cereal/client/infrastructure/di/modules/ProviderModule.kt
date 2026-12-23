@@ -1,6 +1,7 @@
 package com.cereal.client.infrastructure.di.modules
 
 import com.cereal.client.application.ApplicationConfig
+import com.cereal.client.domain.model.OperatingSystemType
 import com.cereal.client.domain.provider.AffiliateConfigProvider
 import com.cereal.client.domain.provider.AppUpdateProvider
 import com.cereal.client.domain.provider.AuthProvider
@@ -17,8 +18,18 @@ import com.cereal.client.domain.provider.NotificationProvider
 import com.cereal.client.domain.provider.ProxyConnectionProvider
 import com.cereal.client.domain.provider.RemoteApprovalProvider
 import com.cereal.client.domain.provider.ScriptInstallProvider
+import com.cereal.client.domain.provider.StartAtSignInProvider
 import com.cereal.client.domain.provider.SystemProvider
 import com.cereal.client.infrastructure.bootstrap.BootstrapPreferences
+import com.cereal.client.infrastructure.data.datasource.os.AppImageInstaller
+import com.cereal.client.infrastructure.data.datasource.os.LinuxStartAtSignIn
+import com.cereal.client.infrastructure.data.datasource.os.MacAppBundleInstaller
+import com.cereal.client.infrastructure.data.datasource.os.MacStartAtSignIn
+import com.cereal.client.infrastructure.data.datasource.os.NativeMacLoginItem
+import com.cereal.client.infrastructure.data.datasource.os.NativeWindowsRegistry
+import com.cereal.client.infrastructure.data.datasource.os.StoreStartAtSignIn
+import com.cereal.client.infrastructure.data.datasource.os.WindowsStartAtSignIn
+import com.cereal.client.infrastructure.data.datasource.os.WindowsUpdateInstaller
 import com.cereal.client.infrastructure.provider.AffiliateConfigProviderImpl
 import com.cereal.client.infrastructure.provider.AppUpdateProviderImpl
 import com.cereal.client.infrastructure.provider.AuthProviderImpl
@@ -76,6 +87,26 @@ object ProviderModule {
             single<CrashReportingProvider> { CrashReportingProviderImpl(BootstrapPreferences.default, get()) }
             single<GoalRunReportProvider> { GoalRunReportProviderImpl(get()) }
             single<FailureReportProvider> { FailureReportProviderImpl(get(), get<ApplicationConfig>().versionName) }
+            single<StartAtSignInProvider> {
+                val config = get<ApplicationConfig>()
+                when (config.operatingSystem) {
+                    OperatingSystemType.Windows -> {
+                        if (config.isStoreBuild) {
+                            StoreStartAtSignIn()
+                        } else {
+                            WindowsStartAtSignIn(config.name, get<WindowsUpdateInstaller>()::runningAppPath, NativeWindowsRegistry())
+                        }
+                    }
+
+                    OperatingSystemType.MacOS -> {
+                        MacStartAtSignIn(get<MacAppBundleInstaller>()::runningAppBundlePath, NativeMacLoginItem())
+                    }
+
+                    OperatingSystemType.Linux -> {
+                        LinuxStartAtSignIn(config.name, get<AppImageInstaller>()::runningAppImagePath)
+                    }
+                }
+            }
             single<AffiliateConfigProvider> { AffiliateConfigProviderImpl(get(), get()) }
         }
 }

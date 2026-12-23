@@ -12,10 +12,13 @@ import androidx.compose.ui.window.rememberWindowState
 import com.cereal.client.application.ApplicationConfig
 import com.cereal.client.presentation.view.CerealWindow
 import com.cereal.client.presentation.view.ConfirmationDialog
+import com.cereal.client.presentation.view.ShowOnRequest
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.close
 import com.cereal_automation.cereal_client.generated.resources.quit_confirmation_message
 import com.cereal_automation.cereal_client.generated.resources.quit_confirmation_title
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -26,10 +29,16 @@ import java.awt.GraphicsEnvironment
 @Composable
 fun MainWindow(
     applicationConfig: ApplicationConfig = koinInject(),
+    startMinimized: Boolean = false,
+    showRequests: Flow<Unit> = emptyFlow(),
+    onQuitting: () -> Unit = {},
     onCloseRequest: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val quitViewModel = remember { KoinJavaComponent.get<QuitViewModel>(QuitViewModel::class.java, parameters = { parametersOf(scope) }) }
+    LaunchedEffect(quitViewModel.isQuitting.value) {
+        if (quitViewModel.isQuitting.value) onQuitting()
+    }
     LaunchedEffect(quitViewModel.readyToExit.value) {
         if (quitViewModel.readyToExit.value) onCloseRequest()
     }
@@ -43,6 +52,7 @@ fun MainWindow(
     val windowState =
         rememberWindowState(
             placement = WindowPlacement.Maximized,
+            isMinimized = startMinimized,
             position = WindowPosition(maxBounds.x.dp, maxBounds.y.dp),
             size = DpSize(maxBounds.width.dp, maxBounds.height.dp),
         )
@@ -58,6 +68,7 @@ fun MainWindow(
         visible = !quitViewModel.isQuitting.value,
         onCloseRequest = quitViewModel::onCloseRequest,
     ) {
+        ShowOnRequest(showRequests, windowState)
         MainScreen()
 
         if (runningTasks != null) {

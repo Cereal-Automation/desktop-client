@@ -3,6 +3,7 @@ package com.cereal.client.infrastructure.data.datasource.os
 import com.cereal.client.application.exception.CrashReporter
 import com.cereal.client.application.exception.SelfUpdateException
 import com.cereal.client.domain.model.exception.UpdateVerificationException
+import com.cereal.client.infrastructure.bootstrap.LaunchArguments
 import com.cereal.client.infrastructure.data.FileSha256
 import org.slf4j.LoggerFactory
 import java.io.File
@@ -136,7 +137,7 @@ class MacAppBundleInstaller(
         // Must be spawned before the swap. Afterwards java.home resolves to the *new* bundle's runtime,
         // and when its JDK version differs, its jspawnhelper rejects this JVM: every further
         // ProcessBuilder.start() throws "Failed to exec spawn helper".
-        val relauncher = processLauncher(onceReleased(listOf(OPEN, "-n", installedBundle.absolutePath)))
+        val relauncher = processLauncher(onceReleased(listOf(OPEN, "-n", installedBundle.absolutePath, "--args", LaunchArguments.RELAUNCHED)))
 
         assertAndSwapStagedBundle(stagedApp, installedBundle)?.let { failure ->
             relauncher.close()

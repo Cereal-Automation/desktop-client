@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.width
 import com.cereal.client.application.agent.AI_BROWSER_AGENT_PACKAGE
 import com.cereal.client.domain.model.diagnostics.RunTrace
 import com.cereal.client.domain.model.proxy.Proxy
+import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.configuration.ConfigValue
 import com.cereal.client.domain.model.task.JobTask
 import com.cereal.client.domain.model.task.ScriptPackageGroup
@@ -38,7 +40,9 @@ import com.cereal.client.domain.repository.TasksRepository
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryFailureReportProvider
 import com.cereal.client.presentation.group.GroupNameDialog
 import fixtures.aScriptInstance
+import fixtures.aScriptPackage
 import fixtures.aScriptPackageInstance
+import fixtures.aScriptPackageRequiring
 import kotlinx.coroutines.runBlocking
 import org.koin.java.KoinJavaComponent
 import testutil.runScreenTest
@@ -129,6 +133,27 @@ class TasksScreenTest {
             // No bottom Output panel; a task's output lives in the inspector, which is closed until a row is clicked.
             onNodeWithText("Output").assertDoesNotExist()
             onNodeWithText("Task #2").assertDoesNotExist()
+        }
+
+    @Test
+    fun aSetupMissingARequiredFieldNamesItInAWarning() =
+        runScreenTest {
+            seedOneSetup(definition = aScriptPackageRequiring("com.example.monitor", "Max price"))
+
+            setScreenContent { TasksScreen() }
+
+            waitUntil { onAllNodesWithContentDescription("Max price", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        }
+
+    @Test
+    fun aSetupWithAllItsFieldsHasNoWarning() =
+        runScreenTest {
+            seedOneSetup()
+
+            setScreenContent { TasksScreen() }
+            waitUntil { onAllNodesWithText("Watching stock").fetchSemanticsNodes().isNotEmpty() }
+
+            onAllNodesWithContentDescription("Check these settings", substring = true).assertCountEquals(0)
         }
 
     @Test
@@ -342,28 +367,30 @@ class TasksScreenTest {
      * One setup in the default group: task 1 running ("Watching stock") on its own proxy, task 2 failed ("Sold out")
      * with no values of its own. With [taskCount] 1, only task 1.
      */
-    private fun seedOneSetup(taskCount: Int = 2) =
-        runBlocking {
-            val group = KoinJavaComponent.get<TasksRepository>(TasksRepository::class.java).createScriptInstanceGroup(ScriptPackageGroup.createDefault())
-            val setup = aScriptPackageInstance("setup-1", "com.example.monitor")
-            val main = aScriptInstance(setup)
-            KoinJavaComponent.get<ScriptInstanceRepository>(ScriptInstanceRepository::class.java).addScriptPackageInstance(group.id, setup, main)
-            val now = Clock.System.now()
-            KoinJavaComponent.get<TasksRepository>(TasksRepository::class.java).addAllTasks(
-                listOf("Watching stock", "Sold out").take(taskCount).mapIndexed { index, message ->
-                    JobTask(
-                        id = "task-${index + 1}",
-                        scriptInstance = main,
-                        configuration =
-                            if (index == 0) {
-                                mapOf("proxy" to ConfigValue.ProxyValue(Proxy(UUID.randomUUID(), "127.0.0.1", 8080, null, null)))
-                            } else {
-                                emptyMap()
-                            },
-                        statusHistory = listOf(if (index == 0) TaskStatus.Running(message, now) else TaskStatus.Error(message, timestamp = now)),
-                        createdAt = now + index.milliseconds,
-                    )
-                },
-            )
-        }
+    private fun seedOneSetup(
+        taskCount: Int = 2,
+        definition: ScriptPackage = aScriptPackage("com.example.monitor"),
+    ) = runBlocking {
+        val group = KoinJavaComponent.get<TasksRepository>(TasksRepository::class.java).createScriptInstanceGroup(ScriptPackageGroup.createDefault())
+        val setup = aScriptPackageInstance("setup-1", "com.example.monitor", definition)
+        val main = aScriptInstance(setup)
+        KoinJavaComponent.get<ScriptInstanceRepository>(ScriptInstanceRepository::class.java).addScriptPackageInstance(group.id, setup, main)
+        val now = Clock.System.now()
+        KoinJavaComponent.get<TasksRepository>(TasksRepository::class.java).addAllTasks(
+            listOf("Watching stock", "Sold out").take(taskCount).mapIndexed { index, message ->
+                JobTask(
+                    id = "task-${index + 1}",
+                    scriptInstance = main,
+                    configuration =
+                        if (index == 0) {
+                            mapOf("proxy" to ConfigValue.ProxyValue(Proxy(UUID.randomUUID(), "127.0.0.1", 8080, null, null)))
+                        } else {
+                            emptyMap()
+                        },
+                    statusHistory = listOf(if (index == 0) TaskStatus.Running(message, now) else TaskStatus.Error(message, timestamp = now)),
+                    createdAt = now + index.milliseconds,
+                )
+            },
+        )
+    }
 }

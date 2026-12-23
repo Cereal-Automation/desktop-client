@@ -77,6 +77,12 @@ runs:
                                   Square44x44Logo="Assets\Square44x44Logo.png">
                 <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
               </uap:VisualElements>
+              <Extensions>
+                <!-- "Start Cereal when I sign in"; off until the user turns it on. The TaskId is StoreStartAtSignIn's. -->
+                <desktop:Extension Category="windows.startupTask" Executable="Cereal.exe" EntryPoint="Windows.FullTrustApplication">
+                  <desktop:StartupTask TaskId="CerealStartup" Enabled="false" DisplayName="Cereal" />
+                </desktop:Extension>
+              </Extensions>
             </Application>
           </Applications>
           <Capabilities>

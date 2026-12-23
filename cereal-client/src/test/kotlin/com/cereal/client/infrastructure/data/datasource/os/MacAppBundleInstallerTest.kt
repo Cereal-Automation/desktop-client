@@ -286,7 +286,7 @@ class MacAppBundleInstallerTest {
         val swaps = mutableListOf<Pair<String, String>>()
         val events = mutableListOf<String>()
         val relaunchCommand =
-            MacAppBundleInstaller.onceReleased(listOf("/usr/bin/open", "-n", installedBundle.absolutePath))
+            MacAppBundleInstaller.onceReleased(listOf("/usr/bin/open", "-n", installedBundle.absolutePath, "--args", "--relaunched"))
 
         fun ran(binary: MacBinary) = commands.any { it.firstOrNull() == binary.path }
 
