@@ -147,8 +147,7 @@ private fun GuestProfileHeader() {
         CerealText(
             text = stringResource(Res.string.guest_profile_title),
             style =
-                MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.Bold,
+                MaterialTheme.typography.headlineSmall.copy(
                     color = MaterialTheme.colorScheme.onBackground,
                 ),
         )
@@ -161,7 +160,6 @@ private fun GuestProfileHeader() {
             style =
                 MaterialTheme.typography.bodyMedium.copy(
                     color = CerealTheme.colorScheme.contentTertiary,
-                    lineHeight = 24.sp,
                 ),
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 450.dp),
@@ -301,7 +299,6 @@ private fun LockedFeatureItem(
                 style =
                     MaterialTheme.typography.bodySmall.copy(
                         color = CerealTheme.colorScheme.contentTertiary,
-                        lineHeight = 18.sp,
                     ),
             )
         }

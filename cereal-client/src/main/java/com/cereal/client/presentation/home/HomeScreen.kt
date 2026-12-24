@@ -56,6 +56,7 @@ import com.cereal.client.presentation.tasks.script.overview.configuration.FormFi
 import com.cereal.client.presentation.tasks.script.overview.configuration.ListField
 import com.cereal.client.presentation.tasks.script.overview.configuration.ModelConfigField
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealCard
@@ -225,7 +226,7 @@ private fun Intro(
     ) {
         CerealText(
             text = stringResource(if (ready) Res.string.home_title_ready else Res.string.home_title_setup),
-            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onBackground,
         )
         if (provider != null) {
@@ -324,7 +325,7 @@ private fun HomeStep(
             Column(modifier = Modifier.weight(1f)) {
                 CerealText(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp),
+                    style = MaterialTheme.typography.titleMedium,
                     color = if (badge == StepBadge.Locked) CerealTheme.colorScheme.contentTertiary else MaterialTheme.colorScheme.onSurface,
                 )
                 subtitle()
@@ -394,7 +395,7 @@ private fun ConnectedStep(
             CerealText(
                 stringResource(provider.preset.label()),
                 modifier = Modifier.padding(top = 2.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = CerealTypography.rowTitle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         },
@@ -416,7 +417,7 @@ private fun ProviderLine(
     ) {
         CerealText(
             stringResource(provider.preset.label()),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = CerealTypography.rowTitle,
             color = MaterialTheme.colorScheme.onSurface,
         )
         CerealButton(onClick = onChangeProvider, text = stringResource(Res.string.home_ai_change), type = CerealButtonType.Surface)
@@ -510,7 +511,7 @@ internal fun StepField(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+            val style = CerealTypography.controlLabel
             CerealText(label, style = style, color = CerealTheme.colorScheme.contentSecondary)
             trailing?.let {
                 Spacer(Modifier.weight(1f))

@@ -36,6 +36,7 @@ import com.cereal.client.presentation.settings.ai.LlmPreset
 import com.cereal.client.presentation.settings.ai.label
 import com.cereal.client.presentation.settings.ai.spendLimitsHelp
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
@@ -156,7 +157,7 @@ private fun ProviderTiles(
                 CerealText(
                     stringResource(preset.label()),
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = CerealTypography.rowTitle,
                 )
                 Box(
                     Modifier

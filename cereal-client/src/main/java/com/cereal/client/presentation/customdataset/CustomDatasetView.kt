@@ -40,6 +40,7 @@ import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.group.GroupNameDialog
 import com.cereal.client.presentation.tasks.dialog.ImportFromFileDialog
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.tabularNumbers
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.ConfirmationDialog
@@ -315,14 +316,20 @@ private fun DatasetRow(
         )
         CerealText(
             text = "%,d".format(group.numberOfItems),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            style =
+                MaterialTheme.typography.bodyMedium
+                    .copy(fontWeight = FontWeight.Medium)
+                    .tabularNumbers(),
             color = CerealTheme.colorScheme.contentSecondary,
             textAlign = TextAlign.Start,
             modifier = Modifier.weight(0.7f),
         )
         CerealText(
             text = formatCreatedAt(group),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            style =
+                MaterialTheme.typography.bodyMedium
+                    .copy(fontWeight = FontWeight.Medium)
+                    .tabularNumbers(),
             color = CerealTheme.colorScheme.contentTertiary,
             modifier = Modifier.weight(1f),
         )
@@ -438,7 +445,10 @@ private fun DatasetRecordRow(
             val value = row.attributes.getOrNull(index)
             CerealText(
                 text = value ?: "—",
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                style =
+                    MaterialTheme.typography.bodyMedium
+                        .copy(fontWeight = FontWeight.Medium)
+                        .tabularNumbers(),
                 color =
                     if (value == null) {
                         CerealTheme.colorScheme.contentTertiary

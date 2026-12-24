@@ -38,6 +38,8 @@ import com.cereal.client.domain.model.task.UserInteraction
 import com.cereal.client.presentation.notification.formatRelativeTime
 import com.cereal.client.presentation.tasks.model.TaskUiModel
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
+import com.cereal.client.presentation.theme.tabularNumbers
 import com.cereal.client.presentation.view.ActivityIndicator
 import com.cereal.client.presentation.view.CerealOutlinedIconButton
 import com.cereal.client.presentation.view.CerealText
@@ -121,26 +123,19 @@ internal fun TaskRow(
                 text = "#${taskItem.taskNumber}",
                 modifier = Modifier.width(40.dp),
                 color = CerealTheme.colorScheme.contentTertiary,
-                style =
-                    MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                    ),
+                style = CerealTypography.monoCaption.copy(fontWeight = FontWeight.Bold),
                 textAlign = TextAlign.End,
             )
 
             Column(modifier = Modifier.weight(1f)) {
-                TaskMessage(taskItem, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                TaskMessage(taskItem, style = CerealTypography.rowTitle)
                 if (taskItem.configuration.isNotEmpty()) {
                     CerealText(
                         text = taskItem.configuration,
                         color = CerealTheme.colorScheme.contentTertiary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style =
-                            MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = FontFamily.Monospace,
-                            ),
+                        style = CerealTypography.monoCaption,
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
@@ -271,7 +266,7 @@ internal fun TimeSince(since: Instant) {
             },
         color = CerealTheme.colorScheme.contentTertiary,
         maxLines = 1,
-        style = MaterialTheme.typography.labelMedium,
+        style = MaterialTheme.typography.labelMedium.tabularNumbers(),
     )
 }
 

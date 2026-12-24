@@ -253,7 +253,7 @@ private fun FieldHintsSection(datasetType: DatasetType) {
     ) {
         CerealText(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
         )
 
         Column(

@@ -110,9 +110,9 @@ internal fun ScriptIcon(
                 text = letter,
                 style =
                     if (size >= 56.dp) {
-                        MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
+                        MaterialTheme.typography.headlineMedium
                     } else {
-                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        MaterialTheme.typography.titleMedium
                     },
                 color = iconColor,
             )
@@ -210,7 +210,6 @@ internal fun ScriptBadge(
     backgroundColor = accent.copy(alpha = 0.12f),
     borderColor = accent.copy(alpha = 0.35f),
     contentPadding = PaddingValues(horizontal = 9.dp, vertical = 3.dp),
-    textStyle = CerealTypography.statusChipLabel.copy(fontWeight = FontWeight.SemiBold),
 )
 
 @Composable

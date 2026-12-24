@@ -50,6 +50,7 @@ import com.cereal.client.presentation.authenticate.components.AuthTextField
 import com.cereal.client.presentation.model.AuthType
 import com.cereal.client.presentation.model.LoadState
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonSize
 import com.cereal.client.presentation.view.CerealButtonType
@@ -276,7 +277,7 @@ private fun RowScope.OAuthButton(
             CerealText(
                 text = text,
                 modifier = Modifier.padding(start = 9.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = CerealTypography.rowTitle,
             )
         }
     }
@@ -288,7 +289,7 @@ private fun OrDivider() {
         HorizontalDivider(modifier = Modifier.weight(1f), color = CerealTheme.colorScheme.border)
         CerealText(
             text = stringResource(Res.string.login_or).uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.14.em),
+            style = CerealTypography.sectionLabel,
             color = CerealTheme.colorScheme.contentTertiary,
         )
         HorizontalDivider(modifier = Modifier.weight(1f), color = CerealTheme.colorScheme.border)
@@ -321,13 +322,13 @@ fun GuestLoginButton(loginViewModel: LoginViewModel) {
         Column(modifier = Modifier.weight(1f)) {
             CerealText(
                 text = stringResource(Res.string.login_guest),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = CerealTypography.rowTitle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             CerealText(
                 text = stringResource(Res.string.login_guest_hint),
                 modifier = Modifier.padding(top = 2.dp),
-                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
+                style = MaterialTheme.typography.bodySmall,
                 color = CerealTheme.colorScheme.contentTertiary,
             )
         }

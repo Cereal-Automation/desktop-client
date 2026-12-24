@@ -29,41 +29,62 @@ typography:
     fontFamily: "Montserrat"
     fontSize: "22px"
     fontWeight: 700
+    lineHeight: "28px"
+    letterSpacing: "-0.01em"
   pane-title:
     fontFamily: "Montserrat"
     fontSize: "19px"
     fontWeight: 700
+    lineHeight: "24px"
     letterSpacing: "-0.01em"
   title:
     fontFamily: "Montserrat"
     fontSize: "16px"
     fontWeight: 700
+    lineHeight: "22px"
   body:
     fontFamily: "Montserrat"
     fontSize: "14px"
     fontWeight: 400
+    lineHeight: "20px"
   row-title:
     fontFamily: "Montserrat"
     fontSize: "14px"
     fontWeight: 600
+    lineHeight: "20px"
   button-label:
     fontFamily: "Montserrat"
     fontSize: "14px"
     fontWeight: 500
+    lineHeight: "20px"
   caption:
     fontFamily: "Montserrat"
     fontSize: "12px"
     fontWeight: 400
+    lineHeight: "17px"
   status-chip:
     fontFamily: "Montserrat"
     fontSize: "13px"
     fontWeight: 700
+    lineHeight: "16px"
     letterSpacing: "0.02em"
   section-label:
     fontFamily: "Montserrat"
     fontSize: "11px"
     fontWeight: 700
+    lineHeight: "16px"
     letterSpacing: "0.14em"
+  table-header:
+    fontFamily: "Montserrat"
+    fontSize: "11px"
+    fontWeight: 700
+    lineHeight: "16px"
+    letterSpacing: "0.1em"
+  mono-caption:
+    fontFamily: "monospace"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: "17px"
   log-line:
     fontFamily: "monospace"
     fontSize: "13px"
@@ -200,22 +221,31 @@ Montserrat does all the talking. Hierarchy comes from weight and color more than
 
 ### Hierarchy
 
-- **Headline** (700, 22sp, `headlineSmall`): the Home greeting and dialog titles.
-- **Pane title** (700, 19sp, -0.01em, `CerealTypography.paneTitle`): one per screen, in the toolbar.
-- **Title** (700, 16sp, `titleMedium`): card and section titles.
-- **Body** (400, 14sp, `bodyMedium`): default text and input text.
-- **Row title** (600, 14sp, `CerealTypography.rowTitle`): the first line of a list or table row.
-- **Button label** (500, 14sp, from `labelLarge`): 16sp on large buttons.
-- **Caption** (400, 12sp, `bodySmall`): tooltips and supporting detail.
-- **Status chip** (700, 13sp, 0.02em, `CerealTypography.statusChipLabel`): text inside pills.
-- **Section label** (700, 11sp, 0.14em, uppercase, `CerealTypography.sectionLabel`): sidebar sections. Table headers use the same style at 0.1em.
-- **Log line** (monospace, 13sp, 19sp line height, `CerealTypography.logLine`): log output.
+Sizes are followed by their line height. Every style sets one, so don't override `lineHeight` on a screen.
+
+- **Headline** (700, 22/28sp, -0.01em, `headlineSmall`): the Home greeting, sign-in and profile titles, and dialog titles.
+- **Pane title** (700, 19/24sp, -0.01em, `CerealTypography.paneTitle`): one per screen, in the toolbar.
+- **Title** (700, 16/22sp, `titleMedium`): card, section and empty-state titles.
+- **Body** (400, 14/20sp, `bodyMedium`): default text and input text. `CerealTheme` makes it the ambient style.
+- **Row title** (600, 14/20sp, `CerealTypography.rowTitle`): the first line of a list, table or settings row.
+- **Control label** (600, 14/20sp, `CerealTypography.controlLabel`): labels above fields and next to controls.
+- **Button label** (500, 14/20sp, from `labelLarge`): 16sp on large buttons.
+- **Caption** (400, 12/17sp, `bodySmall`): tooltips, field errors and supporting detail.
+- **Status chip** (700, 13/16sp, 0.02em, `CerealTypography.statusChipLabel`): text inside pills.
+- **Section label** (700, 11/16sp, 0.14em, uppercase, `CerealTypography.sectionLabel`): sidebar and panel sections.
+- **Table header** (700, 11/16sp, 0.1em, uppercase, `CerealTypography.tableHeader`): column and value labels.
+- **Log line** (monospace, 13/19sp, `CerealTypography.logLine`): log output, literal values, code.
+- **Mono caption** (monospace, 12/17sp, `CerealTypography.monoCaption`): task numbers and configuration under a row title.
 
 `headlineLarge` (30sp) and `headlineMedium` (26sp) exist in the theme for rare hero moments.
 
 ### Named Rules
 
 **The Machine Voice Rule.** Monospace is only for text the machine produced or will read literally. Never use it for mood.
+
+**The Tracked Caps Rule.** Wide letter spacing is only for uppercase labels. Mixed-case text keeps the default spacing.
+
+**The Steady Digits Rule.** Numbers in columns, and numbers that change on screen, use `.tabularNumbers()`.
 
 ## Layout
 

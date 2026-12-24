@@ -226,7 +226,7 @@ private fun SyncHeader(
         Column(modifier = Modifier.weight(1f)) {
             CerealText(
                 text = stringResource(Res.string.proxies_sync_title),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             CerealText(
@@ -416,7 +416,7 @@ private fun ConfigureStep(
                     ) {
                         CerealText(
                             text = "%,d".format(state.count),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onBackground,
                         )
                     }
@@ -498,7 +498,7 @@ private fun SyncPreview(
         CerealText(text = preview, style = MaterialTheme.typography.bodySmall, color = CerealTheme.colorScheme.contentSecondary)
         CerealText(
             text = GATEWAY_PREVIEW,
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            style = CerealTypography.monoCaption,
             color = CerealTheme.colorScheme.link,
         )
     }
@@ -523,7 +523,7 @@ private fun SyncingStep(
         CircularProgressIndicator(modifier = Modifier.size(56.dp), strokeWidth = 4.dp, color = MaterialTheme.colorScheme.primary)
         CerealText(
             text = stringResource(Res.string.proxies_sync_in_progress_title),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
         CerealText(
@@ -555,7 +555,7 @@ private fun DoneStep(state: SyncWizardState.Open) {
         }
         CerealText(
             text = pluralStringResource(Res.plurals.proxies_sync_done_title, done.syncedCount, "%,d".format(done.syncedCount)),
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Row(
@@ -577,7 +577,7 @@ private fun DoneStep(state: SyncWizardState.Open) {
             Column(modifier = Modifier.weight(1f)) {
                 CerealText(
                     text = done.groupName,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    style = CerealTypography.rowTitle,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 CerealText(
@@ -728,7 +728,7 @@ private fun SessionOption(
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        CerealText(text = title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onBackground)
+        CerealText(text = title, style = CerealTypography.rowTitle, color = MaterialTheme.colorScheme.onBackground)
         CerealText(text = subtitle, style = MaterialTheme.typography.bodySmall, color = CerealTheme.colorScheme.contentTertiary)
     }
 }
@@ -766,7 +766,7 @@ private fun RadioOption(
         }
         CerealText(
             text = label,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = CerealTypography.rowTitle,
             color = if (selected) MaterialTheme.colorScheme.onBackground else CerealTheme.colorScheme.contentSecondary,
         )
     }

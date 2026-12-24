@@ -47,6 +47,7 @@ import com.cereal.client.presentation.settings.ai.ModelFieldState
 import com.cereal.client.presentation.settings.ai.ModelPicker
 import com.cereal.client.presentation.tasks.dialog.ImportFromFileDialog
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CaptionText
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealCard
@@ -307,13 +308,13 @@ internal fun FieldLabel(
             text = title,
             // Weighted so a long title wraps instead of squeezing out the required marker.
             modifier = Modifier.weight(1f, fill = false),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            style = CerealTypography.rowTitle,
             color = CerealTheme.colorScheme.contentSecondary,
         )
         if (isRequired) {
             CerealText(
                 text = "*",
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                style = CerealTypography.rowTitle,
                 color = MaterialTheme.colorScheme.primary,
             )
         }

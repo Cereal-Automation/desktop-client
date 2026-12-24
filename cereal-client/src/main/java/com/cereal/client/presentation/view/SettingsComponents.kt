@@ -107,7 +107,6 @@ fun SettingsSectionCard(
                 text = title,
                 style =
                     MaterialTheme.typography.titleMedium.copy(
-                        letterSpacing = 0.3.sp,
                         color = Color.White,
                     ),
             )
@@ -217,8 +216,7 @@ fun SettingsSectionRow(
                 CerealText(
                     text = title,
                     style =
-                        MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.SemiBold,
+                        CerealTypography.rowTitle.copy(
                             color = Color.White,
                         ),
                 )
@@ -249,9 +247,7 @@ fun SettingsSectionRow(
                 text = description,
                 color = CerealTheme.colorScheme.contentTertiary,
                 style =
-                    MaterialTheme.typography.bodyMedium.copy(
-                        lineHeight = 20.sp, // 16px × 1.25
-                    ),
+                    MaterialTheme.typography.bodyMedium.copy(),
             )
         }
         Spacer(modifier = Modifier.width(20.dp)) // 16px × 1.25
@@ -369,8 +365,7 @@ fun SettingsFieldRow(
                 CerealText(
                     text = label,
                     style =
-                        MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.SemiBold,
+                        CerealTypography.rowTitle.copy(
                             color = MaterialTheme.colorScheme.onSurface,
                         ),
                 )
@@ -384,7 +379,6 @@ fun SettingsFieldRow(
                 text = description,
                 style =
                     MaterialTheme.typography.bodyMedium.copy(
-                        lineHeight = 20.sp, // 16.5px × 1.25 ≈ 20
                         color = CerealTheme.colorScheme.contentTertiary,
                     ),
             )

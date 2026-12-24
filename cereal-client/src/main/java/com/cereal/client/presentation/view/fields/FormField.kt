@@ -20,7 +20,7 @@ fun FormField(
     field: @Composable () -> Unit,
 ) {
     val errorColor = MaterialTheme.colorScheme.error
-    val baseTextStyle = LocalTextStyle.current
+    val baseTextStyle = MaterialTheme.typography.bodySmall
     val errorTextStyle =
         remember(errorColor, baseTextStyle) {
             baseTextStyle.copy(color = errorColor)

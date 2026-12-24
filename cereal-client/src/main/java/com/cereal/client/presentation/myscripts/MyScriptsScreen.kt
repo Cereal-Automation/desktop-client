@@ -290,7 +290,6 @@ private fun GridHeader(
                 onValueChange = onQueryChange,
                 modifier = Modifier.widthIn(max = 360.dp).weight(1f, fill = false),
                 placeholder = stringResource(Res.string.my_scripts_search_placeholder),
-                textStyle = CerealTypography.controlLabel,
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Search,
@@ -335,7 +334,7 @@ private fun FilterPill(
         onClick = onClick,
         modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-        textStyle = CerealTypography.controlLabel.copy(fontWeight = FontWeight.SemiBold),
+        textStyle = CerealTypography.controlLabel,
     )
 }
 
@@ -388,14 +387,14 @@ private fun IntroStep(
         ) {
             CerealText(
                 text = number.toString(),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
         Column {
             CerealText(
                 text = stringResource(title),
-                style = MaterialTheme.typography.titleSmall,
+                style = CerealTypography.rowTitle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             CerealText(
@@ -505,7 +504,7 @@ private fun ScriptCard(
             } else {
                 CerealText(
                     text = description.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = CerealTheme.colorScheme.contentSecondary,
                     minLines = 2,
                     maxLines = 2,
@@ -624,7 +623,7 @@ private fun UnlistedGroup(
                 )
                 CerealText(
                     text = "${stringResource(Res.string.my_scripts_unlisted_title)} (${rows.size})",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = CerealTypography.rowTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 CerealText(
@@ -661,7 +660,7 @@ private fun UnlistedScriptRow(
         CerealText(
             modifier = Modifier.weight(1f),
             text = row.name,
-            style = MaterialTheme.typography.titleSmall,
+            style = CerealTypography.rowTitle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -724,7 +723,7 @@ private fun EmptyState(onOpenMarketplace: () -> Unit) {
         }
         CerealText(
             text = stringResource(Res.string.my_scripts_empty_title),
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
         CerealText(

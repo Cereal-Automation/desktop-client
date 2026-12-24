@@ -70,7 +70,7 @@ fun AiSettingsSection(vm: AiSettingsViewModel = rememberAiSettingsViewModel()) {
                     text = status.text(),
                     modifier = Modifier.weight(1f).announceChanges(),
                     color = if (status is ConnectionStatus.Failed) MaterialTheme.colorScheme.error else CerealTheme.colorScheme.contentTertiary,
-                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
                 if (hasPreset) {
                     SettingsSmallButton(text = stringResource(Res.string.ai_remove), onClick = { confirmRemove = true }, variant = SettingsButtonVariant.Ghost)

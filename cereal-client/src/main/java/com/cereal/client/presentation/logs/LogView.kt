@@ -256,7 +256,7 @@ private fun EmptyHint(
         text = text,
         modifier = modifier,
         color = CerealTheme.colorScheme.contentTertiary,
-        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+        style = MaterialTheme.typography.bodyMedium,
     )
 }
 
@@ -335,7 +335,7 @@ private fun AutoScrollControl(
         CerealText(
             text = stringResource(Res.string.auto_scroll),
             color = CerealTheme.colorScheme.contentTertiary,
-            style = CerealTypography.controlLabel.copy(fontWeight = FontWeight.Normal),
+            style = MaterialTheme.typography.labelLarge,
         )
         CerealToggle(checked = enabled, onCheckedChange = null)
     }
@@ -349,7 +349,7 @@ private fun LogLine(
     message: String,
 ) {
     val timestamp = remember(timestampMillis) { TimeFormatter.format(Instant.ofEpochMilli(timestampMillis)) }
-    val style = CerealTypography.logLine.copy(fontSize = 12.sp, lineHeight = 18.sp)
+    val style = CerealTypography.logLine
 
     SelectionContainer {
         Row(
@@ -430,7 +430,7 @@ private fun ArtifactRow(
                 text = "${formatBytes(artifact.sizeBytes)} · ${TimeFormatter.format(Date(artifact.createdAt.toEpochMilliseconds()).toInstant())}",
                 color = CerealTheme.colorScheme.contentTertiary,
                 maxLines = 1,
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                style = CerealTypography.monoCaption,
             )
         }
         CerealIconButton(onClick = onDownload, modifier = Modifier.size(36.dp)) {

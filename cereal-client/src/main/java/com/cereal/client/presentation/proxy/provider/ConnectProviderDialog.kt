@@ -149,7 +149,7 @@ private fun Header(
         Column(modifier = Modifier.weight(1f)) {
             CerealText(
                 text = if (step == ConnectWizardStep.PROVIDER || selected == null) stringResource(Res.string.proxies_connect_title) else selected.name,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             CerealText(
@@ -276,7 +276,7 @@ private fun ProviderOptionRow(
         Column(modifier = Modifier.weight(1f)) {
             CerealText(
                 text = option.name,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                style = CerealTypography.rowTitle,
                 color = if (option.available) MaterialTheme.colorScheme.onBackground else CerealTheme.colorScheme.contentTertiary,
             )
             CerealText(text = option.tagline, style = MaterialTheme.typography.bodySmall, color = CerealTheme.colorScheme.contentTertiary)
@@ -331,7 +331,7 @@ private fun ConnectStep(
             placeholder = stringResource(Res.string.proxies_connect_token_placeholder),
             secure = true,
             revealed = state.showToken,
-            textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
+            textStyle = CerealTypography.logLine,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onConnect() }),
             trailingIcon = {
