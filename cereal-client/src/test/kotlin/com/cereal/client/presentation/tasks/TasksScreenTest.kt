@@ -66,7 +66,8 @@ class TasksScreenTest {
             waitUntil { onAllNodesWithText("No task setups yet").fetchSemanticsNodes().isNotEmpty() }
 
             onAllNodesWithText("Tasks")[0].assertIsDisplayed()
-            onNodeWithText("·  0 setups · 0 tasks").assertIsDisplayed()
+            // Nothing to count yet; the empty state says so.
+            onNodeWithText("0 setups", substring = true).assertDoesNotExist()
             onNodeWithText("New group").assertIsDisplayed()
             onAllNodesWithText("New task setup")[0].assertIsDisplayed()
             onNodeWithText("or describe a goal on Home").assertIsDisplayed()
@@ -189,6 +190,22 @@ class TasksScreenTest {
             onNodeWithText("TASK VALUES").assertIsDisplayed()
             // Once on the row, once in the inspector.
             assertEquals(2, onAllNodesWithText("proxy: 127.0.0.1:8080").fetchSemanticsNodes().size)
+        }
+
+    @Test
+    fun inANarrowPaneTheInspectorTakesTheListsPlaceUntilClosed() =
+        runScreenTest {
+            seedOneSetup()
+            setScreenContent { Box(Modifier.requiredWidth(700.dp)) { TasksScreen() } }
+            waitUntil { onAllNodesWithText("Sold out").fetchSemanticsNodes().isNotEmpty() }
+
+            onNodeWithText("Sold out").performClick()
+            waitUntil { onAllNodesWithText("Task #2").fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText("Watching stock").assertDoesNotExist()
+            assertEquals(700.dp, onNodeWithTag(TASK_INSPECTOR_TEST_TAG).getUnclippedBoundsInRoot().width)
+
+            onNodeWithContentDescription("Close").performClick()
+            waitUntil { onAllNodesWithText("Watching stock").fetchSemanticsNodes().isNotEmpty() }
         }
 
     @Test

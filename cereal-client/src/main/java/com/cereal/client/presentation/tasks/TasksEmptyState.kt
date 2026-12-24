@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,6 +19,7 @@ import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealText
+import com.cereal.client.presentation.view.EmptyListView
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.home_retry
 import com.cereal_automation.cereal_client.generated.resources.new_task_setup
@@ -30,56 +33,20 @@ import org.jetbrains.compose.resources.stringResource
 fun TasksEmptyState(
     onNewTaskSetup: () -> Unit,
     onNavigateToHome: () -> Unit,
+) = EmptyListView(
+    title = stringResource(Res.string.tasks_empty_title),
+    message = stringResource(Res.string.tasks_empty_message),
+    icon = Icons.Filled.Bolt,
 ) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(CerealTheme.spacing.xl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(CerealTheme.spacing.md, Alignment.CenterVertically),
-    ) {
-        CerealText(
-            text = stringResource(Res.string.tasks_empty_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-        CerealText(
-            text = stringResource(Res.string.tasks_empty_message),
-            style = MaterialTheme.typography.bodyMedium,
-            color = CerealTheme.colorScheme.contentSecondary,
-            textAlign = TextAlign.Center,
-        )
-        CerealButton(
-            onClick = onNewTaskSetup,
-            text = stringResource(Res.string.new_task_setup),
-            type = CerealButtonType.Primary,
-        )
-        CerealText(
-            text = stringResource(Res.string.tasks_empty_home_link),
-            style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.Underline),
-            color = CerealTheme.colorScheme.contentSecondary,
-            modifier = Modifier.clickable(role = Role.Button, onClick = onNavigateToHome),
-        )
-    }
-}
-
-/** The task setups could not be loaded (they need the network): says so and offers to try again. */
-@Composable
-internal fun TasksLoadFailed(onRetry: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(CerealTheme.spacing.xl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(CerealTheme.spacing.md, Alignment.CenterVertically),
-    ) {
-        CerealText(
-            text = stringResource(Res.string.tasks_load_failed),
-            style = MaterialTheme.typography.bodyMedium,
-            color = CerealTheme.colorScheme.contentSecondary,
-            textAlign = TextAlign.Center,
-        )
-        CerealButton(onClick = onRetry, text = stringResource(Res.string.home_retry))
-    }
+    CerealButton(
+        onClick = onNewTaskSetup,
+        text = stringResource(Res.string.new_task_setup),
+        type = CerealButtonType.Primary,
+    )
+    CerealText(
+        text = stringResource(Res.string.tasks_empty_home_link),
+        style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.Underline),
+        color = CerealTheme.colorScheme.contentSecondary,
+        modifier = Modifier.clickable(role = Role.Button, onClick = onNavigateToHome),
+    )
 }

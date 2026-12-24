@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.NetworkCheck
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.UploadFile
@@ -79,6 +80,7 @@ import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.EmptyListView
+import com.cereal.client.presentation.view.LoadFailedPane
 import com.cereal.client.presentation.view.LoadingView
 import com.cereal.client.presentation.view.group.DetailListViewItem
 import com.cereal.client.presentation.view.group.DetailViewState
@@ -124,7 +126,8 @@ import com.cereal_automation.cereal_client.generated.resources.proxies_delete_gr
 import com.cereal_automation.cereal_client.generated.resources.proxies_disconnect_confirm
 import com.cereal_automation.cereal_client.generated.resources.proxies_disconnect_message
 import com.cereal_automation.cereal_client.generated.resources.proxies_disconnect_title
-import com.cereal_automation.cereal_client.generated.resources.proxies_empty_placeholder
+import com.cereal_automation.cereal_client.generated.resources.proxies_empty_message
+import com.cereal_automation.cereal_client.generated.resources.proxies_empty_title
 import com.cereal_automation.cereal_client.generated.resources.proxies_encrypted_subtitle
 import com.cereal_automation.cereal_client.generated.resources.proxies_encrypted_title
 import com.cereal_automation.cereal_client.generated.resources.proxies_load_error
@@ -235,11 +238,15 @@ fun ProxiesScreen(
                 )
             }
             if (groups.isEmpty() && groupsLoadFailed) {
-                LoadFailedView(onRetry = viewModel::onRetryLoadGroups)
+                LoadFailedPane(message = stringResource(Res.string.proxies_load_error), onRetry = viewModel::onRetryLoadGroups)
             } else if (groups.isEmpty() && groupViewState is GroupViewState.Loading) {
                 LoadingView()
             } else if (groups.isEmpty()) {
-                EmptyListView(stringResource(Res.string.proxies_empty_placeholder))
+                EmptyListView(
+                    title = stringResource(Res.string.proxies_empty_title),
+                    message = stringResource(Res.string.proxies_empty_message),
+                    icon = Icons.Outlined.Lan,
+                )
             } else {
                 EncryptedBanner(
                     title = stringResource(Res.string.proxies_encrypted_title),
@@ -372,22 +379,6 @@ fun ProxiesScreen(
                 onDismiss = { viewModel.closeDialog() },
             )
         }
-    }
-}
-
-@Composable
-private fun LoadFailedView(onRetry: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        CerealText(
-            text = stringResource(Res.string.proxies_load_error),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
-        CerealButton(onClick = onRetry, text = stringResource(Res.string.proxies_sync_failed_retry))
     }
 }
 
@@ -557,7 +548,7 @@ private fun SourceTag(provider: ProxyVendor?) {
     Row(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(4.dp))
+                .clip(MaterialTheme.shapes.extraSmall)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .padding(horizontal = 7.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -640,7 +631,7 @@ private fun ProxyDetailsView(
 
     when (detailsViewState) {
         is DetailViewState.Loading -> {
-            if (loadFailed) LoadFailedView(onRetry) else LoadingView()
+            if (loadFailed) LoadFailedPane(stringResource(Res.string.proxies_load_error), onRetry) else LoadingView()
         }
 
         is DetailViewState.Empty -> {

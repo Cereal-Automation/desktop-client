@@ -164,8 +164,8 @@ fun SyncProxiesDialog(
                 modifier =
                     Modifier
                         .width(DialogWidth)
-                        .border(1.dp, CerealTheme.colorScheme.borderDark, RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)),
+                        .border(1.dp, CerealTheme.colorScheme.borderDark, MaterialTheme.shapes.extraLarge)
+                        .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraLarge),
             ) {
                 SyncHeader(providerName, state.step, onClose)
                 if (state.step != SyncWizardStep.DONE) {
@@ -409,8 +409,8 @@ private fun ConfigureStep(
                         modifier =
                             Modifier
                                 .width(72.dp)
-                                .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+                                .border(1.dp, CerealTheme.colorScheme.border, MaterialTheme.shapes.medium)
+                                .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
                                 .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -485,8 +485,8 @@ private fun SyncPreview(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(8.dp))
-                .background(CerealTheme.colorScheme.backgroundDark, RoundedCornerShape(8.dp))
+                .border(1.dp, CerealTheme.colorScheme.border, MaterialTheme.shapes.medium)
+                .background(CerealTheme.colorScheme.backgroundDark, MaterialTheme.shapes.medium)
                 .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -562,14 +562,14 @@ private fun DoneStep(state: SyncWizardState.Open) {
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(8.dp))
-                    .background(CerealTheme.colorScheme.backgroundDark, RoundedCornerShape(8.dp))
+                    .border(1.dp, CerealTheme.colorScheme.border, MaterialTheme.shapes.medium)
+                    .background(CerealTheme.colorScheme.backgroundDark, MaterialTheme.shapes.medium)
                     .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
-                modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)),
+                modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Outlined.Storage, contentDescription = null, tint = CerealTheme.colorScheme.contentSecondary, modifier = Modifier.size(18.dp))
@@ -697,8 +697,8 @@ private fun InlineBanner(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .border(1.dp, color.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
-                .background(color.copy(alpha = 0.06f), RoundedCornerShape(8.dp))
+                .border(1.dp, color.copy(alpha = 0.3f), MaterialTheme.shapes.medium)
+                .background(color.copy(alpha = 0.06f), MaterialTheme.shapes.medium)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -722,8 +722,8 @@ private fun SessionOption(
                 .border(
                     1.dp,
                     if (selected) MaterialTheme.colorScheme.primary else CerealTheme.colorScheme.border,
-                    RoundedCornerShape(8.dp),
-                ).background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent, RoundedCornerShape(8.dp))
+                    MaterialTheme.shapes.medium,
+                ).background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent, MaterialTheme.shapes.medium)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -746,8 +746,8 @@ private fun RadioOption(
                 .border(
                     1.dp,
                     if (selected) MaterialTheme.colorScheme.primary else CerealTheme.colorScheme.border,
-                    RoundedCornerShape(8.dp),
-                ).background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent, RoundedCornerShape(8.dp))
+                    MaterialTheme.shapes.medium,
+                ).background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.Transparent, MaterialTheme.shapes.medium)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .padding(horizontal = CerealTheme.spacing.md, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -799,8 +799,8 @@ private fun Dropdown(
                 Modifier
                     .fillMaxWidth()
                     .height(40.dp)
-                    .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+                    .border(1.dp, CerealTheme.colorScheme.border, MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
                     .clickable(role = Role.DropdownList) { expanded = true }
                     .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -827,8 +827,8 @@ private fun Dropdown(
                     modifier =
                         Modifier
                             .width(DialogWidth - 80.dp)
-                            .border(1.dp, CerealTheme.colorScheme.borderDark, RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+                            .border(1.dp, CerealTheme.colorScheme.borderDark, MaterialTheme.shapes.medium)
+                            .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
                             .verticalScroll(rememberScrollState())
                             .padding(5.dp),
                 ) {

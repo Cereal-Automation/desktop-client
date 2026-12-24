@@ -77,7 +77,7 @@ internal fun ScriptCard(
                 .fillMaxHeight()
                 .hoverable(interactionSource)
                 .clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.large,
         colors =
             CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface,

@@ -202,7 +202,7 @@ fun TaskLogSection(
             AutoScrollControl(enabled = autoScrollEnabled, onChange = { autoScrollEnabled = it })
         }
 
-        val boxShape = RoundedCornerShape(8.dp)
+        val boxShape = MaterialTheme.shapes.medium
         Box(
             modifier =
                 Modifier
@@ -268,9 +268,9 @@ private fun FilterPills(
     Row(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(5.dp))
+                .clip(MaterialTheme.shapes.small)
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(5.dp))
+                .border(1.dp, CerealTheme.colorScheme.border, MaterialTheme.shapes.small)
                 .padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -294,7 +294,7 @@ private fun FilterPill(
     Box(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(4.dp))
+                .clip(MaterialTheme.shapes.extraSmall)
                 .background(if (selected) CerealTheme.colorScheme.border else Color.Transparent)
                 .selectable(
                     selected = selected,
@@ -408,7 +408,7 @@ private fun ArtifactRow(
     artifact: Artifact,
     onDownload: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = MaterialTheme.shapes.medium
     Row(
         modifier =
             Modifier

@@ -257,7 +257,7 @@ The app is a sidebar and one pane. The sidebar is 232dp wide and collapses to a 
 - **List plus detail:** on Tasks, the inspector opens beside the list at a third of the width, never under 400dp, and the user can drag its edge.
 - **Rhythm:** use the spacing scale. 4 to 8dp inside a control, 12dp between items, 16dp between groups, 20dp inside cards, 24dp at screen edges.
 
-There are no breakpoints. Panes adapt through maximum widths and by giving lists the remaining space.
+The window is never smaller than 800 by 600dp, and every screen must work at that size. Panes adapt through maximum widths and by giving lists the remaining space. The one structural change is on Tasks: when the pane is narrower than 800dp, the inspector takes the list's place until it is closed. In a toolbar, the count gives way before a button label wraps.
 
 ## Elevation & Depth
 
@@ -337,6 +337,15 @@ The signature component. One line says what the task is doing now, with its numb
 - **Selected:** a slightly lighter background (#232323) and a 3dp accent bar.
 - **Waiting for you:** a faint blue background, a full-height blue bar and a **Review** button.
 
+The script's icon is its first letter on a 12% tint (`ScriptIcon`), the same as in Marketplace and My scripts. It never uses a status color.
+
+### Empty and failed panes
+
+- **First use** (`EmptyListView` with an icon and a title): what will appear here and how to fill it, with a button when the toolbar doesn't already offer the action.
+- **No match** (`EmptyListView` with only a message): always with a button that clears the filter.
+- **Failed to load** (`LoadFailedPane`): what didn't load, and Try again.
+- Leave out counts in the toolbar while there is nothing to count.
+
 ### Callouts, dialogs and messages
 
 - **InfoBox:** blue at 8%, for guidance. **WarningBox:** amber at 15%, for something to know before acting.
@@ -346,13 +355,13 @@ The signature component. One line says what the task is doing now, with its numb
 
 ### Motion
 
-Short and functional: the sidebar resizes in 180ms, and its labels rise in over 220ms. Spinners turn once per second. Nothing moves for decoration.
+Short and functional: the sidebar resizes in 180ms, and its labels rise in over 220ms. A status pill eases to its new color in 250ms, a notification unfolds in 180ms, and on Home the goal step opens in 300ms once a model is connected. Spinners turn once per second and mean the user is waiting; a running task has its amber pill, not a spinner. Nothing moves for decoration.
 
 ### Known deviations
 
 Existing code that doesn't follow this file. Don't copy it; fix it when you work on that area.
 
-- Some screens still hardcode colors, text sizes and radii.
+- Some screens still hardcode colors and text sizes.
 
 ## Do's and Don'ts
 

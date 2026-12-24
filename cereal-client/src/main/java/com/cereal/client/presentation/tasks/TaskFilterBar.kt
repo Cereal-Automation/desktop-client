@@ -149,9 +149,9 @@ private fun Segments(content: @Composable RowScope.() -> Unit) {
     FlowRow(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(5.dp))
+                .clip(MaterialTheme.shapes.small)
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(5.dp))
+                .border(1.dp, CerealTheme.colorScheme.border, MaterialTheme.shapes.small)
                 .padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         content = { content() },
@@ -168,7 +168,7 @@ private fun Segment(
     Row(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(4.dp))
+                .clip(MaterialTheme.shapes.extraSmall)
                 .background(if (selected == true) CerealTheme.colorScheme.border else Color.Transparent)
                 .then(
                     if (selected == null) {

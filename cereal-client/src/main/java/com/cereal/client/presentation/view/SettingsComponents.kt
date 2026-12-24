@@ -173,9 +173,9 @@ fun SettingsRowIcon(
         modifier =
             modifier
                 .size(35.dp) // 28px × 1.25
-                .clip(RoundedCornerShape(8.dp)) // 6px × 1.25
+                .clip(MaterialTheme.shapes.medium) // 6px × 1.25
                 .background(CerealTheme.colorScheme.inputBackground)
-                .border(1.dp, cerealColors.border, RoundedCornerShape(8.dp)),
+                .border(1.dp, cerealColors.border, MaterialTheme.shapes.medium),
         contentAlignment = Alignment.Center,
     ) {
         content()

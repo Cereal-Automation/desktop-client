@@ -217,6 +217,28 @@ class MarketplaceViewModelTest {
     }
 
     @Test
+    fun `clearing search and filters reloads once with none of them, dropping a pending search`() {
+        val viewModel = createViewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onPriceFilterChanged(MarketplaceViewModel.PriceFilter.FREE)
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onSearchQueryChanged("nothing matches")
+
+        val params = mutableListOf<GetMarketplaceScriptsInteractor.Params>()
+        coEvery { getMarketplaceScriptsInteractor(capture(params), any()) } coAnswers {
+            secondArg<suspend (SuspendableResult<PaginatedResult<MarketplaceScript>, Exception>) -> Unit>()(
+                SuspendableResult.Success(page(emptyList(), currentPage = 1, lastPage = 1)),
+            )
+        }
+        viewModel.onClearSearchAndFilters()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("", viewModel.searchQuery.value)
+        assertEquals(MarketplaceViewModel.PriceFilter.ALL, viewModel.priceFilter.value)
+        assertEquals(null, params.single().isFree)
+    }
+
+    @Test
     fun `onCommunityFilterChanged updates filter and reloads`() {
         val viewModel = createViewModel()
         dispatcher.scheduler.advanceUntilIdle()
