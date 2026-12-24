@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.authenticate.forgotpassword.ForgotPasswordFormContent
@@ -122,7 +123,7 @@ fun AuthenticationDialog(
         title = title,
         modifier =
             modifier
-                .width(800.dp)
+                .width(520.dp)
                 .height(600.dp)
                 .padding(horizontal = 6.dp),
         onDismissRequest = {
@@ -240,7 +241,7 @@ private fun AuthDialogFooter(
             color = CerealTheme.colorScheme.contentTertiary,
         )
         CerealTextButton(onClick = onClick, enabled = enabled) {
-            CerealText(text = action)
+            CerealText(text = action, color = if (enabled) CerealTheme.colorScheme.link else Color.Unspecified)
         }
     }
 }

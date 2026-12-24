@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AlertDialog
@@ -137,8 +136,8 @@ fun ScriptSelectionDialog(
                         .widthIn(max = 1175.dp) // 940px × 1.25
                         .heightIn(max = 800.dp) // 640px × 1.25
                         .fillMaxSize()
-                        .clip(DialogShape)
-                        .border(1.dp, CerealTheme.colorScheme.borderDark, DialogShape)
+                        .clip(MaterialTheme.shapes.extraLarge)
+                        .border(1.dp, CerealTheme.colorScheme.borderDark, MaterialTheme.shapes.extraLarge)
                         .background(MaterialTheme.colorScheme.surface),
             ) {
                 // An edit keeps its script, so there is nothing to choose.
@@ -261,7 +260,7 @@ private fun StartScriptWarningConfirmationDialog(viewModel: ScriptSelectionViewM
                 }
             },
             dismissButton = {
-                CerealTextButton(onClick = { viewModel.onStartScriptWarningConfirmationDenied() }) {
+                CerealTextButton(onClick = { viewModel.onStartScriptWarningConfirmationDenied() }, type = CerealButtonType.Neutral) {
                     CerealText(stringResource(Res.string.cancel))
                 }
             },
@@ -299,8 +298,6 @@ private fun NoNotificationChannelsWarningDialog(viewModel: ScriptSelectionViewMo
         )
     }
 }
-
-private val DialogShape = RoundedCornerShape(20.dp) // 16px × 1.25
 
 @Composable
 private fun ScriptRail(
@@ -356,14 +353,14 @@ private fun ConfigHeader(
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Box(
-            modifier = Modifier.size(50.dp).background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small), // 40px × 1.25
+            modifier = Modifier.size(50.dp).background(CerealTheme.colorScheme.surfaceRaised, MaterialTheme.shapes.small), // 40px × 1.25
             contentAlignment = Alignment.Center,
         ) {
             CerealText(
                 // By code point: half an emoji renders as a broken glyph.
                 text = if (title.isEmpty()) "" else title.substring(0, title.offsetByCodePoints(0, 1)).uppercase(),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                color = MaterialTheme.colorScheme.onPrimary,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
         CerealText(
@@ -487,7 +484,7 @@ private fun NoScriptsAvailableView(
             ) {
                 CerealText(
                     text = stringResource(Res.string.search_marketplace_for_scripts),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = CerealTheme.colorScheme.link,
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.titleMedium,
                 )

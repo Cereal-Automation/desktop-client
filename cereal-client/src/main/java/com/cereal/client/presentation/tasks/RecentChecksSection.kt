@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.tasks.model.RecentCheckUiModel
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.theme.CerealTypography
+import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
 import com.cereal.client.presentation.view.CerealTextField
@@ -131,7 +132,7 @@ private fun ReportWrongResultDialog(
             }
         },
         confirmButton = { CerealTextButton(onClick = { onSubmit(note) }) { CerealText(stringResource(Res.string.report_wrong_result_submit)) } },
-        dismissButton = { CerealTextButton(onClick = onDismiss) { CerealText(stringResource(Res.string.cancel)) } },
+        dismissButton = { CerealTextButton(onClick = onDismiss, type = CerealButtonType.Neutral) { CerealText(stringResource(Res.string.cancel)) } },
         onDismissRequest = onDismiss,
     )
 }

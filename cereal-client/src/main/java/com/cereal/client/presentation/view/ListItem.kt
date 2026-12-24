@@ -2,7 +2,6 @@ package com.cereal.client.presentation.view
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.PointerMatcher
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -12,14 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.onClick
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Card
@@ -37,11 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -86,7 +80,7 @@ fun ListItem(
                 // combinedClickable (not a mouse-only matcher) so the row is focusable and Enter/Space activate it.
                 .combinedClickable(
                     interactionSource = interactionSource,
-                    indication = ripple(color = MaterialTheme.colorScheme.primary),
+                    indication = ripple(),
                     onLongClick = onLongClick,
                     onClick = onClick,
                 ).onPointerEvent(PointerEventType.Enter) {
@@ -94,48 +88,13 @@ fun ListItem(
                 }.onPointerEvent(PointerEventType.Exit) {
                     isHovering = false
                 },
-        colors = CardDefaults.cardColors(containerColor = backgroundColor),
-        shape =
-            if (isSelected) {
-                MaterialTheme.shapes.small.copy(
-                    topStart = CornerSize(0.dp),
-                    bottomStart = CornerSize(0.dp),
-                )
-            } else {
-                MaterialTheme.shapes.small
-            },
+        colors = CardDefaults.cardColors(containerColor = if (isSelected) CerealTheme.colorScheme.surfaceRaised else backgroundColor),
+        shape = MaterialTheme.shapes.small,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Row(
-            modifier =
-                if (isSelected) {
-                    Modifier.background(
-                        brush =
-                            Brush.horizontalGradient(
-                                colors =
-                                    listOf(
-                                        CerealTheme.colorScheme.highlight.copy(alpha = 0.102f),
-                                        CerealTheme.colorScheme.highlight.copy(alpha = 0f),
-                                    ),
-                            ),
-                    )
-                } else {
-                    Modifier
-                },
-        ) {
-            if (isSelected) {
-                Box(
-                    Modifier
-                        .width(5.dp)
-                        .fillMaxHeight()
-                        .clip(RectangleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                )
-            } else {
-                Spacer(Modifier.width(5.dp))
-            }
+        Row {
             Box(
-                modifier = Modifier.padding(horizontal = 14.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

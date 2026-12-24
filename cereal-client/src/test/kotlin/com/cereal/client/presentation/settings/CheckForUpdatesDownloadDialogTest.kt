@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 /**
  * Renders [CheckForUpdatesDownloadDialog] in both of its states:
  * - download in progress (no installer yet): shows the status text and progress bar;
- * - installer ready: shows the countdown timer text and an "UPDATE" button that fires
+ * - installer ready: shows the countdown timer text and an "Update" button that fires
  *   [onOpenInstaller] when clicked.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalFoundationApi::class)
@@ -53,7 +53,7 @@ class CheckForUpdatesDownloadDialogTest {
 
             // installer_timer = "Installing update in %1$d seconds…" starting at 5.
             onNodeWithText("Installing update in 5 seconds…").assertIsDisplayed()
-            onNodeWithText("UPDATE").assertIsDisplayed()
+            onNodeWithText("Update").assertIsDisplayed()
         }
 
     @Test
@@ -72,7 +72,7 @@ class CheckForUpdatesDownloadDialogTest {
                 )
             }
 
-            onNodeWithText("UPDATE").performClick()
+            onNodeWithText("Update").performClick()
 
             assertEquals(installer, opened)
         }
@@ -93,7 +93,7 @@ class CheckForUpdatesDownloadDialogTest {
             }
 
             onNodeWithText("Preparing...").assertIsDisplayed()
-            // No UPDATE button while the download is in progress.
+            // No Update button while the download is in progress.
             assertTrue(dismissed.not())
 
             onNodeWithText("Cancel").performClick()

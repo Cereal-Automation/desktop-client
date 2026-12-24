@@ -133,7 +133,7 @@ fun BrandPaywallScreen(
                         type = CerealButtonType.Surface,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        CerealText(text = retryText, color = MaterialTheme.colorScheme.onSurface)
+                        CerealText(text = retryText)
                     }
                 } else {
                     CerealButton(
@@ -143,7 +143,7 @@ fun BrandPaywallScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                CerealTextButton(onClick = onLogout) {
+                CerealTextButton(onClick = onLogout, type = CerealButtonType.Neutral) {
                     CerealText(text = stringResource(Res.string.logout))
                 }
             }

@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
 import com.cereal.client.presentation.view.LinearProgressBar
@@ -56,7 +57,7 @@ fun CheckForUpdatesDownloadDialog(
             title = { CerealText(pluralStringResource(Res.plurals.installer_timer, timer, timer)) },
             confirmButton = {
                 CerealTextButton(onClick = { onOpenInstaller(installerFile) }) {
-                    CerealText(stringResource(Res.string.update).uppercase())
+                    CerealText(stringResource(Res.string.update))
                 }
             },
         )
@@ -75,7 +76,7 @@ fun CheckForUpdatesDownloadDialog(
                 }
             },
             confirmButton = {
-                CerealTextButton(onClick = onDismiss) {
+                CerealTextButton(onClick = onDismiss, type = CerealButtonType.Neutral) {
                     CerealText(stringResource(Res.string.cancel))
                 }
             },

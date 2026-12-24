@@ -48,7 +48,7 @@ class HomeActivitySectionsScreenTest {
             waitUntilAtLeastOneExists(hasText("Running · Once · shop.example · $0.02"), LOAD_TIMEOUT_MS)
             onNodeWithText("Running · Once · shop.example · $0.02").performScrollTo().assertIsDisplayed()
             onNodeWithText("Tell me when the pliers are back in stock").performScrollTo().performClick()
-            onNodeWithText("All in Tasks →").performScrollTo().performClick()
+            onNodeWithText("All in Tasks").performScrollTo().performClick()
         }
         assertEquals(listOf("t1", null), opened)
     }

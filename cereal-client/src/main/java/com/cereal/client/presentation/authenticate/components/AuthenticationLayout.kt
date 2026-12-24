@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -144,7 +143,7 @@ private fun AuthLogoSection(title: String) {
         CerealText(
             text = stringResource(Res.string.introduction_slogan),
             modifier = Modifier.widthIn(max = 330.dp),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 20.sp),
+            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
             color = CerealTheme.colorScheme.contentTertiary,
             textAlign = TextAlign.Center,
         )
@@ -158,7 +157,7 @@ private fun AuthFooterPrompt(
     onActionClick: () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        val style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
+        val style = MaterialTheme.typography.bodySmall
         CerealText(text = label, style = style, color = CerealTheme.colorScheme.contentTertiary)
         AuthLink(text = action, onClick = onActionClick, style = style.copy(fontWeight = FontWeight.SemiBold))
     }
@@ -221,7 +220,7 @@ fun AuthTextField(
                 CerealText(
                     text = label,
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     color = CerealTheme.colorScheme.contentSecondary,
                 )
                 labelAction?.let { AuthLink(text = it, onClick = onLabelActionClick) }
@@ -233,7 +232,6 @@ fun AuthTextField(
             onValueChange = onValueChange,
             placeholder = placeholder,
             isError = isError,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
             secure = isPassword,
             revealed = revealed,
             keyboardOptions = keyboardOptions,
@@ -289,10 +287,8 @@ fun AuthErrorMessage(
         )
         CerealText(
             text = errorMessage,
-            color = ErrorText,
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
+            color = red,
+            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
         )
     }
 }
-
-private val ErrorText = Color(0xFFF3B0B0)

@@ -157,6 +157,8 @@ fun ScriptDetailDialog(
                 Column {
                     // Title bar
                     TopAppBar(
+                        // Lines the title up with the content's 20dp inset.
+                        modifier = Modifier.padding(start = 4.dp),
                         title = {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,

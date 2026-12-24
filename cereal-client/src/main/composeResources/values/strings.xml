@@ -62,6 +62,7 @@
     <string name="copy_from_existing_script_desc">Fill in this form with the values from another setup of this script.</string>
     <string name="create">Create</string>
     <string name="create_account">Create account</string>
+    <string name="configuration_empty">No settings filled in.</string>
     <string name="created_on">Created: %1$s</string>
     <string name="creating_group">Create group</string>
     <string name="datasets_empty_placeholder">No datasets yet. When you set up a script that needs one, you create it there and it shows up here.</string>
@@ -685,7 +686,7 @@
     <string name="ai_spend_limits_other">Your provider bills you directly for tokens. Set a spend limit in its dashboard.</string>
     <string name="home">Home</string>
     <string name="home_recent_runs">Recent runs</string>
-    <string name="home_all_in_tasks">All in Tasks →</string>
+    <string name="home_all_in_tasks">All in Tasks</string>
     <string name="home_recent_runs_empty">No runs yet. Describe a goal above or run a script to start one.</string>
     <string name="home_pitch">A free AI browser agent that runs on your machine, with your model and your key.</string>
     <string name="home_composer_title">Tell the agent what to do</string>

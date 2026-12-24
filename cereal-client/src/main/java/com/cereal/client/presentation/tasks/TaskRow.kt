@@ -63,8 +63,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-internal val RowSelectedBg = Color(0xFF1F1F1F)
-
 @Composable
 internal fun TaskRow(
     taskItem: TaskUiModel,
@@ -203,7 +201,7 @@ internal val TaskUiModel.isWaitingForYou: Boolean
 internal fun TaskUiModel.rowBackground(isSelected: Boolean): Color =
     when {
         isWaitingForYou -> CerealTheme.colorScheme.info.copy(alpha = 0.05f)
-        isSelected -> RowSelectedBg
+        isSelected -> CerealTheme.colorScheme.surfaceRaised
         else -> Color.Transparent
     }
 

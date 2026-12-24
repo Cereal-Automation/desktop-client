@@ -1,6 +1,7 @@
 package com.cereal.client.presentation.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +43,8 @@ val typography =
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
                 fontFamily = MontserratFontFamily,
+                // Alert dialog titles merge this style over bodyLarge and would otherwise keep its grey.
+                color = Color.White,
             ),
         titleLarge =
             TextStyle(

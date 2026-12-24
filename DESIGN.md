@@ -236,7 +236,7 @@ Panels are flat. Depth comes from tone and hairlines, not from shadows: a Panel 
 ### Shadow Vocabulary
 
 - **Tooltip** (`Modifier.shadow(4.dp)`): the only shadow applied by hand.
-- **Dialog scrim** (black at 30%): separates a `Dialog` from the screen behind it.
+- **Dialog scrim** (black at 55%): separates a `Dialog` from the screen behind it.
 - Filled buttons keep Material's default elevation, which is flat at rest.
 
 ### Named Rules
@@ -245,7 +245,7 @@ Panels are flat. Depth comes from tone and hairlines, not from shadows: a Panel 
 
 ## Shapes
 
-Corners are gently rounded, and larger containers get larger radii: tooltips 4dp, buttons and callouts 6dp, inputs 8dp, tables 10dp, cards and dialogs 16dp. Settings sections use 15dp, a one-off close to the card radius. Pills, dots, badges and step numbers are fully round.
+Corners are gently rounded, and larger containers get larger radii: tooltips 4dp, buttons and callouts 6dp, inputs 8dp, tables 10dp, cards and dialogs 16dp. Pills, dots, badges and step numbers are fully round.
 
 Borders are always 1dp. A 3dp vertical bar on the left edge marks a selected sidebar item, a selected task, or a task that is waiting for the user.
 
@@ -263,7 +263,7 @@ Solid, compact, one clear winner per area.
 - **Neutral:** Control Fill with a hairline border. Supporting actions.
 - **Outlined and text:** the same types without a fill. Their red text is lightened (`readableOnDark`) to stay readable.
 - **Icon-only:** outlined, 6dp radius, 16dp icon, and always an accessible name.
-- **States:** hover, press and focus use Material's overlay. Disabled uses Material's muted colors; green drops to 50%. There is no built-in loading state: disable the button and change its label ("Installing…").
+- **States:** hover, press and focus use Material's overlay. Disabled uses Material's muted colors. There is no built-in loading state: disable the button and change its label ("Installing…").
 
 ### Pills
 
@@ -304,27 +304,24 @@ A Panel-colored sidebar in labelled sections. Items have a 16dp icon and a 14sp 
 
 The signature component. One line says what the task is doing now, with its number and configuration in monospace, the time since the last change, a status pill and one action.
 
-- **Selected:** a slightly lighter background (#1F1F1F) and a 3dp accent bar.
+- **Selected:** a slightly lighter background (#232323) and a 3dp accent bar.
 - **Waiting for you:** a faint blue background, a full-height blue bar and a **Review** button.
 
 ### Callouts, dialogs and messages
 
 - **InfoBox:** blue at 8%, for guidance. **WarningBox:** amber at 15%, for something to know before acting.
 - **Dialog:** a card, 600 by 500dp by default, with a title and close button. Clicking outside does not close it.
-- **ConfirmationDialog:** at least 400dp wide. Destructive actions show the confirm label in Alarm Coral.
+- **ConfirmationDialog:** at least 400dp wide. Destructive actions show the confirm label in Alarm Coral; Cancel is always Neutral.
 - **Snackbar:** a brief result at the bottom of the window. Run Green with dark text for success, Alarm Coral with dark text for failure.
 
 ### Motion
 
-Short and functional: the sidebar resizes in 180ms, and its labels rise in over 220ms. Spinners turn once per second. Nothing moves for decoration, apart from the glitch effect on the progress bar listed below.
+Short and functional: the sidebar resizes in 180ms, and its labels rise in over 220ms. Spinners turn once per second. Nothing moves for decoration.
 
 ### Known deviations
 
 Existing code that doesn't follow this file. Don't copy it; fix it when you work on that area.
 
-- The profile avatar (`MainMenuView`) and the script initial in the configuration dialog (`ScriptSelectionDialog`) use Signal Red as decoration.
-- `LinearProgressBar` has a slanted shape with a random cyan and red glitch effect that never stops.
-- Confirmation dialogs and dropdown menus use Material's default container color, because the theme does not set the `surfaceContainer` roles.
 - Some screens still hardcode colors, text sizes and radii.
 
 ## Do's and Don'ts

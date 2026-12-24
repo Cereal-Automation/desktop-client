@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,7 +53,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
@@ -280,7 +280,8 @@ private fun MenuNavItem(
                             indication = ripple(color = accent),
                             role = Role.Tab,
                             onClick = onClick,
-                        ).padding(horizontal = if (collapsed) 0.dp else 16.dp, vertical = 11.dp),
+                        ).heightIn(min = 42.dp) // fits a badge, so rows with and without one stay equally high
+                        .padding(horizontal = if (collapsed) 0.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (collapsed) Arrangement.Center else Arrangement.spacedBy(11.dp),
             ) {
@@ -513,16 +514,7 @@ private fun Avatar(initials: String) {
             Modifier
                 .size(28.dp)
                 .clip(CircleShape)
-                .background(
-                    brush =
-                        Brush.linearGradient(
-                            colors =
-                                listOf(
-                                    MaterialTheme.colorScheme.primary,
-                                    CerealTheme.colorScheme.warning,
-                                ),
-                        ),
-                ),
+                .background(CerealTheme.colorScheme.borderDark),
         contentAlignment = Alignment.Center,
     ) {
         CerealText(
@@ -531,7 +523,7 @@ private fun Avatar(initials: String) {
                 MaterialTheme.typography.labelMedium.copy(
                     fontWeight = FontWeight.Bold,
                 ),
-            color = MaterialTheme.colorScheme.surface,
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
