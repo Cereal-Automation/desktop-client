@@ -42,7 +42,7 @@ class TaskResumer(
 
         // Sending can take a while (SMTP), and sign-in shouldn't wait for it.
         scope.launch {
-            sendRestartNotificationInteractor(SendRestartNotificationInteractor.Params(resumed.size, failed.size, stayedStopped.size))
+            sendRestartNotificationInteractor(SendRestartNotificationInteractor.Params(resumed.scriptNames(), failed.scriptNames(), stayedStopped.scriptNames()))
         }
     }
 
@@ -72,6 +72,8 @@ class TaskResumer(
         tasksRepository.addStatusHistory(task.id, TaskStatus.Idle(message, timestamp = Clock.System.now()))
         return false
     }
+
+    private fun List<JobTask>.scriptNames(): List<String> = map { it.scriptInstance.getScriptPackageInstance().displayName }
 
     private fun ScriptInstance.ancestors(): Sequence<ScriptInstance> = generateSequence((this as? ChildScriptInstance)?.parent) { (it as? ChildScriptInstance)?.parent }
 }
