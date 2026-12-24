@@ -268,9 +268,9 @@ private fun ClosedField(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(FieldShape)
+                .clip(MaterialTheme.shapes.medium)
                 .background(CerealTheme.colorScheme.inputBackground)
-                .border(1.dp, CerealTheme.colorScheme.border, FieldShape)
+                .border(1.dp, CerealTheme.colorScheme.border, MaterialTheme.shapes.medium)
                 .clickable(role = Role.DropdownList, onClick = onClick)
                 .testTag(AI_MODEL_OPEN_TAG)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -356,7 +356,7 @@ private fun Badge(
     text: String,
     color: Color,
 ) {
-    val shape = RoundedCornerShape(4.dp)
+    val shape = MaterialTheme.shapes.extraSmall
     CerealText(
         text,
         modifier =
@@ -398,4 +398,3 @@ private fun LlmModelUiModel.matches(query: String) = id.contains(query, ignoreCa
 private const val SELECTED_ROW_TINT = 0.08f
 private const val BADGE_FILL = 0.15f
 private const val BADGE_BORDER = 0.4f
-private val FieldShape = RoundedCornerShape(8.dp)

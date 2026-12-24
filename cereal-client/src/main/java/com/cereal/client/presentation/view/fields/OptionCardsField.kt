@@ -38,8 +38,8 @@ fun <T : Any> OptionCardsField(state: DropDownFieldState<T>) {
             modifier =
                 Modifier
                     .selectableGroup()
-                    .background(CerealTheme.colorScheme.inputBackground, RoundedCornerShape(8.dp))
-                    .border(1.dp, InputBorder, RoundedCornerShape(8.dp))
+                    .background(CerealTheme.colorScheme.inputBackground, MaterialTheme.shapes.medium)
+                    .border(1.dp, InputBorder, MaterialTheme.shapes.medium)
                     .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -58,7 +58,7 @@ private fun OptionCard(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(6.dp)
+    val shape = MaterialTheme.shapes.small
     Box(
         modifier =
             Modifier

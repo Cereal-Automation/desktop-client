@@ -152,7 +152,7 @@ Call counts are the number of files outside the defining file that use the compo
 | Modal with custom content | `Dialog` | `Dialog.kt` | 6 |
 | Yes/no question | `ConfirmationDialog` | `ConfirmationDialog.kt` | 8 |
 | Transient message | `CerealSnackbarHost` | `CerealSnackbar.kt` | 4 |
-| Empty / loading state | `EmptyListView`, `LoadingView` | `StateViews.kt` | 3, 3 |
+| Empty / failed / loading pane | `EmptyListView`, `LoadFailedPane`, `LoadingView` | `StateViews.kt` | 10, 8, 6 |
 | Spinner / progress | `CerealCircularProgressIndicator`, `LinearProgressBar`, `ActivityIndicator` | | — |
 | List/table screen | `PaneScreen`, `PaneToolbar`, `PaneTableCard`, `PaneTableHeader`, `PaneTableRow`, `PaneDetailsHeader`, `PaneMetaStrip` | `table/PaneTable.kt` | — |
 | Settings page | `SettingsSectionCard`, `SettingsToggleRow`, `SettingsActionRow`, `SettingsFieldRow`, `SettingsTextInput` | `SettingsComponents.kt` | — |
@@ -404,4 +404,4 @@ No error variant exists. Errors go through `ErrorResolver` → `ErrorDialog`/`Er
 - **List and table screens:** `PaneScreen(title)` → `PaneToolbar` with `CerealToolbarButton`s → `PaneTableCard` → `PaneTableHeader` + `PaneTableRow`s. Drill-down views swap the toolbar for `PaneDetailsHeader` + `PaneMetaStrip`. Pane padding is 24dp, rows are at least 52dp, and the corner radius is 10dp.
 - **Settings:** `SettingsSectionCard(title)` contains `SettingsToggleRow`, `SettingsActionRow` and `SettingsFieldRow`.
 - **Feedback:** use a snackbar (`CerealSnackbarHost`, brand fill) for transient success. Use `InfoBox`/`WarningBox` for persistent context, `ConfirmationDialog` before destructive actions, and `ErrorResolver` for errors.
-- **Empty and loading:** every list `ViewState` renders `LoadingView` or `EmptyListView(message)`, never a blank pane.
+- **Empty and loading:** every list `ViewState` renders `LoadingView`, `EmptyListView` or `LoadFailedPane`, never a blank pane.

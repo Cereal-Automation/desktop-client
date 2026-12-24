@@ -270,12 +270,10 @@ internal fun PriceBadge(script: MarketplaceScript) {
     Pill(
         text = priceText,
         contentColor = Color.White,
-        backgroundColor = PricePillBg,
+        backgroundColor = CerealTheme.colorScheme.surfaceRaised,
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 3.dp),
     )
 }
-
-private val PricePillBg = Color(0xFF232323)
 
 /**
  * Star icon + rating value, aligned in a row. Shows "–" when [rating] is null.

@@ -195,8 +195,8 @@ private fun ConnectHero(onConnect: () -> Unit) {
                 modifier =
                     Modifier
                         .size(HeroBrandTileSize)
-                        .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)),
+                        .border(1.dp, CerealTheme.colorScheme.border, MaterialTheme.shapes.large)
+                        .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Outlined.Link, contentDescription = null, tint = CerealTheme.colorScheme.contentTertiary, modifier = Modifier.size(24.dp))
@@ -259,8 +259,8 @@ private fun ConnectedPill() {
     Row(
         modifier =
             Modifier
-                .border(1.dp, CerealTheme.colorScheme.success.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
-                .background(CerealTheme.colorScheme.success.copy(alpha = 0.08f), RoundedCornerShape(20.dp))
+                .border(1.dp, CerealTheme.colorScheme.success.copy(alpha = 0.4f), CircleShape)
+                .background(CerealTheme.colorScheme.success.copy(alpha = 0.08f), CircleShape)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

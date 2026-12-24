@@ -97,6 +97,14 @@ class MarketplaceViewModel(
         resetAndLoad()
     }
 
+    fun onClearSearchAndFilters() {
+        searchJob?.cancel()
+        searchQuery.value = ""
+        priceFilter.value = PriceFilter.ALL
+        communityFilter.value = CommunityFilter.ALL
+        resetAndLoad()
+    }
+
     fun refresh() {
         resetAndLoad()
     }

@@ -24,7 +24,11 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.core.parameter.parametersOf
 import org.koin.java.KoinJavaComponent
+import java.awt.Dimension
 import java.awt.GraphicsEnvironment
+
+private const val MIN_WIDTH = 800
+private const val MIN_HEIGHT = 600
 
 @Composable
 fun MainWindow(
@@ -68,6 +72,10 @@ fun MainWindow(
         visible = !quitViewModel.isQuitting.value,
         onCloseRequest = quitViewModel::onCloseRequest,
     ) {
+        // Narrower or lower than this, screens no longer fit; a small display still gets what it has.
+        LaunchedEffect(window) {
+            window.minimumSize = Dimension(minOf(MIN_WIDTH, maxBounds.width), minOf(MIN_HEIGHT, maxBounds.height))
+        }
         ShowOnRequest(showRequests, windowState)
         MainScreen()
 

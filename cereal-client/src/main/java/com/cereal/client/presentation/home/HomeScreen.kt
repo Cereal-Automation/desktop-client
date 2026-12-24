@@ -1,5 +1,10 @@
 package com.cereal.client.presentation.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,6 +66,7 @@ import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealCard
 import com.cereal.client.presentation.view.CerealText
+import com.cereal.client.presentation.view.CerealTextButton
 import com.cereal.client.presentation.view.CerealTextField
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.WarningBox
@@ -420,7 +426,7 @@ private fun ProviderLine(
             style = CerealTypography.rowTitle,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        CerealButton(onClick = onChangeProvider, text = stringResource(Res.string.home_ai_change), type = CerealButtonType.Surface)
+        CerealTextButton(onClick = onChangeProvider, type = CerealButtonType.Neutral) { CerealText(stringResource(Res.string.home_ai_change)) }
     }
 }
 
@@ -453,51 +459,55 @@ private fun GoalStep(
         title = stringResource(Res.string.home_composer_title),
         subtitle = { StepSubtitle(stringResource(Res.string.home_composer_subtitle)) },
     ) {
-        Column(
-            modifier = Modifier.padding(start = if (numbered) 62.dp else 22.dp, end = 22.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            val entryOptions = viewModel.entryOptions.value
-            val selectedEntry = viewModel.selectedEntry.value
-            if (entryOptions.size > 1 && selectedEntry != null) {
-                ScriptEntryPicker(
-                    options = entryOptions,
-                    selected = selectedEntry,
-                    enabled = true,
-                    onSelect = viewModel::selectEntry,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                // The picked script's own fields sit below a rule, as one form.
-                HorizontalDivider(thickness = 1.dp, color = CerealTheme.colorScheme.divider)
-            }
-            // The AI model is the form's first field, as on the configure screen.
-            viewModel.modelField.value?.let { ModelConfigField(it) }
+        // Connecting a model unlocks this step: let it open up from the locked card it was.
+        val opened = remember { MutableTransitionState(!numbered).apply { targetState = true } }
+        AnimatedVisibility(opened, enter = expandVertically(tween(UNLOCK_MILLIS)) + fadeIn(tween(UNLOCK_MILLIS))) {
             Column(
-                modifier = Modifier.testTag(HomeTestTags.FIELDS),
+                modifier = Modifier.padding(start = if (numbered) 62.dp else 22.dp, end = 22.dp, bottom = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                viewModel.composerFields().forEach { (item, state) ->
-                    if (state is ListFieldState) {
-                        ListField(item.definition.name, item.definition.description, isRequired = true, state)
-                    } else {
-                        ConfigField(item.definition.name, item.definition.description) { FormFieldContent(item, state) }
+                val entryOptions = viewModel.entryOptions.value
+                val selectedEntry = viewModel.selectedEntry.value
+                if (entryOptions.size > 1 && selectedEntry != null) {
+                    ScriptEntryPicker(
+                        options = entryOptions,
+                        selected = selectedEntry,
+                        enabled = true,
+                        onSelect = viewModel::selectEntry,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    // The picked script's own fields sit below a rule, as one form.
+                    HorizontalDivider(thickness = 1.dp, color = CerealTheme.colorScheme.divider)
+                }
+                // The AI model is the form's first field, as on the configure screen.
+                viewModel.modelField.value?.let { ModelConfigField(it) }
+                Column(
+                    modifier = Modifier.testTag(HomeTestTags.FIELDS),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                ) {
+                    viewModel.composerFields().forEach { (item, state) ->
+                        if (state is ListFieldState) {
+                            ListField(item.definition.name, item.definition.description, isRequired = true, state)
+                        } else {
+                            ConfigField(item.definition.name, item.definition.description) { FormFieldContent(item, state) }
+                        }
                     }
                 }
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                CerealButton(
-                    onClick = viewModel::onStart,
-                    text = stringResource(Res.string.home_start),
-                    enabled = !viewModel.isStarting.value,
-                )
-                CerealButton(
-                    onClick = viewModel::onMoreOptions,
-                    text = stringResource(Res.string.home_more_options),
-                    type = CerealButtonType.Surface,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    CerealButton(
+                        onClick = viewModel::onStart,
+                        text = stringResource(Res.string.home_start),
+                        enabled = !viewModel.isStarting.value,
+                    )
+                    CerealButton(
+                        onClick = viewModel::onMoreOptions,
+                        text = stringResource(Res.string.home_more_options),
+                        type = CerealButtonType.Surface,
+                    )
+                }
             }
         }
     }
@@ -522,10 +532,9 @@ internal fun StepField(
     }
 }
 
+private const val UNLOCK_MILLIS = 300
 private const val BADGE_TINT = 0.12f
 private const val BADGE_BORDER = 0.3f
-
-// The design's divider token, between the script picker and the picked script's fields.
 
 @Composable
 internal fun ComposerField(

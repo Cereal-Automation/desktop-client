@@ -82,6 +82,7 @@ import com.cereal.client.presentation.view.fields.state.SecretTextFieldState
 import com.cereal.client.presentation.view.fields.state.SwitchFieldState
 import com.cereal.client.presentation.view.fields.state.TextFieldState
 import com.cereal.client.presentation.view.rememberSyncedTextFieldState
+import com.cereal.client.presentation.view.table.PaneTableCornerRadius
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.add_row
 import com.cereal_automation.cereal_client.generated.resources.import_from_csv
@@ -95,7 +96,7 @@ private val NumberColumnWidth = 35.dp // 28px × 1.25
 private val RemoveColumnWidth = 45.dp // 36px × 1.25
 private val MinCellWidth = 150.dp // 120px × 1.25
 private val CellHeight = 50.dp // 40px × 1.25
-private val TableShape = RoundedCornerShape(15.dp) // 12px × 1.25
+private val TableShape = RoundedCornerShape(PaneTableCornerRadius)
 
 /**
  * A list configuration item as one table: a column per field of the record, a numbered row per entry.

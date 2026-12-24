@@ -130,12 +130,12 @@ private fun PresetTiles(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .clip(TileShape)
+                        .clip(MaterialTheme.shapes.medium)
                         .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_TILE_TINT) else Color.Transparent)
                         .border(
                             width = 1.dp,
                             color = if (isSelected) MaterialTheme.colorScheme.primary else CerealTheme.colorScheme.border,
-                            shape = TileShape,
+                            shape = MaterialTheme.shapes.medium,
                         ).selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(preset) })
                         .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
@@ -168,7 +168,6 @@ private fun AiTextField(
 
 private const val TILES_PER_ROW = 3
 private const val SELECTED_TILE_TINT = 0.08f
-private val TileShape = RoundedCornerShape(8.dp)
 
 internal fun LlmPreset.label(): StringResource =
     when (this) {

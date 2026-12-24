@@ -1,5 +1,7 @@
 package com.cereal.client.presentation.tasks
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -86,6 +89,7 @@ internal fun TaskRow(
                 .background(taskItem.rowBackground(isSelected))
                 .clickable(
                     onClick = onRowClick,
+                    role = Role.Button,
                     // Neutral indication: a red ripple/focus overlay made the selected row look errored.
                     indication = ripple(),
                     interactionSource = interactionSource,
@@ -142,10 +146,6 @@ internal fun TaskRow(
             }
 
             if (!compact) TimeSince(taskItem.statusSince)
-
-            if (taskItem.isRunning) {
-                ActivityIndicator(size = 18.dp)
-            }
 
             StatusChip(
                 status = taskItem.status,
@@ -322,10 +322,15 @@ internal fun StatusChip(
                     CerealTheme.colorScheme.contentSecondary.copy(alpha = 0.10f)
             }
         }
+    // Eases between statuses, so a task finishing is noticed in a long list.
+    val animatedText by animateColorAsState(textColor, tween(STATUS_CHANGE_MILLIS))
+    val animatedBackground by animateColorAsState(bgColor, tween(STATUS_CHANGE_MILLIS))
     Pill(
         text = status,
-        contentColor = textColor,
-        backgroundColor = bgColor,
+        contentColor = animatedText,
+        backgroundColor = animatedBackground,
         leadingDot = isRunning,
     )
 }
+
+private const val STATUS_CHANGE_MILLIS = 250

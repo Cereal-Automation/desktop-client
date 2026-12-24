@@ -97,9 +97,9 @@ fun ScriptEntryPicker(
                         .fillMaxWidth()
                         .height(42.dp)
                         .onSizeChanged { triggerWidthPx = it.width }
-                        .clip(MediumShape)
+                        .clip(MaterialTheme.shapes.medium)
                         .background(CerealTheme.colorScheme.inputBackground)
-                        .border(1.dp, if (open) InputBorderFocused else InputBorder, MediumShape)
+                        .border(1.dp, if (open) InputBorderFocused else InputBorder, MaterialTheme.shapes.medium)
                         .clickable(enabled = enabled, role = Role.DropdownList) { open = true }
                         .semantics { contentDescription = label }
                         .padding(horizontal = 12.dp),
@@ -128,7 +128,7 @@ fun ScriptEntryPicker(
                 onDismissRequest = close,
                 modifier = Modifier.width(with(LocalDensity.current) { triggerWidthPx.toDp() }),
                 offset = DpOffset(0.dp, 6.dp),
-                shape = MediumShape,
+                shape = MaterialTheme.shapes.medium,
                 containerColor = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, CerealTheme.colorScheme.borderDark),
                 shadowElevation = 12.dp,
@@ -178,7 +178,7 @@ private fun EntryOptionRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(SmallShape)
+                .clip(MaterialTheme.shapes.small)
                 .background(
                     when {
                         isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_TINT)
@@ -206,5 +206,3 @@ private fun EntryOptionRow(
 private const val SEARCH_THRESHOLD = 6
 
 private const val SELECTED_TINT = 0.07f
-private val MediumShape = RoundedCornerShape(8.dp)
-private val SmallShape = RoundedCornerShape(6.dp)

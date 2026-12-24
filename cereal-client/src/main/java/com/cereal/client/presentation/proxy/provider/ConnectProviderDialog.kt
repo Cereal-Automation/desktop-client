@@ -106,8 +106,8 @@ fun ConnectProviderDialog(
                 modifier =
                     Modifier
                         .width(DialogWidth)
-                        .border(1.dp, CerealTheme.colorScheme.borderDark, RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)),
+                        .border(1.dp, CerealTheme.colorScheme.borderDark, MaterialTheme.shapes.extraLarge)
+                        .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraLarge),
             ) {
                 val selected = options.firstOrNull { it.provider == state.selectedProvider }
                 Header(selected, state.step, onClose)
@@ -299,7 +299,7 @@ private fun SoonTag() {
     Box(
         modifier =
             Modifier
-                .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(20.dp))
+                .border(1.dp, CerealTheme.colorScheme.border, CircleShape)
                 .padding(horizontal = 10.dp, vertical = 3.dp),
     ) {
         CerealText(text = stringResource(Res.string.proxies_connect_soon), style = CerealTypography.statusChipLabel, color = CerealTheme.colorScheme.contentTertiary)

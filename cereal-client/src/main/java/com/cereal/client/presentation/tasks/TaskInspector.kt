@@ -68,11 +68,11 @@ internal val InspectorMinWidth = 400.dp
 /** Narrowest the inspector leaves the task list beside it. */
 private val ListMinWidth = 400.dp
 
-/** Keeps a requested inspector width within bounds; when [available] can't fit both minimums, the inspector's wins. */
+/** Keeps a requested inspector width within bounds; when [available] can't fit both minimums, the inspector takes all of it. */
 internal fun clampInspectorWidth(
     requested: Dp,
     available: Dp,
-): Dp = requested.coerceAtMost(available - ListMinWidth).coerceAtLeast(InspectorMinWidth)
+): Dp = if (available < ListMinWidth + InspectorMinWidth) available else requested.coerceIn(InspectorMinWidth, available - ListMinWidth)
 
 internal const val TASK_INSPECTOR_TEST_TAG = "task_inspector"
 
@@ -139,7 +139,7 @@ internal fun TaskInspector(
             // Only a task with a proxy or dataset row of its own has values worth showing.
             if (task.configuration.isNotEmpty()) {
                 InspectorSection(stringResource(Res.string.task_values)) {
-                    val shape = RoundedCornerShape(8.dp)
+                    val shape = MaterialTheme.shapes.medium
                     CerealText(
                         text = task.configuration,
                         modifier =

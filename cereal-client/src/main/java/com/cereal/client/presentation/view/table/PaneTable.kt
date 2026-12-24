@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -142,7 +143,7 @@ fun PaneTableRow(
     content: @Composable RowScope.() -> Unit,
 ) {
     val clickModifier =
-        if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+        if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
     Row(
         modifier =
             Modifier
@@ -387,8 +388,8 @@ fun SchemaStrip(
                 .fillMaxWidth()
                 .padding(horizontal = PaneTablePadding)
                 .padding(top = 10.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(8.dp))
+                .clip(MaterialTheme.shapes.medium)
+                .border(1.dp, CerealTheme.colorScheme.border, MaterialTheme.shapes.medium)
                 .background(CerealTheme.colorScheme.surfaceHeader)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -438,7 +439,7 @@ private fun SchemaPill(column: SchemaColumn) {
     Row(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(4.dp))
+                .clip(MaterialTheme.shapes.extraSmall)
                 .background(CerealTheme.colorScheme.surfaceRaised)
                 .padding(horizontal = 8.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,

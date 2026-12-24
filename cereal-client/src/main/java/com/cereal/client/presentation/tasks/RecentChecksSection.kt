@@ -57,7 +57,7 @@ fun RecentChecksSection(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionLabel(text = stringResource(Res.string.recent_checks).uppercase(), contentPadding = PaddingValues())
         checks.forEach { check ->
-            val shape = RoundedCornerShape(8.dp)
+            val shape = MaterialTheme.shapes.medium
             Column(
                 modifier =
                     Modifier
