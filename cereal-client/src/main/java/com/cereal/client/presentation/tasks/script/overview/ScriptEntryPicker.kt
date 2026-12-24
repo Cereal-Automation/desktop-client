@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cereal.client.presentation.tasks.script.overview.configuration.FieldLabel
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextField
 import com.cereal.client.presentation.view.InputBorder
@@ -85,7 +86,7 @@ fun ScriptEntryPicker(
             FieldLabel(label, isRequired = false)
             CerealText(
                 text = stringResource(Res.string.script_entry_count, options.size),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Medium),
+                style = MaterialTheme.typography.labelMedium,
                 color = CerealTheme.colorScheme.contentTertiary,
             )
         }
@@ -110,7 +111,7 @@ fun ScriptEntryPicker(
                     modifier = Modifier.weight(1f),
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+                    style = CerealTypography.rowTitle,
                     color = if (enabled) MaterialTheme.colorScheme.onSurface else CerealTheme.colorScheme.contentTertiary,
                 )
                 if (enabled) {
@@ -155,7 +156,7 @@ fun ScriptEntryPicker(
                         CerealText(
                             text = stringResource(Res.string.script_entry_no_match, query),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                            style = MaterialTheme.typography.bodySmall,
                             color = CerealTheme.colorScheme.contentTertiary,
                         )
                     }
@@ -193,7 +194,7 @@ private fun EntryOptionRow(
         CerealText(
             text = option.name,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+            style = CerealTypography.rowTitle,
         )
         if (isSelected) {
             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)

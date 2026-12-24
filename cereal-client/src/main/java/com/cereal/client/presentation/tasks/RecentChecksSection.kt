@@ -70,7 +70,7 @@ fun RecentChecksSection(
                     text = "${check.time} · $outcome",
                     color = if (check.failed) MaterialTheme.colorScheme.error else CerealTheme.colorScheme.contentTertiary,
                     maxLines = 1,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    style = CerealTypography.monoCaption,
                 )
                 when {
                     check.reported -> {

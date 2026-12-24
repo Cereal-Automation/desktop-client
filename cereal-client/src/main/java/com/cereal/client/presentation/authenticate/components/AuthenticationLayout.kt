@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealCard
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextField
@@ -138,13 +139,13 @@ private fun AuthLogoSection(title: String) {
         )
         CerealText(
             text = title,
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
         CerealText(
             text = stringResource(Res.string.introduction_slogan),
             modifier = Modifier.widthIn(max = 330.dp),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 20.sp),
+            style = MaterialTheme.typography.bodyMedium,
             color = CerealTheme.colorScheme.contentTertiary,
             textAlign = TextAlign.Center,
         )
@@ -158,7 +159,7 @@ private fun AuthFooterPrompt(
     onActionClick: () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        val style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
+        val style = MaterialTheme.typography.bodyMedium
         CerealText(text = label, style = style, color = CerealTheme.colorScheme.contentTertiary)
         AuthLink(text = action, onClick = onActionClick, style = style.copy(fontWeight = FontWeight.SemiBold))
     }
@@ -221,7 +222,7 @@ fun AuthTextField(
                 CerealText(
                     text = label,
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
+                    style = CerealTypography.controlLabel,
                     color = CerealTheme.colorScheme.contentSecondary,
                 )
                 labelAction?.let { AuthLink(text = it, onClick = onLabelActionClick) }
@@ -233,7 +234,6 @@ fun AuthTextField(
             onValueChange = onValueChange,
             placeholder = placeholder,
             isError = isError,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
             secure = isPassword,
             revealed = revealed,
             keyboardOptions = keyboardOptions,
@@ -290,7 +290,7 @@ fun AuthErrorMessage(
         CerealText(
             text = errorMessage,
             color = ErrorText,
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
+            style = MaterialTheme.typography.bodySmall,
         )
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextField
 import com.cereal.client.presentation.view.fields.state.TextFieldState
@@ -79,7 +80,7 @@ internal fun FieldLabel(
     if (visible && title.isNotBlank()) {
         CerealText(
             text = title,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            style = CerealTypography.controlLabel,
             color = CerealTheme.colorScheme.contentSecondary,
         )
     }

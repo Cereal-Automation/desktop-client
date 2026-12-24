@@ -45,7 +45,7 @@ fun LoginSetupContent(setupProgress: SetupProgress) {
         CerealText(
             text = stringResource(Res.string.signing_you_in),
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.titleMedium,
         )
 
         val current = setupProgress.current

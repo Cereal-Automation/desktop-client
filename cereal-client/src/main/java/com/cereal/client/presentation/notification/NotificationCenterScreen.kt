@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import com.cereal.client.domain.model.notification.NotificationChannelType
 import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealOutlinedButton
@@ -198,7 +199,7 @@ private fun NotificationCenterToolbar(
         ) {
             CerealText(
                 text = stringResource(Res.string.notifications),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                style = CerealTypography.paneTitle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             if (showSummary) {
@@ -254,7 +255,7 @@ private fun NotificationCenterEmptyState() {
         }
         CerealText(
             text = stringResource(Res.string.notification_center_empty_title),
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
         CerealText(
@@ -314,7 +315,7 @@ private fun NotificationRow(
                     CerealText(
                         text = titleLine,
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = CerealTypography.rowTitle,
                         color = if (item.unseen) MaterialTheme.colorScheme.onSurface else CerealTheme.colorScheme.contentSecondary,
                         maxLines = if (expanded) Int.MAX_VALUE else 1,
                         overflow = TextOverflow.Ellipsis,
@@ -395,7 +396,7 @@ fun NotificationDeliveryPanel(
     ) {
         CerealText(
             text = stringResource(Res.string.notification_center_delivery_label).uppercase(),
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            style = CerealTypography.sectionLabel,
             color = CerealTheme.colorScheme.contentTertiary,
             modifier = Modifier.padding(vertical = CerealTheme.spacing.sm),
         )
@@ -450,7 +451,7 @@ private fun NoChannelsNotice() {
         Column {
             CerealText(
                 text = stringResource(Res.string.notification_center_no_channels_title),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = CerealTypography.rowTitle,
                 color = CerealTheme.colorScheme.contentSecondary,
             )
             Spacer(Modifier.height(CerealTheme.spacing.xxs))
@@ -494,7 +495,7 @@ private fun DeliveryChannelRow(attempt: NotificationDeliveryUiModel) {
         Column(modifier = Modifier.weight(1f)) {
             CerealText(
                 text = stringResource(attempt.channel.labelResource()),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = CerealTypography.rowTitle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             if (!attempt.delivered && !attempt.errorMessage.isNullOrBlank()) {

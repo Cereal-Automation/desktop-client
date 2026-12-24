@@ -201,9 +201,9 @@ fun ApplicationSettingsScreen(
                                     ),
                             )
                             CerealText(
-                                text = stringResource(Res.string.version, applicationConfig.versionName).uppercase(),
+                                text = stringResource(Res.string.version, applicationConfig.versionName),
                                 style =
-                                    CerealTypography.sectionLabel.copy(
+                                    MaterialTheme.typography.bodySmall.copy(
                                         color = CerealTheme.colorScheme.contentTertiary,
                                     ),
                             )
@@ -446,10 +446,9 @@ fun ApplicationSettingsScreen(
                         CerealText(
                             text = stringResource(Res.string.settings_footer_tagline),
                             style =
-                                CerealTypography.sectionLabel.copy(
+                                MaterialTheme.typography.bodySmall.copy(
                                     color = CerealTheme.colorScheme.contentTertiary,
                                 ),
-                            modifier = Modifier.alpha(0.5f),
                         )
                     }
                 }

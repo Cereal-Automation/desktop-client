@@ -107,7 +107,7 @@ fun AuthenticatedProfileScreen(
                         ) {
                             CerealText(
                                 text = initials,
-                                style = MaterialTheme.typography.titleLarge,
+                                style = MaterialTheme.typography.headlineSmall,
                                 color = MaterialTheme.colorScheme.onPrimary,
                             )
                         }
@@ -120,7 +120,7 @@ fun AuthenticatedProfileScreen(
                                     ?.name
                                     .orEmpty(),
                             style =
-                                MaterialTheme.typography.titleLarge.copy(
+                                MaterialTheme.typography.headlineSmall.copy(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 ),
                             textAlign = TextAlign.Center,
