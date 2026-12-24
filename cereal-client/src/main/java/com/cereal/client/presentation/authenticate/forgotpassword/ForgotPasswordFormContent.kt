@@ -64,7 +64,7 @@ fun ForgotPasswordFormContent(
     Column {
         CerealText(
             text = stringResource(Res.string.forgot_password_description),
-            modifier = Modifier.padding(bottom = 24.dp),
+            modifier = Modifier.padding(bottom = 16.dp),
             style =
                 MaterialTheme.typography.bodyMedium.copy(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -89,7 +89,7 @@ fun ForgotPasswordFormContent(
             AuthErrorMessage(errorMessage = loadingState.message)
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         CerealButton(
             onClick = { viewModel.submit() },

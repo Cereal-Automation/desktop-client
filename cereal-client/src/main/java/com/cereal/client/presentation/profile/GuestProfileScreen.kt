@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
@@ -33,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -132,12 +130,7 @@ private fun GuestProfileHeader() {
                 Modifier
                     .size(80.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(
-                        width = 4.dp,
-                        color = CerealTheme.colorScheme.backgroundDark,
-                        shape = CircleShape,
-                    ),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -180,12 +173,12 @@ private fun LockedFeaturesCard() {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(MaterialTheme.shapes.extraLarge)
                 .background(MaterialTheme.colorScheme.surface)
                 .border(
                     width = 1.dp,
                     color = CerealTheme.colorScheme.borderDark,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
                 ),
     ) {
         // Card Header
@@ -207,41 +200,35 @@ private fun LockedFeaturesCard() {
                 imageVector = Icons.Default.Lock,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = CerealTheme.colorScheme.contentTertiary,
             )
         }
 
         // Feature Items
         LockedFeatureItem(
             icon = Icons.Default.Star,
-            iconBackgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-            iconTint = MaterialTheme.colorScheme.primary,
             title = stringResource(Res.string.feature_premium_scripts),
             description = stringResource(Res.string.feature_premium_scripts_desc),
         )
 
         HorizontalDivider(
-            color = CerealTheme.colorScheme.borderDark,
+            color = CerealTheme.colorScheme.divider,
             modifier = Modifier.padding(horizontal = 24.dp),
         )
 
         LockedFeatureItem(
             icon = Icons.Default.Cloud,
-            iconBackgroundColor = CerealTheme.colorScheme.info.copy(alpha = 0.1f),
-            iconTint = CerealTheme.colorScheme.info,
             title = stringResource(Res.string.feature_cloud_sync),
             description = stringResource(Res.string.feature_cloud_sync_desc),
         )
 
         HorizontalDivider(
-            color = CerealTheme.colorScheme.borderDark,
+            color = CerealTheme.colorScheme.divider,
             modifier = Modifier.padding(horizontal = 24.dp),
         )
 
         LockedFeatureItem(
             icon = Icons.Default.Group,
-            iconBackgroundColor = CerealTheme.colorScheme.success.copy(alpha = 0.1f),
-            iconTint = CerealTheme.colorScheme.success,
             title = stringResource(Res.string.feature_community),
             description = stringResource(Res.string.feature_community_desc),
         )
@@ -267,8 +254,6 @@ private fun LockedFeaturesCard() {
 @Composable
 private fun LockedFeatureItem(
     icon: ImageVector,
-    iconBackgroundColor: Color,
-    iconTint: Color,
     title: String,
     description: String,
 ) {
@@ -283,15 +268,15 @@ private fun LockedFeatureItem(
             modifier =
                 Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(iconBackgroundColor),
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
-                tint = iconTint,
+                tint = CerealTheme.colorScheme.contentSecondary,
             )
         }
 

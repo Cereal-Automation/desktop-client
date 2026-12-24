@@ -2,6 +2,8 @@ package com.cereal.client.presentation.tasks
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -54,7 +56,8 @@ class TaskFilterBarScreenTest {
             onNodeWithText("Work").assertIsDisplayed()
             onNodeWithText("Success").assertDoesNotExist()
 
-            onNodeWithText("Failed").performClick()
+            // The chip, not the failed task's status pill.
+            onNode(hasText("Failed") and isSelectable()).performClick()
             waitForIdle()
 
             onNodeWithText("Watching stock").assertDoesNotExist()

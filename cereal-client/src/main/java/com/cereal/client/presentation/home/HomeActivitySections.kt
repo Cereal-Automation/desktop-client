@@ -55,7 +55,7 @@ fun HomeActivitySections(
                     Modifier
                         .fillMaxWidth()
                         .clickable(role = Role.Button) { onOpenTasks(run.taskId) }
-                        .padding(CerealTheme.spacing.md),
+                        .padding(horizontal = CerealTheme.spacing.xl, vertical = CerealTheme.spacing.md),
             ) {
                 CerealText(
                     text = run.goal,
@@ -100,8 +100,9 @@ private fun Section(
                 if (empty != null) {
                     CerealText(
                         text = empty,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = CerealTheme.colorScheme.contentTertiary,
-                        modifier = Modifier.padding(CerealTheme.spacing.md),
+                        modifier = Modifier.padding(CerealTheme.spacing.xl),
                     )
                 } else {
                     Column {

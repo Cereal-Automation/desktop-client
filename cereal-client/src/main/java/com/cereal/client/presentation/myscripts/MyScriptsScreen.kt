@@ -341,7 +341,7 @@ private fun FilterPill(
 @Composable
 private fun IntroStrip(onHide: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, CerealTheme.colorScheme.border),
     ) {
@@ -382,13 +382,13 @@ private fun IntroStep(
                 Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
             CerealText(
                 text = number.toString(),
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
         Column {
@@ -450,7 +450,7 @@ private fun ScriptCard(
                         Modifier
                     },
                 ),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border =
             BorderStroke(
@@ -600,7 +600,7 @@ private fun UnlistedGroup(
     onRemove: (MyScriptsViewModel.InstalledScriptRow) -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, CerealTheme.colorScheme.border),
     ) {
@@ -749,7 +749,7 @@ private fun RemoveButton(
     onRemove: () -> Unit,
 ) {
     val button = @Composable {
-        CerealTextButton(onClick = onRemove, enabled = !hasRunningTasks) {
+        CerealTextButton(onClick = onRemove, enabled = !hasRunningTasks, type = CerealButtonType.Neutral) {
             CerealText(text = stringResource(Res.string.marketplace_remove))
         }
     }
@@ -790,7 +790,7 @@ private fun StatusChip(status: MyScriptsViewModel.InstalledScriptStatus?) {
         MyScriptsViewModel.InstalledScriptStatus.RUNNING_TASKS -> {
             ScriptBadge(
                 text = stringResource(Res.string.my_scripts_running_tasks),
-                accent = CerealTheme.colorScheme.success,
+                accent = CerealTheme.colorScheme.warning,
             )
         }
 

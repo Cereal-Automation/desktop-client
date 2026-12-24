@@ -83,7 +83,7 @@ fun RegistrationFormContent(
                 .testTag(RegistrationTestTags.NAME_FIELD),
     )
 
-    Spacer(modifier = Modifier.height(24.dp))
+    Spacer(modifier = Modifier.height(16.dp))
 
     // Email Field
     AuthTextField(
@@ -96,7 +96,7 @@ fun RegistrationFormContent(
         modifier = Modifier.testTag(RegistrationTestTags.EMAIL_FIELD),
     )
 
-    Spacer(modifier = Modifier.height(24.dp))
+    Spacer(modifier = Modifier.height(16.dp))
 
     // Password Field
     Column {
@@ -124,11 +124,11 @@ fun RegistrationFormContent(
     if (registrationViewModel.loadingState.value is LoadState.Error) {
         val errorMessage = (registrationViewModel.loadingState.value as LoadState.Error).message
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(16.dp))
         AuthErrorMessage(errorMessage = errorMessage)
     }
 
-    Spacer(modifier = Modifier.height(24.dp))
+    Spacer(modifier = Modifier.height(16.dp))
 
     val loadingState = registrationViewModel.loadingState.value
 

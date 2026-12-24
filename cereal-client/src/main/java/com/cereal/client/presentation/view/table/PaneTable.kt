@@ -196,7 +196,7 @@ fun PaneToolbar(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = PaneTableToolbarMinHeight)
-                .padding(horizontal = PaneTablePadding, vertical = 12.dp),
+                .padding(horizontal = PaneTablePadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -233,7 +233,7 @@ fun PaneDetailsHeader(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = PaneTableToolbarMinHeight)
-                .padding(horizontal = PaneTablePadding, vertical = 12.dp),
+                .padding(horizontal = PaneTablePadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

@@ -92,9 +92,9 @@ fun SettingsSectionCard(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(15.dp)) // 12px × 1.25
-                .border(1.dp, SectionBorder, RoundedCornerShape(15.dp))
-                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(15.dp)),
+                .clip(MaterialTheme.shapes.extraLarge)
+                .border(1.dp, SectionBorder, MaterialTheme.shapes.extraLarge)
+                .background(MaterialTheme.colorScheme.surface),
     ) {
         Box(
             modifier =

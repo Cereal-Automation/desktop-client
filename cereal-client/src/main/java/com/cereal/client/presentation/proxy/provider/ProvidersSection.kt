@@ -154,7 +154,7 @@ private fun ConnectedProviderCard(
             )
             CerealButton(
                 onClick = onManage,
-                type = CerealButtonType.Surface,
+                type = CerealButtonType.Neutral,
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                 content = {
                     Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
@@ -166,7 +166,7 @@ private fun ConnectedProviderCard(
             )
             CerealButton(
                 onClick = onSync,
-                type = CerealButtonType.Primary,
+                type = CerealButtonType.Neutral,
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                 content = {
                     Icon(Icons.Outlined.Sync, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))

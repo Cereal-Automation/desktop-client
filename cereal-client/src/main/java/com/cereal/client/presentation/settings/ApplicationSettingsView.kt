@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -31,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -64,6 +64,7 @@ import com.cereal.client.presentation.view.SettingsSectionCard
 import com.cereal.client.presentation.view.SettingsSectionRow
 import com.cereal.client.presentation.view.SettingsSmallButton
 import com.cereal.client.presentation.view.SettingsToggleRow
+import com.cereal.client.presentation.view.table.PaneToolbar
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.affiliate_links
 import com.cereal_automation.cereal_client.generated.resources.affiliate_links_desc
@@ -101,6 +102,7 @@ import com.cereal_automation.cereal_client.generated.resources.proxies
 import com.cereal_automation.cereal_client.generated.resources.restart_notification
 import com.cereal_automation.cereal_client.generated.resources.restart_notification_desc
 import com.cereal_automation.cereal_client.generated.resources.save
+import com.cereal_automation.cereal_client.generated.resources.settings
 import com.cereal_automation.cereal_client.generated.resources.settings_footer_tagline
 import com.cereal_automation.cereal_client.generated.resources.settings_proxy_health_check_24h
 import com.cereal_automation.cereal_client.generated.resources.settings_proxy_health_check_6h
@@ -159,7 +161,14 @@ fun ApplicationSettingsScreen(
     LaunchedEffect(windowFocused) { vm.refreshStartAtSignIn() }
     LaunchedEffect(Unit) { if (checkForUpdatesOnOpen) vm.checkForUpdates() }
     LaunchedEffect(Unit) { if (scrollToAiOnOpen) listState.scrollToItem(AI_SECTION_INDEX) }
-    Scaffold { paddingValues ->
+    Scaffold(
+        topBar = {
+            Column {
+                PaneToolbar(title = stringResource(Res.string.settings))
+                HorizontalDivider(thickness = 1.dp, color = CerealTheme.colorScheme.border)
+            }
+        },
+    ) { paddingValues ->
         Box(
             modifier =
                 Modifier
@@ -179,7 +188,7 @@ fun ApplicationSettingsScreen(
                 // Header: compact so General starts above the fold.
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 40.dp), // 32px × 1.25
+                        modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Image(
@@ -240,7 +249,7 @@ fun ApplicationSettingsScreen(
                         SettingsActionRow(
                             title = if (vm.updateAvailableIndicator.value) stringResource(Res.string.update_available_title) else stringResource(Res.string.check_for_updates),
                             description = checkForUpdatesDesc,
-                            actionText = if (vm.updateAvailableIndicator.value) stringResource(Res.string.update).uppercase() else stringResource(Res.string.check),
+                            actionText = if (vm.updateAvailableIndicator.value) stringResource(Res.string.update) else stringResource(Res.string.check),
                             isLoading = vm.isCheckingForUpdates.value,
                             enabled = !vm.isCheckingForUpdates.value,
                             showNotificationDot = vm.updateAvailableIndicator.value,
@@ -480,7 +489,7 @@ fun ApplicationSettingsScreen(
                 text = { CerealText(stringResource(Res.string.update_required_message)) },
                 confirmButton = {
                     CerealTextButton(onClick = { vm.onConfirmUpdate(version) }) {
-                        CerealText(stringResource(Res.string.update).uppercase())
+                        CerealText(stringResource(Res.string.update))
                     }
                 },
             )

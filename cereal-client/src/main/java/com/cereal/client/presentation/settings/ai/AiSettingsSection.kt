@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,31 +57,34 @@ fun AiSettingsSection(vm: AiSettingsViewModel = rememberAiSettingsViewModel()) {
         )
     }
     SettingsSectionCard(title = stringResource(Res.string.ai)) {
+        HorizontalDivider(thickness = 1.dp, color = CerealTheme.colorScheme.divider)
         LlmPresetForm(vm.form, onSelectPreset = vm::selectPreset)
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 18.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val status = vm.connectionStatus.value
-            CerealText(
-                text = status.text(),
-                modifier = Modifier.weight(1f).announceChanges(),
-                color = if (status is ConnectionStatus.Failed) MaterialTheme.colorScheme.error else CerealTheme.colorScheme.contentTertiary,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (hasPreset) {
-                SettingsSmallButton(text = stringResource(Res.string.ai_remove), onClick = { confirmRemove = true }, variant = SettingsButtonVariant.Ghost)
-                SettingsSmallButton(
-                    text = stringResource(Res.string.ai_test_connection),
-                    onClick = vm::testConnection,
-                    enabled = status != ConnectionStatus.Testing,
+        val status = vm.connectionStatus.value
+        if (hasPreset || status != ConnectionStatus.Idle) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CerealText(
+                    text = status.text(),
+                    modifier = Modifier.weight(1f).announceChanges(),
+                    color = if (status is ConnectionStatus.Failed) MaterialTheme.colorScheme.error else CerealTheme.colorScheme.contentTertiary,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
-                SettingsSmallButton(
-                    text = stringResource(Res.string.save),
-                    onClick = vm::save,
-                    variant = SettingsButtonVariant.Primary,
-                )
+                if (hasPreset) {
+                    SettingsSmallButton(text = stringResource(Res.string.ai_remove), onClick = { confirmRemove = true }, variant = SettingsButtonVariant.Ghost)
+                    SettingsSmallButton(
+                        text = stringResource(Res.string.ai_test_connection),
+                        onClick = vm::testConnection,
+                        enabled = status != ConnectionStatus.Testing,
+                    )
+                    SettingsSmallButton(
+                        text = stringResource(Res.string.save),
+                        onClick = vm::save,
+                        variant = SettingsButtonVariant.Primary,
+                    )
+                }
             }
         }
     }

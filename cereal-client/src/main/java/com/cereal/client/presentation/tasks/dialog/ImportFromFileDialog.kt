@@ -38,6 +38,7 @@ import com.cereal.client.domain.model.script.configuration.constantNames
 import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealButton
+import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealOutlinedButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
@@ -99,7 +100,7 @@ fun ImportFromFileDialog(
         Column(
             modifier =
                 Modifier
-                    .padding(24.dp)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                     .fillMaxWidth()
                     .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -190,6 +191,7 @@ fun ImportFromFileDialog(
                             }
                         },
                         modifier = Modifier.defaultMinSize(minWidth = 120.dp),
+                        type = CerealButtonType.Neutral,
                     ) {
                         CerealText(text = stringResource(Res.string.import_from_file_dialog_open_file))
                     }
@@ -201,11 +203,9 @@ fun ImportFromFileDialog(
                                 viewModel.onDownloadTemplate(file)
                             }
                         },
+                        type = CerealButtonType.Neutral,
                     ) {
-                        CerealText(
-                            text = stringResource(Res.string.import_from_file_dialog_download_template),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                        CerealText(text = stringResource(Res.string.import_from_file_dialog_download_template))
                     }
                 }
 

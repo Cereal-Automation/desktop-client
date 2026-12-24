@@ -132,7 +132,7 @@ fun LoginFormContent(
             OrDivider()
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             val isError = loadingState is LoadState.Error
             if (loadingState is LoadState.Error) {
                 AuthErrorMessage(errorMessage = loadingState.message)
@@ -166,13 +166,13 @@ fun LoginFormContent(
 
             CerealButton(
                 onClick = { loginViewModel.login() },
-                modifier = Modifier.fillMaxWidth().padding(top = 2.dp).height(40.dp),
+                modifier = Modifier.fillMaxWidth(),
                 type = CerealButtonType.Primary,
                 size = CerealButtonSize.Large,
             ) {
                 if (loadingState.isLoading(AuthType.REGULAR)) {
                     CerealCircularProgressIndicator(
-                        modifier = Modifier.size(13.dp),
+                        modifier = Modifier.size(20.dp),
                         color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.dp,
                     )
@@ -193,7 +193,7 @@ private fun TwoFactorFormContent(loginViewModel: LoginViewModel) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(useRecoveryCode) { focusRequester.requestFocus() }
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         CerealText(
             text =
                 stringResource(
@@ -230,13 +230,13 @@ private fun TwoFactorFormContent(loginViewModel: LoginViewModel) {
 
         CerealButton(
             onClick = { loginViewModel.login() },
-            modifier = Modifier.fillMaxWidth().padding(top = 2.dp).height(40.dp),
+            modifier = Modifier.fillMaxWidth(),
             type = CerealButtonType.Primary,
             size = CerealButtonSize.Large,
         ) {
             if (loadingState.isLoading(AuthType.REGULAR)) {
                 CerealCircularProgressIndicator(
-                    modifier = Modifier.size(13.dp),
+                    modifier = Modifier.size(20.dp),
                     color = MaterialTheme.colorScheme.onPrimary,
                     strokeWidth = 2.dp,
                 )
@@ -263,7 +263,7 @@ private fun RowScope.OAuthButton(
 ) {
     CerealButton(
         onClick = onClick,
-        modifier = Modifier.weight(1f).height(38.dp),
+        modifier = Modifier.weight(1f),
         type = CerealButtonType.Neutral,
     ) {
         if (loading) {

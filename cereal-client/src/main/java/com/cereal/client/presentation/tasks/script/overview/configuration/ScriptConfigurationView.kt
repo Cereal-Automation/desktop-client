@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,7 +23,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -33,8 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -56,6 +54,7 @@ import com.cereal.client.presentation.view.CerealCard
 import com.cereal.client.presentation.view.CerealIconButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
+import com.cereal.client.presentation.view.CerealToggle
 import com.cereal.client.presentation.view.ClickableUrlText
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.InfoBox
@@ -349,7 +348,7 @@ private fun ConfigSectionHeader(
                 modifier = Modifier.size(18.dp),
             )
         }
-        SectionLabel(text = label.uppercase(), modifier = Modifier.weight(1f, fill = false), contentPadding = PaddingValues())
+        SectionLabel(text = label.uppercase(), modifier = Modifier.widthIn(max = 400.dp), contentPadding = PaddingValues())
         if (errorCount > 0) {
             CaptionText(
                 pluralStringResource(Res.plurals.section_error_count, errorCount, errorCount),
@@ -453,10 +452,10 @@ private fun File(state: FileFieldState) {
 private fun ResumeAfterRestartField(enabled: MutableState<Boolean>) {
     val title = stringResource(Res.string.setup_resume)
     SettingsItem(title = title, description = stringResource(Res.string.setup_resume_desc)) {
-        Switch(
+        CerealToggle(
             checked = enabled.value,
             onCheckedChange = { enabled.value = it },
-            modifier = Modifier.semantics { contentDescription = title },
+            label = title,
         )
     }
 }

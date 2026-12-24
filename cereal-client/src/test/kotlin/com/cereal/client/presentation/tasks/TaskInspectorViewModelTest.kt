@@ -100,7 +100,7 @@ class TaskInspectorViewModelTest {
 
             val task = viewModel.inspector.value!!.task
             assertEquals(2, task.taskNumber)
-            assertEquals("Error", task.status)
+            assertEquals("Failed", task.status)
             assertEquals("Sold out", task.message)
         }
 

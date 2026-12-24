@@ -204,7 +204,7 @@ The app's filled button. Use it for any action with a text label, optionally wit
 | Default | Variant fill, 6dp radius, default M3 elevation | — |
 | Hover / Pressed | M3 state layer over the fill | Ripple on press |
 | Focused | M3 focus state layer | Activated with Enter or Space |
-| Disabled | M3 disabled colors (12% fill / 38% content). `Success` uses green at 50%. | Not clickable |
+| Disabled | M3 disabled colors (12% fill / 38% content). | Not clickable |
 | Loading | **No built-in state.** Swap the label for a `CerealCircularProgressIndicator` via `content` and set `enabled = false`. | — |
 
 #### Accessibility
@@ -352,8 +352,8 @@ No variants or interactive states. To make a card clickable, put `Modifier.click
 ### Component: Dialog and ConfirmationDialog
 
 #### Description
-- **`Dialog`**: a modal for custom content, such as a form, details or an import flow. It is a centered `CerealCard` (600×500dp by default) over a 30% black scrim. It has a `TopAppBar` with the title in `headlineSmall` and a close icon button. Clicking outside does **not** close it.
-- **`ConfirmationDialog`**: an M3 `AlertDialog` (at least 400dp wide) with a title, a message and two `CerealTextButton`s (confirm / cancel).
+- **`Dialog`**: a modal for custom content, such as a form, details or an import flow. It is a centered `CerealCard` (600×500dp by default) over a 55% black scrim. It has a `TopAppBar` with the title in `headlineSmall` and a close icon button. Clicking outside does **not** close it.
+- **`ConfirmationDialog`**: an M3 `AlertDialog` (at least 400dp wide) with a title, a message and two `CerealTextButton`s: confirm, and a `Neutral` cancel.
 
 #### Properties: Dialog
 | Property | Type | Default | Description |
@@ -369,11 +369,11 @@ No variants or interactive states. To make a card clickable, put `Modifier.click
 |---|---|---|---|
 | `title` / `message` | `String` | — | |
 | `confirmButtonText` / `dismissButtonText` | `String` | "Confirm" / "Cancel" | Use a verb ("Delete task") instead of "Confirm" |
+| `isDestructive` | `Boolean` | `false` | Colours the confirm label as an error |
 | `onConfirm` / `onDismiss` | `() -> Unit` | — | |
 
 #### Accessibility
 - **Keyboard:** Both take focus when they open, and Tab moves between their controls. `ConfirmationDialog` (`AlertDialog`) closes on Escape. `Dialog` is a plain `Popup` with no key handler, so Escape support isn't verified. Test it before relying on it.
-- **Gap:** In `ConfirmationDialog` both buttons are `Primary` text buttons and look identical. For destructive actions the confirm button isn't marked as dangerous.
 
 #### Do's and Don'ts
 | ✅ Do | ❌ Don't |

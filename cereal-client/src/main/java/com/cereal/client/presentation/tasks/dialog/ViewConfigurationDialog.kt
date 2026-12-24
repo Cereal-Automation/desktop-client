@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,9 +26,11 @@ import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.Body2Text
 import com.cereal.client.presentation.view.CaptionText
+import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.Dialog
 import com.cereal.client.presentation.view.SettingsItem
 import com.cereal_automation.cereal_client.generated.resources.Res
+import com.cereal_automation.cereal_client.generated.resources.configuration_empty
 import com.cereal_automation.cereal_client.generated.resources.configuration_for
 import com.cereal_automation.cereal_client.generated.resources.created_on
 import com.cereal_automation.cereal_client.generated.resources.version_code
@@ -67,17 +70,23 @@ fun ViewConfigurationDialog(
             val scrollState = rememberScrollState()
             // The bottom padding lets the last value scroll clear of the caption drawn over it.
             Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(bottom = 32.dp)) {
-                viewModel.scriptConfigurationItems.value
-                    .filter { it.value != null }
-                    .forEach { configItem ->
-                        Spacer(Modifier.height(16.dp))
-                        SettingsItem(
-                            title = configItem.definition.name,
-                            description = configItem.definition.description,
-                        ) {
-                            Body2Text(configItem.displayValue())
-                        }
+                val items = viewModel.scriptConfigurationItems.value.filter { it.value != null }
+                if (items.isEmpty() && scriptPackageInstance.notificationOverrides == null) {
+                    CerealText(
+                        text = stringResource(Res.string.configuration_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CerealTheme.colorScheme.contentSecondary,
+                    )
+                }
+                items.forEach { configItem ->
+                    Spacer(Modifier.height(16.dp))
+                    SettingsItem(
+                        title = configItem.definition.name,
+                        description = configItem.definition.description,
+                    ) {
+                        Body2Text(configItem.displayValue())
                     }
+                }
 
                 scriptPackageInstance.notificationOverrides?.let { overrides ->
                     NotificationOverridesSummary(overrides)

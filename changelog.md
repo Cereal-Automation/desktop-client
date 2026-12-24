@@ -29,6 +29,8 @@
 
 # Changed
 
+* Every screen got a visual clean-up: matching toolbars, dialogs and buttons, neutral menus, and red kept for the main
+  action, your selection and progress. A task that went wrong now reads *Failed* everywhere instead of *Error*.
 * Opening Cereal while it is already running brings its window to the front instead of starting it twice.
 * CSV imports now accept semicolon- and tab-separated files; the separator is detected from the header row.
 * CSV imports are stricter about yes/no and dropdown columns. A yes/no column must hold `true`/`false`, `yes`/`no` or
