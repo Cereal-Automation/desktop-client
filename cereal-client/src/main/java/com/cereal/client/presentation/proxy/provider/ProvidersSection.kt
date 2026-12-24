@@ -127,7 +127,7 @@ private fun ConnectedProviderCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CerealText(
                         text = card.providerName,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     ConnectedPill()
@@ -204,7 +204,7 @@ private fun ConnectHero(onConnect: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 CerealText(
                     text = stringResource(Res.string.proxies_hero_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 CerealText(
@@ -286,7 +286,7 @@ internal fun BrandTile(
     ) {
         CerealText(
             text = mark,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFamily = FontFamily.Default),
+            style = MaterialTheme.typography.titleMedium,
             color = Color.White,
         )
     }

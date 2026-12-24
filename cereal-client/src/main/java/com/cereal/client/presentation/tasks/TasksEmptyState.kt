@@ -42,7 +42,7 @@ fun TasksEmptyState(
     ) {
         CerealText(
             text = stringResource(Res.string.tasks_empty_title),
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )

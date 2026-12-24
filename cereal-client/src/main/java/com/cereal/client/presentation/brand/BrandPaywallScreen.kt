@@ -79,7 +79,7 @@ fun BrandPaywallScreen(
             ) {
                 CerealText(
                     text = brandName,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )

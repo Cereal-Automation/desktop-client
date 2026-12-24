@@ -40,6 +40,7 @@ import com.cereal.client.presentation.logs.TaskArtifactsSection
 import com.cereal.client.presentation.logs.TaskLogSection
 import com.cereal.client.presentation.tasks.model.RecentCheckUiModel
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealIconButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.HorizontalDivider
@@ -131,7 +132,7 @@ internal fun TaskInspector(
                     // An idle task's status message ("Press start") stays in its status history, as on the row.
                     text = if (task.isIdle) stringResource(Res.string.task_ready) else task.message,
                     color = if (task.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = CerealTypography.rowTitle,
                 )
             }
 
@@ -147,7 +148,7 @@ internal fun TaskInspector(
                                 .border(1.dp, CerealTheme.colorScheme.border, shape)
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                         color = CerealTheme.colorScheme.contentSecondary,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                        style = CerealTypography.logLine,
                     )
                 }
             }

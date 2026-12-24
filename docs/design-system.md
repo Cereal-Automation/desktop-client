@@ -84,38 +84,43 @@ The app is **dark-only**. Wrap every window in `CerealTheme { … }`. It provide
 
 ### Typography
 
-Font family: **Montserrat** (Regular 400, Medium 500, SemiBold 600, Bold 700), bundled in `resources/fonts/`. Every Material slot uses it. Unmodified slots copy M3 sizes with the font swapped, so nothing falls back to the system font.
+Font family: **Montserrat** (Regular 400, Medium 500, SemiBold 600, Bold 700), bundled in `resources/fonts/`. Every Material slot uses it, and every customised slot sets a line height, so screens should not override `lineHeight`. Text without a style is `bodyMedium`. Unmodified slots copy M3 sizes with the font swapped, so nothing falls back to the system font.
 
 | Slot | Size / weight | Use |
 |---|---|---|
-| `headlineLarge` | 30 / Bold | Page hero |
-| `headlineMedium` | 26 / Bold | |
-| `headlineSmall` | 22 / Bold | `Dialog` title |
-| `titleLarge` | 18 / Bold | |
-| `titleMedium` | 16 / Bold | Large button label (as Medium) |
-| `titleSmall` | 14 / Bold | |
-| `bodyLarge` | 16 / Medium, `contentSecondary` | Lead/empty-state text |
-| `bodyMedium` | 14 / Regular | Default body, input text |
-| `bodySmall` | 12 / Regular | Captions |
-| `labelLarge` | 14 / Regular | Small button label (as Medium), field label (as SemiBold) |
-| `labelSmall` | 11 / Regular | Base for the named styles below |
+| `headlineLarge` | 30/38 / Bold | Page hero |
+| `headlineMedium` | 26/34 / Bold | |
+| `headlineSmall` | 22/28 / Bold | Screen headline, dialog title |
+| `titleLarge` | 18/24 / Bold | |
+| `titleMedium` | 16/22 / Bold | Large button label (as Medium) |
+| `titleSmall` | 14/20 / Bold | |
+| `bodyLarge` | 16/24 / Medium, `contentSecondary` | Lead/empty-state text |
+| `bodyMedium` | 14/20 / Regular | Default body, input text |
+| `bodySmall` | 12/17 / Regular | Captions |
+| `labelLarge` | 14/20 / Regular | Small button label (as Medium), field label (as SemiBold) |
+| `labelMedium` | 12/16 / Medium | Small metadata, counts |
+| `labelSmall` | 11/16 / Regular | Base for the named styles below |
 
 Named styles in `CerealTypography`:
 
 | Style | Spec | Use |
 |---|---|---|
-| `sectionLabel` | 11 / Bold, +0.14em | `SectionLabel`, usually uppercase |
+| `sectionLabel` | 11/16 / Bold, +0.14em | `SectionLabel`, uppercase only |
+| `tableHeader` | 11/16 / Bold, +0.1em | Column and value labels, uppercase only |
 | `controlLabel` | 14 / SemiBold | Labels next to controls |
 | `paneTitle` | 19 / Bold, −0.01em | Pane/screen titles |
 | `statusChipLabel` | 13 / Bold, +0.02em | `Pill` |
 | `rowTitle` | `bodyMedium` SemiBold | Table/list row names |
-| `logLine` | Monospace 13 / 19 line height | Log output |
+| `logLine` | Monospace 13/19 | Log output, literal values, code |
+| `monoCaption` | Monospace 12/17 | Task numbers, configuration under a row title |
+
+`TextStyle.tabularNumbers()` gives equal-width digits. Use it for numbers in columns and numbers that change on screen.
 
 ### Not yet tokenized
 
 - **Elevation and motion** have no tokens. Components use Material defaults (`ButtonDefaults.buttonElevation()`, `CardDefaults.cardElevation()`). The one custom animation is the 1000ms linear spin in `SyncIconButton`.
 - **Local constants that should be tokens:** `InputBg #1C1C1C`, `InputPlaceholder #5A5A5A` (`SettingsComponents.kt`), `PaneTableRowDividerColor #232323`, `PaneTableHeaderBackground #1A1A1A`, plus the `PaneTable*` dimensions (`PaneTable.kt`).
-- Outside `theme/`, `presentation/` has about 77 hardcoded `Color(0x…)` literals and 45 hardcoded `.sp` sizes. Run `/design-system audit` for the full list.
+- Outside `theme/`, `presentation/` has about 77 hardcoded `Color(0x…)` literals. Run `/design-system audit` for the full list.
 
 ---
 

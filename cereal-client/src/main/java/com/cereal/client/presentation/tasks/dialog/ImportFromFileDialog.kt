@@ -115,8 +115,8 @@ fun ImportFromFileDialog(
                 // Description text
                 CerealText(
                     text = stringResource(Res.string.import_from_file_dialog_description),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CerealTheme.colorScheme.contentSecondary,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -157,7 +157,7 @@ fun ImportFromFileDialog(
                             },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                     CerealText(
                         text =
@@ -168,7 +168,7 @@ fun ImportFromFileDialog(
                                 append(" ")
                                 append(selectedFile.fileInfo.numberOfRecords.toString())
                             },
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }
@@ -253,8 +253,7 @@ private fun FieldHintsSection(datasetType: DatasetType) {
     ) {
         CerealText(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium,
         )
 
         Column(
@@ -311,7 +310,7 @@ private fun FieldHintItem(
                     append(" ")
                     append(details)
                 },
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }

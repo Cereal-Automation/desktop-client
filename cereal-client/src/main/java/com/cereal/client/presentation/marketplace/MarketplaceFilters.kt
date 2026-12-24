@@ -269,7 +269,6 @@ internal fun MarketplaceSearchBar(
             onValueChange = onValueChange,
             modifier = Modifier.fillMaxWidth(),
             placeholder = stringResource(Res.string.marketplace_search_placeholder),
-            textStyle = CerealTypography.controlLabel,
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Search,

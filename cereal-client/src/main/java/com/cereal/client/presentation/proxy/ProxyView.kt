@@ -73,6 +73,8 @@ import com.cereal.client.presentation.proxy.provider.SyncWizardState
 import com.cereal.client.presentation.proxy.provider.display
 import com.cereal.client.presentation.tasks.dialog.ImportFromFileDialog
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
+import com.cereal.client.presentation.theme.tabularNumbers
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.ConfirmationDialog
@@ -441,7 +443,10 @@ private fun ProxyRow(
         ProxyGroupNameCell(group = group, weight = 2f, showAttribution = showProviderAttribution)
         CerealText(
             text = "%,d".format(group.numberOfItems),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            style =
+                MaterialTheme.typography.bodyMedium
+                    .copy(fontWeight = FontWeight.Medium)
+                    .tabularNumbers(),
             color = CerealTheme.colorScheme.contentSecondary,
             textAlign = TextAlign.Start,
             modifier = Modifier.weight(1f),
@@ -514,7 +519,7 @@ private fun RowScope.ProxyGroupNameCell(
         Column(modifier = Modifier.weight(1f)) {
             CerealText(
                 text = group.name,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = CerealTypography.rowTitle,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -561,7 +566,7 @@ private fun SourceTag(provider: ProxyVendor?) {
         if (provider != null) {
             CerealText(
                 text = provider.display.brandMark,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = contentColor,
             )
             CerealText(
@@ -788,10 +793,7 @@ private fun EndpointCell(
         }
     CerealText(
         text = text,
-        style =
-            MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = FontFamily.Monospace,
-            ),
+        style = CerealTypography.logLine,
         textAlign = TextAlign.Start,
         modifier = modifier,
     )
@@ -826,10 +828,7 @@ private fun AuthCell(
             )
             CerealText(
                 text = buildAuthText(username = username, password = password),
-                style =
-                    MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = FontFamily.Monospace,
-                    ),
+                style = CerealTypography.logLine,
                 color = CerealTheme.colorScheme.contentSecondary,
             )
         }

@@ -49,6 +49,7 @@ import com.cereal.client.presentation.model.LoadState
 import com.cereal.client.presentation.tasks.script.overview.configuration.LoadFailedView
 import com.cereal.client.presentation.tasks.script.overview.configuration.ScriptConfigurationView
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CaptionText
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonType
@@ -322,7 +323,7 @@ private fun ScriptRail(
         ) {
             CerealText(
                 text = stringResource(Res.string.installed_scripts),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium,
             )
             if (count > 0) {
                 CerealText(
@@ -362,14 +363,14 @@ private fun ConfigHeader(
             CerealText(
                 // By code point: half an emoji renders as a broken glyph.
                 text = if (title.isEmpty()) "" else title.substring(0, title.offsetByCodePoints(0, 1)).uppercase(),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onPrimary,
             )
         }
         CerealText(
             text = title,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.headlineSmall,
         )
         CerealIconButton(onClick = onClose) {
             Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.close), tint = CerealTheme.colorScheme.contentTertiary)
@@ -455,7 +456,7 @@ private fun NoItemSelectedView() {
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.select_script_to_configure),
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleMedium,
         )
     }
 }
@@ -473,7 +474,7 @@ private fun NoScriptsAvailableView(
         CerealText(
             text = stringResource(Res.string.no_installed_scripts),
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleMedium,
         )
         // White-label builds have no marketplace to browse — the Brand scripts auto-install,
         // so the "search marketplace" escape hatch is hidden (see docs/adr/0003).
@@ -489,7 +490,7 @@ private fun NoScriptsAvailableView(
                     text = stringResource(Res.string.search_marketplace_for_scripts),
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = CerealTypography.controlLabel,
                 )
             }
         }
