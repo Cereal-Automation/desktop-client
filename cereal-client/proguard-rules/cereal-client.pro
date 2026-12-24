@@ -49,9 +49,11 @@
 -keepattributes *Annotation*
 
 # Preserve the special static methods that are required in all enumeration
-# classes.
+# classes. Don't add `allowoptimization`: ProGuard then makes values() private on an enum whose
+# values() no other class calls, and Enum.valueOf, which needs it public, throws
+# "IllegalArgumentException: X is not an enum class".
 
--keepclassmembers,allowoptimization enum * {
+-keepclassmembers enum * {
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
