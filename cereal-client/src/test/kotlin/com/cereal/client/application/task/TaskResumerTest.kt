@@ -45,7 +45,9 @@ class TaskResumerTest {
         needAttention: Int,
         stayedStopped: Int,
     ) = coVerify(exactly = 1) {
-        sendRestartNotification(SendRestartNotificationInteractor.Params(resumed, needAttention, stayedStopped), any())
+        // The fixtures' scripts are all named "Test".
+        val names = listOf(resumed, needAttention, stayedStopped).map { count -> List(count) { "Test" } }
+        sendRestartNotification(SendRestartNotificationInteractor.Params(names[0], names[1], names[2]), any())
     }
 
     @Test

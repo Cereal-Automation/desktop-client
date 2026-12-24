@@ -24,7 +24,7 @@
   settings.
 * Tasks can start again by themselves after a crash, a computer restart or a Cereal update. Turn on *Resume after a
   restart* in the settings of each script that should; it is off for all of them until you do, because a script starts
-  over from the beginning. One notification tells you what resumed and what didn't.
+  over from the beginning. One notification names the scripts that resumed and those that didn't.
 * Closing Cereal while tasks are running asks first.
 
 # Changed
