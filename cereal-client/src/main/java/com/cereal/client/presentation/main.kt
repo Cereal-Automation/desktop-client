@@ -16,9 +16,11 @@ import com.cereal.client.infrastructure.bootstrap.ApplicationHome
 import com.cereal.client.infrastructure.bootstrap.LaunchArguments
 import com.cereal.client.infrastructure.bootstrap.SignInLaunch
 import com.cereal.client.infrastructure.bootstrap.SingleInstance
+import com.cereal.client.infrastructure.data.datasource.os.StoreUpdateRestart
 import com.cereal.client.presentation.bootstrap.BootstrapWindow
 import com.cereal.client.presentation.main.MainWindow
 import com.cereal.client.smoke.SmokeTest
+import com.cereal_automation.cereal_client.BuildConfig
 import io.kamel.core.config.DefaultCacheSize
 import io.kamel.core.config.DefaultHttpCacheSize
 import io.kamel.core.config.KamelConfig
@@ -97,6 +99,7 @@ fun main(args: Array<String>) {
         // Not just a return: a background thread that is already running would keep this process alive.
         exitProcess(0)
     }
+    if (BuildConfig.IS_STORE_BUILD) StoreUpdateRestart.register()
 
     App.initialize()
 

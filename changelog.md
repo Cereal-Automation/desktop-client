@@ -43,6 +43,8 @@
 
 # Fixed
 
+* The Microsoft Store version opens again by itself after the Store closed it for an update, so tasks set to resume carry
+  on. Before, it stayed closed.
 * A yes/no field inside a complex list kept its value when reopening a configuration or copying an existing script,
   instead of reverting to unset.
 * On macOS, the app reopens by itself after installing an update that also updates its bundled Java runtime.
