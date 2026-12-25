@@ -29,7 +29,8 @@ why existing setups stay off.
 ## Consequences
 
 - The user quit is what gets recorded. Every other ending (crash, power loss, shutdown, installing a Cereal update)
-  leaves tasks marked running, which is how the next launch knows them.
+  leaves tasks marked running, which is how the next launch knows them. That includes the Microsoft Store closing Cereal
+  to update it; the Store build registers with Windows to be started again afterwards.
 - Signing in updates scripts before it restores tasks, and reloading an updated script already returns its running tasks
   to idle. `TaskManager` therefore remembers which tasks were running at the first restore.
 - The one notification after a restart also counts the tasks that stayed stopped because resume is off for them.
