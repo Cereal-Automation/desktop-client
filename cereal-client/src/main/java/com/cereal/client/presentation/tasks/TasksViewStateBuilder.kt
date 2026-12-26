@@ -23,7 +23,7 @@ object TasksViewStateBuilder {
      * drops setups (and groups) left without any; the chip counts ignore it.
      *
      * A setup in [collapsedSetupIds] is collapsed, except while a [statusFilter] other than All shows every listed
-     * setup expanded. Each group's setups are ordered by [sort].
+     * setup expanded. Each group's setups are ordered by [sort]. [invalidFields] holds, by setup id, the fields to fix.
      */
     fun buildListState(
         groups: List<Pair<ScriptPackageGroup, List<ScriptPackageInstance>>>?,
@@ -32,6 +32,7 @@ object TasksViewStateBuilder {
         groupFilter: String? = null,
         collapsedSetupIds: Set<String> = emptySet(),
         sort: TaskSetupSort = TaskSetupSort.Default,
+        invalidFields: Map<String, List<String>> = emptyMap(),
     ): TaskViewState.ListState {
         if (groups == null) return TaskViewState.ListState.Loading
         if (groups.isEmpty() || (groups.size == 1 && groups.single().second.isEmpty())) return TaskViewState.ListState.Empty
@@ -42,7 +43,16 @@ object TasksViewStateBuilder {
             groups =
                 shownGroups
                     .map { (group, setups) ->
-                        val sections = sort.sort(setups, tasksBySetup).map { buildSetupSection(it, tasksBySetup[it.id].orEmpty(), statusFilter, expanded = statusFilter != TaskFilter.ALL || it.id !in collapsedSetupIds) }
+                        val sections =
+                            sort.sort(setups, tasksBySetup).map {
+                                buildSetupSection(
+                                    it,
+                                    tasksBySetup[it.id].orEmpty(),
+                                    statusFilter,
+                                    expanded = statusFilter != TaskFilter.ALL || it.id !in collapsedSetupIds,
+                                    invalidFields = invalidFields[it.id].orEmpty(),
+                                )
+                            }
                         TaskGroupSection(group.id, group.name, if (statusFilter == TaskFilter.ALL) sections else sections.filter { it.scripts.isNotEmpty() })
                     }.filter { statusFilter == TaskFilter.ALL || it.setups.isNotEmpty() },
             setupCount = groups.sumOf { it.second.size },
@@ -68,6 +78,7 @@ object TasksViewStateBuilder {
         tasks: List<Task>,
         statusFilter: TaskFilter,
         expanded: Boolean,
+        invalidFields: List<String>,
     ): TaskSetupSection {
         val failed = tasks.count { it.status is TaskStatus.Error }
         val running = tasks.count { it.status is TaskStatus.Running }
@@ -84,6 +95,7 @@ object TasksViewStateBuilder {
             stepper = stepperOf(setup, tasks),
             showStopAll = running > 0,
             canStartAll = tasks.any { it.status is TaskStatus.Idle },
+            invalidFields = invalidFields,
             menuOptions =
                 buildList {
                     add(SetupMenuOption.EDIT)

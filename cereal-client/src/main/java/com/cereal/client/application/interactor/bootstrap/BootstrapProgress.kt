@@ -20,6 +20,9 @@ sealed class BootstrapState {
 
     object RestoreUser : BootstrapState()
 
+    /** The marketplace can't be reached; bootstrap keeps retrying by itself. */
+    object WaitingForConnection : BootstrapState()
+
     /**
      * Subscribed scripts are being installed or updated. [total] is the number of scripts in the sync
      * list (0 until the list has been resolved); [completed] advances to [total].

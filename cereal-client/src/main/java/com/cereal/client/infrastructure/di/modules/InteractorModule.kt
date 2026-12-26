@@ -53,6 +53,7 @@ import com.cereal.client.application.interactor.notification.MarkNotificationsSe
 import com.cereal.client.application.interactor.notification.ObserveNotificationAttemptsInteractor
 import com.cereal.client.application.interactor.notification.ObserveNotificationCenterInteractor
 import com.cereal.client.application.interactor.notification.ObserveUnseenNotificationCountInteractor
+import com.cereal.client.application.interactor.notification.SendRestartNotificationInteractor
 import com.cereal.client.application.interactor.proxy.CheckProxiesInGroupInteractor
 import com.cereal.client.application.interactor.proxy.CheckProxyHealthInteractor
 import com.cereal.client.application.interactor.proxy.CreateProxyGroupInteractor
@@ -102,7 +103,12 @@ import com.cereal.client.application.interactor.settings.privacy.SetCrashReporti
 import com.cereal.client.application.interactor.settings.privacy.SetShareDiagnosticsEnabledInteractor
 import com.cereal.client.application.interactor.settings.proxy.ObserveProxyHealthCheckIntervalInteractor
 import com.cereal.client.application.interactor.settings.proxy.SetProxyHealthCheckIntervalInteractor
+import com.cereal.client.application.interactor.settings.restart.GetRestartNotificationEnabledInteractor
+import com.cereal.client.application.interactor.settings.restart.SetRestartNotificationEnabledInteractor
+import com.cereal.client.application.interactor.settings.startup.GetStartAtSignInInteractor
+import com.cereal.client.application.interactor.settings.startup.SetStartAtSignInInteractor
 import com.cereal.client.application.interactor.task.ChangeScriptPackageInstanceGroupInteractor
+import com.cereal.client.application.interactor.task.CountRunningTasksInteractor
 import com.cereal.client.application.interactor.task.CreateScriptInstanceGroupInteractor
 import com.cereal.client.application.interactor.task.DeleteScriptInstanceInteractor
 import com.cereal.client.application.interactor.task.DeleteTaskGroupInteractor
@@ -116,10 +122,12 @@ import com.cereal.client.application.interactor.task.SetTaskSetupSortInteractor
 import com.cereal.client.application.interactor.task.StartAllTasksInScriptPackageInstanceInteractor
 import com.cereal.client.application.interactor.task.StartTaskInteractor
 import com.cereal.client.application.interactor.task.StopTaskInteractor
+import com.cereal.client.application.interactor.task.StopTasksForQuitInteractor
 import com.cereal.client.application.interactor.task.StopTasksInScriptPackageInstanceInteractor
 import com.cereal.client.application.interactor.task.UpdateScriptPackageInstanceInteractor
 import com.cereal.client.application.interactor.task.UserInteractionDismissedInteractor
 import com.cereal.client.application.script.GitHubIssueUrlBuilder
+import com.cereal.client.domain.model.notification.NotificationResolver
 import org.koin.dsl.module
 
 object InteractorModule {
@@ -151,7 +159,7 @@ object InteractorModule {
             factory { GetPreviousRunModelsInteractor(get()) }
             factory { GetAiBrowserAgentListingInteractor(get()) }
             factory { InstallAiBrowserAgentInteractor(get(), get()) }
-            factory { GetScriptsInGroupInteractor(get(), get()) }
+            factory { GetScriptsInGroupInteractor(get()) }
             factory { SyncScriptsOnScriptSelectionInteractor(get()) }
             factory { StartChildScriptInteractor(get(), get(), get()) }
             factory { DeleteDatasetItemInteractor(get()) }
@@ -206,6 +214,13 @@ object InteractorModule {
             factory { SetShareDiagnosticsEnabledInteractor(get(), get()) }
             factory { GetAffiliateLinksEnabledInteractor(get()) }
             factory { SetAffiliateLinksEnabledInteractor(get()) }
+            factory { GetStartAtSignInInteractor(get()) }
+            factory { SetStartAtSignInInteractor(get()) }
+            factory { GetRestartNotificationEnabledInteractor(get()) }
+            factory { SetRestartNotificationEnabledInteractor(get()) }
+            factory { SendRestartNotificationInteractor(get(), get(), get(), NotificationResolver()) }
+            factory { CountRunningTasksInteractor(get()) }
+            factory { StopTasksForQuitInteractor(get()) }
             factory { SendNotificationTestMessageInteractor(get(), get()) }
             factory { SaveAllNotificationSettingsInteractor(get()) }
             factory { GetLlmProviderConfigInteractor(get()) }

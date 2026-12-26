@@ -77,7 +77,7 @@ internal fun ScriptCard(
                 .fillMaxHeight()
                 .hoverable(interactionSource)
                 .clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.large,
         colors =
             CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface,
@@ -136,10 +136,9 @@ internal fun ScriptCard(
             }
 
             // Description — fixed to 2 lines so cards align.
-            // lineHeight 22sp ≈ 1.55× the 14sp body (matches CSS .market-card .desc line-height: 1.55).
             CerealText(
                 text = script.shortDescription ?: "",
-                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
+                style = MaterialTheme.typography.bodyMedium,
                 color = CerealTheme.colorScheme.contentSecondary,
                 minLines = 2,
                 maxLines = 2,

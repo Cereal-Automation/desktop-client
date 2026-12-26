@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -31,16 +32,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cereal.client.application.ApplicationConfig
+import com.cereal.client.domain.model.app.StartAtSignIn
 import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.feedback.feedbackView
 import com.cereal.client.presentation.settings.ai.AiSettingsSection
@@ -62,6 +64,7 @@ import com.cereal.client.presentation.view.SettingsSectionCard
 import com.cereal.client.presentation.view.SettingsSectionRow
 import com.cereal.client.presentation.view.SettingsSmallButton
 import com.cereal.client.presentation.view.SettingsToggleRow
+import com.cereal.client.presentation.view.table.PaneToolbar
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.affiliate_links
 import com.cereal_automation.cereal_client.generated.resources.affiliate_links_desc
@@ -96,7 +99,10 @@ import com.cereal_automation.cereal_client.generated.resources.notifications
 import com.cereal_automation.cereal_client.generated.resources.open
 import com.cereal_automation.cereal_client.generated.resources.privacy
 import com.cereal_automation.cereal_client.generated.resources.proxies
+import com.cereal_automation.cereal_client.generated.resources.restart_notification
+import com.cereal_automation.cereal_client.generated.resources.restart_notification_desc
 import com.cereal_automation.cereal_client.generated.resources.save
+import com.cereal_automation.cereal_client.generated.resources.settings
 import com.cereal_automation.cereal_client.generated.resources.settings_footer_tagline
 import com.cereal_automation.cereal_client.generated.resources.settings_proxy_health_check_24h
 import com.cereal_automation.cereal_client.generated.resources.settings_proxy_health_check_6h
@@ -109,6 +115,10 @@ import com.cereal_automation.cereal_client.generated.resources.show_debug_logs
 import com.cereal_automation.cereal_client.generated.resources.show_debug_logs_desc
 import com.cereal_automation.cereal_client.generated.resources.show_development_scripts
 import com.cereal_automation.cereal_client.generated.resources.show_development_scripts_desc
+import com.cereal_automation.cereal_client.generated.resources.start_at_sign_in
+import com.cereal_automation.cereal_client.generated.resources.start_at_sign_in_desc
+import com.cereal_automation.cereal_client.generated.resources.start_at_sign_in_disabled_by_system
+import com.cereal_automation.cereal_client.generated.resources.start_at_sign_in_unavailable
 import com.cereal_automation.cereal_client.generated.resources.test_message
 import com.cereal_automation.cereal_client.generated.resources.test_webhook
 import com.cereal_automation.cereal_client.generated.resources.update
@@ -147,9 +157,18 @@ fun ApplicationSettingsScreen(
     scrollToAiOnOpen: Boolean = false,
 ) {
     val listState = rememberLazyListState()
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(windowFocused) { vm.refreshStartAtSignIn() }
     LaunchedEffect(Unit) { if (checkForUpdatesOnOpen) vm.checkForUpdates() }
     LaunchedEffect(Unit) { if (scrollToAiOnOpen) listState.scrollToItem(AI_SECTION_INDEX) }
-    Scaffold { paddingValues ->
+    Scaffold(
+        topBar = {
+            Column {
+                PaneToolbar(title = stringResource(Res.string.settings))
+                HorizontalDivider(thickness = 1.dp, color = CerealTheme.colorScheme.border)
+            }
+        },
+    ) { paddingValues ->
         Box(
             modifier =
                 Modifier
@@ -169,7 +188,7 @@ fun ApplicationSettingsScreen(
                 // Header: compact so General starts above the fold.
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 40.dp), // 32px × 1.25
+                        modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Image(
@@ -191,9 +210,9 @@ fun ApplicationSettingsScreen(
                                     ),
                             )
                             CerealText(
-                                text = stringResource(Res.string.version, applicationConfig.versionName).uppercase(),
+                                text = stringResource(Res.string.version, applicationConfig.versionName),
                                 style =
-                                    CerealTypography.sectionLabel.copy(
+                                    MaterialTheme.typography.bodySmall.copy(
                                         color = CerealTheme.colorScheme.contentTertiary,
                                     ),
                             )
@@ -204,6 +223,19 @@ fun ApplicationSettingsScreen(
                 // General Section
                 item {
                     SettingsSectionCard(title = stringResource(Res.string.general)) {
+                        val startAtSignIn = vm.startAtSignIn.value
+                        SettingsToggleRow(
+                            title = stringResource(Res.string.start_at_sign_in, applicationConfig.name),
+                            description =
+                                when (startAtSignIn) {
+                                    StartAtSignIn.DisabledBySystem -> stringResource(Res.string.start_at_sign_in_disabled_by_system, applicationConfig.name)
+                                    StartAtSignIn.Unavailable -> stringResource(Res.string.start_at_sign_in_unavailable)
+                                    else -> stringResource(Res.string.start_at_sign_in_desc, applicationConfig.name)
+                                },
+                            checked = startAtSignIn == StartAtSignIn.Enabled,
+                            enabled = startAtSignIn == StartAtSignIn.Enabled || startAtSignIn == StartAtSignIn.Disabled,
+                            onCheckedChange = { vm.setStartAtSignIn(it) },
+                        )
                         SettingsToggleRow(
                             title = stringResource(Res.string.enable_discord_status),
                             description = stringResource(Res.string.enable_discord_status_desc),
@@ -217,7 +249,7 @@ fun ApplicationSettingsScreen(
                         SettingsActionRow(
                             title = if (vm.updateAvailableIndicator.value) stringResource(Res.string.update_available_title) else stringResource(Res.string.check_for_updates),
                             description = checkForUpdatesDesc,
-                            actionText = if (vm.updateAvailableIndicator.value) stringResource(Res.string.update).uppercase() else stringResource(Res.string.check),
+                            actionText = if (vm.updateAvailableIndicator.value) stringResource(Res.string.update) else stringResource(Res.string.check),
                             isLoading = vm.isCheckingForUpdates.value,
                             enabled = !vm.isCheckingForUpdates.value,
                             showNotificationDot = vm.updateAvailableIndicator.value,
@@ -241,6 +273,13 @@ fun ApplicationSettingsScreen(
                             description = stringResource(Res.string.desktop_notifications_desc),
                             checked = vm.desktopNotificationsEnabled.value,
                             onCheckedChange = { vm.setDesktopNotificationsEnabled(it) },
+                        )
+
+                        SettingsToggleRow(
+                            title = stringResource(Res.string.restart_notification),
+                            description = stringResource(Res.string.restart_notification_desc),
+                            checked = vm.restartNotificationEnabled.value,
+                            onCheckedChange = { vm.setRestartNotificationEnabled(it) },
                         )
 
                         // Telegram
@@ -416,10 +455,9 @@ fun ApplicationSettingsScreen(
                         CerealText(
                             text = stringResource(Res.string.settings_footer_tagline),
                             style =
-                                CerealTypography.sectionLabel.copy(
+                                MaterialTheme.typography.bodySmall.copy(
                                     color = CerealTheme.colorScheme.contentTertiary,
                                 ),
-                            modifier = Modifier.alpha(0.5f),
                         )
                     }
                 }
@@ -451,7 +489,7 @@ fun ApplicationSettingsScreen(
                 text = { CerealText(stringResource(Res.string.update_required_message)) },
                 confirmButton = {
                     CerealTextButton(onClick = { vm.onConfirmUpdate(version) }) {
-                        CerealText(stringResource(Res.string.update).uppercase())
+                        CerealText(stringResource(Res.string.update))
                     }
                 },
             )

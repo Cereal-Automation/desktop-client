@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 @Suppress("TooManyFunctions")
 class InMemoryNotificationSettingsRepository : NotificationSettingsRepository {
     private val desktopNotificationsEnabled = MutableStateFlow(true)
+    private val restartNotificationEnabled = MutableStateFlow(true)
     private val discordWebhookEnabled = MutableStateFlow(false)
     private val discordWebhookUrl = MutableStateFlow("")
     private val telegramEnabled = MutableStateFlow(false)
@@ -57,6 +58,12 @@ class InMemoryNotificationSettingsRepository : NotificationSettingsRepository {
     }
 
     override suspend fun isDesktopNotificationsEnabled(): Flow<Boolean> = desktopNotificationsEnabled
+
+    override suspend fun isRestartNotificationEnabled(): Boolean = restartNotificationEnabled.value
+
+    override suspend fun setRestartNotificationEnabled(enabled: Boolean) {
+        restartNotificationEnabled.value = enabled
+    }
 
     override suspend fun setDiscordWebhookEnabled(enabled: Boolean) {
         discordWebhookEnabled.value = enabled

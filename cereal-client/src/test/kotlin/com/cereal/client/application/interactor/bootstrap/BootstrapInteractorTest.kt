@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.net.UnknownHostException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BootstrapInteractorTest {
@@ -168,5 +169,47 @@ class BootstrapInteractorTest {
             listOf(0.70f, 0.70f, 0.825f, 0.95f).zip(results.map { it.progress }).forEach { (expected, actual) ->
                 assertEquals(expected, actual, 0.0001f)
             }
+        }
+
+    @Test
+    fun `run waits for a connection and then restores the session`() =
+        runTest {
+            coEvery { userAuthManager.initialize() } throws UnknownHostException("offline") andThenThrows UnknownHostException("offline") andThen
+                flowOf(UserAuthenticatingState.RestoreTasks)
+
+            val states =
+                interactor
+                    .run(BootstrapInteractor.Params(startAt = BootstrapInteractor.BootstrapSequenceIdentifier.CheckingForUpdates))
+                    .toList()
+                    .map { it.state }
+
+            assertEquals(
+                listOf(
+                    BootstrapState.CheckingForUpdates,
+                    BootstrapState.WaitingForConnection,
+                    BootstrapState.WaitingForConnection,
+                    BootstrapState.RestoringTasks,
+                    BootstrapState.Finishing,
+                    BootstrapState.Finished,
+                ),
+                states,
+            )
+        }
+
+    @Test
+    fun `run fails on an error that isn't about the connection`() =
+        runTest {
+            coEvery { userAuthManager.initialize() } throws IllegalStateException("broken")
+
+            val states = mutableListOf<BootstrapState>()
+            val failure =
+                runCatching {
+                    interactor
+                        .run(BootstrapInteractor.Params(startAt = BootstrapInteractor.BootstrapSequenceIdentifier.CheckingForUpdates))
+                        .collect { states += it.state }
+                }.exceptionOrNull()
+
+            assertEquals("broken", failure?.message)
+            assertEquals(listOf<BootstrapState>(BootstrapState.CheckingForUpdates), states)
         }
 }

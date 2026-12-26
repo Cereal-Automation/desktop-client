@@ -35,6 +35,8 @@ data class ScriptPackageInstance
         val model: LlmModelId? = null,
         /** When the setup was last saved (created, or changed through Edit). */
         val updatedAt: Instant = createdAt,
+        /** Whether this setup's tasks take part in **task resume**. Off unless the user chose it, as a script that buys would start over (ADR 0013). */
+        val resumeAfterRestart: Boolean = false,
     ) {
         /** The script this instance starts, configures and displays. Package-level concerns read [definition]. */
         val entryScript: MainScript get() = definition.entry(variantId)

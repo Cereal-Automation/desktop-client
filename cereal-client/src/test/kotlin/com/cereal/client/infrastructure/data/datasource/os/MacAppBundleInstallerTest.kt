@@ -8,8 +8,12 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.condition.DisabledOnOs
+import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.io.IOException
+import java.io.OutputStream
 import java.nio.file.Path
 
 class MacAppBundleInstallerTest {
@@ -57,7 +61,7 @@ class MacAppBundleInstallerTest {
         assertTrue(fixture.ran(MacBinary.SPCTL))
         assertEquals(1, fixture.swaps.size)
         // Relaunched by `open -n <bundle>`, and the consumed download is cleaned up.
-        assertEquals(listOf(listOf("/usr/bin/open", "-n", fixture.installedBundle.absolutePath)), fixture.launched)
+        assertEquals(listOf(fixture.relaunchCommand), fixture.launched)
         assertFalse(fixture.downloaded.exists())
     }
 
@@ -129,7 +133,7 @@ class MacAppBundleInstallerTest {
 
         assertTrue(result)
         assertEquals(1, fixture.swaps.size)
-        assertEquals(listOf(listOf("/usr/bin/open", "-n", fixture.installedBundle.absolutePath)), fixture.launched)
+        assertEquals(listOf(fixture.relaunchCommand), fixture.launched)
     }
 
     @Test
@@ -194,6 +198,65 @@ class MacAppBundleInstallerTest {
         assertNoStagingLeftBehind(tmp)
     }
 
+    @Test
+    fun `replaceAndRelaunch spawns the relauncher before the swap and releases it after`(
+        @TempDir tmp: Path,
+    ) {
+        // Once the bundle is swapped, java.home resolves to the *new* runtime. If its JDK version differs,
+        // jspawnhelper rejects this JVM and every further ProcessBuilder.start() throws.
+        val fixture = Fixture(tmp)
+
+        fixture.installer().replaceAndRelaunch(fixture.downloaded, fixture.installedBundle, expectedSha256 = null)
+
+        assertEquals(listOf("spawn", "swap", "release"), fixture.events)
+    }
+
+    @Test
+    fun `replaceAndRelaunch returns false without swapping when the relauncher cannot be spawned`(
+        @TempDir tmp: Path,
+    ) {
+        val fixture = Fixture(tmp)
+        val installer = fixture.installer(spawnFails = true)
+
+        val result = installer.replaceAndRelaunch(fixture.downloaded, fixture.installedBundle, expectedSha256 = null)
+
+        assertFalse(result)
+        assertTrue(fixture.swaps.isEmpty())
+        assertTrue(fixture.downloaded.exists())
+        assertNoStagingLeftBehind(tmp)
+    }
+
+    @Test
+    fun `replaceAndRelaunch still reports success when the relauncher died after the swap`(
+        @TempDir tmp: Path,
+    ) {
+        // The update is installed and the download consumed, so the manual fallback has nothing to open.
+        val fixture = Fixture(tmp)
+        val installer = fixture.installer(releaseFails = true)
+
+        assertTrue(installer.replaceAndRelaunch(fixture.downloaded, fixture.installedBundle, expectedSha256 = null))
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    fun `onceReleased runs the command only after a line arrives on stdin`(
+        @TempDir tmp: Path,
+    ) {
+        val marker = File(tmp.toFile(), "it's \$HOME marker")
+
+        fun run(input: String): Int {
+            val process = ProcessBuilder(MacAppBundleInstaller.onceReleased(listOf("/usr/bin/touch", marker.path))).start()
+            process.outputStream.use { it.write(input.toByteArray()) }
+            return process.waitFor()
+        }
+
+        run("")
+        assertFalse(marker.exists(), "a closed stdin (failed update, dead app) must not relaunch")
+
+        assertEquals(0, run("\n"))
+        assertTrue(marker.exists())
+    }
+
     private fun assertNoStagingLeftBehind(tmp: Path) {
         val leftovers = tmp.toFile().listFiles()!!.filter { it.isDirectory && it.name.startsWith(".Cereal.app-") }
         assertTrue(leftovers.isEmpty(), "staging dir should be cleaned up: $leftovers")
@@ -221,6 +284,9 @@ class MacAppBundleInstallerTest {
         val commands = mutableListOf<List<String>>()
         val launched = mutableListOf<List<String>>()
         val swaps = mutableListOf<Pair<String, String>>()
+        val events = mutableListOf<String>()
+        val relaunchCommand =
+            MacAppBundleInstaller.onceReleased(listOf("/usr/bin/open", "-n", installedBundle.absolutePath, "--args", "--relaunched"))
 
         fun ran(binary: MacBinary) = commands.any { it.firstOrNull() == binary.path }
 
@@ -229,6 +295,8 @@ class MacAppBundleInstallerTest {
             codesignExit: Int = 0,
             spctlExit: Int = 0,
             swapSucceeds: Boolean = true,
+            spawnFails: Boolean = false,
+            releaseFails: Boolean = false,
             writable: (File) -> Boolean = { true },
         ): MacAppBundleInstaller =
             MacAppBundleInstaller(
@@ -261,10 +329,22 @@ class MacAppBundleInstallerTest {
                     }
                 },
                 nativeSwap = { from, to ->
+                    events += "swap"
                     swaps += from to to
                     swapSucceeds
                 },
-                processLauncher = { command -> launched += command },
+                processLauncher = { command ->
+                    if (spawnFails) throw IOException("spawn failed")
+                    events += "spawn"
+                    // Stands in for the parked process's stdin: it only launches once a line arrives.
+                    object : OutputStream() {
+                        override fun write(b: Int) {
+                            if (releaseFails) throw IOException("Broken pipe")
+                            events += "release"
+                            launched += command
+                        }
+                    }
+                },
                 writable = writable,
             )
     }

@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.ClickableUrlText
 import com.cereal.client.presentation.view.ConfigurationPanel
@@ -57,7 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 internal const val AI_BASE_URL_TAG = "ai_base_url"
 internal const val AI_API_KEY_TAG = "ai_api_key"
 
-private val smallText @Composable get() = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp)
+private val smallText @Composable get() = MaterialTheme.typography.bodyMedium
 
 /**
  * The preset tiles plus the chosen preset's connection fields, the model-per-task line and the privacy line. The
@@ -129,16 +130,16 @@ private fun PresetTiles(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .clip(TileShape)
+                        .clip(MaterialTheme.shapes.medium)
                         .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_TILE_TINT) else Color.Transparent)
                         .border(
                             width = 1.dp,
                             color = if (isSelected) MaterialTheme.colorScheme.primary else CerealTheme.colorScheme.border,
-                            shape = TileShape,
+                            shape = MaterialTheme.shapes.medium,
                         ).selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(preset) })
                         .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
-                CerealText(stringResource(name), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                CerealText(stringResource(name), style = CerealTypography.rowTitle)
             }
         }
     }
@@ -167,7 +168,6 @@ private fun AiTextField(
 
 private const val TILES_PER_ROW = 3
 private const val SELECTED_TILE_TINT = 0.08f
-private val TileShape = RoundedCornerShape(8.dp)
 
 internal fun LlmPreset.label(): StringResource =
     when (this) {

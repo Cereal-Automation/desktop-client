@@ -12,9 +12,15 @@ import androidx.compose.ui.window.application
 import com.cereal.client.App
 import com.cereal.client.application.exception.CrashReporter
 import com.cereal.client.application.exception.ExceptionFilter
+import com.cereal.client.infrastructure.bootstrap.ApplicationHome
+import com.cereal.client.infrastructure.bootstrap.LaunchArguments
+import com.cereal.client.infrastructure.bootstrap.SignInLaunch
+import com.cereal.client.infrastructure.bootstrap.SingleInstance
+import com.cereal.client.infrastructure.data.datasource.os.StoreUpdateRestart
 import com.cereal.client.presentation.bootstrap.BootstrapWindow
 import com.cereal.client.presentation.main.MainWindow
 import com.cereal.client.smoke.SmokeTest
+import com.cereal_automation.cereal_client.BuildConfig
 import io.kamel.core.config.DefaultCacheSize
 import io.kamel.core.config.DefaultHttpCacheSize
 import io.kamel.core.config.KamelConfig
@@ -61,7 +67,7 @@ private val kamelConfig =
     }
 
 @OptIn(ExperimentalComposeUiApi::class)
-fun main() {
+fun main(args: Array<String>) {
     ensureSafeWindowsTempDir()
 
     // Filter out unavailable assistive technologies to prevent AWTError on Windows when accessibility
@@ -86,6 +92,14 @@ fun main() {
         )
         return
     }
+
+    val startMinimized = SignInLaunch.detect(args.asList())
+    val singleInstance = SingleInstance(ApplicationHome.directory)
+    if (!singleInstance.acquire(show = !startMinimized, waitForPrevious = LaunchArguments.RELAUNCHED in args)) {
+        // Not just a return: a background thread that is already running would keep this process alive.
+        exitProcess(0)
+    }
+    if (BuildConfig.IS_STORE_BUILD) StoreUpdateRestart.register()
 
     App.initialize()
 
@@ -117,11 +131,16 @@ fun main() {
             LocalKamelConfig provides kamelConfig,
         ) {
             if (bootstrapping.value) {
-                BootstrapWindow {
+                BootstrapWindow(startMinimized, singleInstance.showRequests) {
                     bootstrapping.value = false
                 }
             } else {
-                MainWindow(onCloseRequest = ::exitApplication)
+                MainWindow(
+                    startMinimized = startMinimized,
+                    showRequests = singleInstance.showRequests,
+                    onQuitting = singleInstance::stopAnswering,
+                    onCloseRequest = ::exitApplication,
+                )
             }
         }
     }

@@ -5,7 +5,6 @@ import com.cereal.client.application.interactor.artifact.ObserveArtifactsInterac
 import com.cereal.client.application.interactor.artifact.SaveArtifactToFileInteractor
 import com.cereal.client.application.interactor.script.GetScriptsInGroupInteractor
 import com.cereal.client.application.interactor.script.ReportScriptIssueInteractor
-import com.cereal.client.application.interactor.script.ScriptInstanceInGroup
 import com.cereal.client.application.interactor.settings.OpenUrlInteractor
 import com.cereal.client.application.interactor.settings.developers.ObserveShowDebugLogsInteractor
 import com.cereal.client.application.interactor.task.ChangeScriptPackageInstanceGroupInteractor
@@ -204,7 +203,7 @@ class TasksViewModelTest {
             coEvery { getScriptsInGroupInteractor(any()) } returnsMany
                 listOf(
                     flowOf(SuspendableResult.Failure(Exception("offline"))),
-                    flowOf(SuspendableResult.Success(listOf(ScriptInstanceInGroup(aScriptPackageInstance("setup-1", "com.example.a"), 0, 0)))),
+                    flowOf(SuspendableResult.Success(listOf(aScriptPackageInstance("setup-1", "com.example.a")))),
                 )
             createViewModel()
             dispatcher.scheduler.advanceUntilIdle()
@@ -220,9 +219,9 @@ class TasksViewModelTest {
     @Test
     fun `a setup being moved is never listed in two groups at once`() =
         runTest {
-            val setup = ScriptInstanceInGroup(aScriptPackageInstance("setup-1", "com.example.a"), 0, 0)
-            val oldGroup = MutableStateFlow<SuspendableResult<List<ScriptInstanceInGroup>, Exception>>(SuspendableResult.Success(listOf(setup)))
-            val newGroup = MutableStateFlow<SuspendableResult<List<ScriptInstanceInGroup>, Exception>>(SuspendableResult.Success(emptyList()))
+            val setup = aScriptPackageInstance("setup-1", "com.example.a")
+            val oldGroup = MutableStateFlow<SuspendableResult<List<ScriptPackageInstance>, Exception>>(SuspendableResult.Success(listOf(setup)))
+            val newGroup = MutableStateFlow<SuspendableResult<List<ScriptPackageInstance>, Exception>>(SuspendableResult.Success(emptyList()))
             coEvery { getTaskGroupsInteractor(any()) } returns
                 flowOf(SuspendableResult.Success(listOf(ScriptPackageGroup("old", "A"), ScriptPackageGroup("new", "B"))))
             coEvery { getScriptsInGroupInteractor(GetScriptsInGroupInteractor.Params("old")) } returns oldGroup
@@ -273,10 +272,9 @@ class TasksViewModelTest {
             val group = ScriptPackageGroup("1", "Group 1", 0)
             val script = mockk<ScriptPackageInstance>(relaxed = true)
             every { script.id } returns "script1"
-            val scriptInGroup = ScriptInstanceInGroup(script, 0, 0)
 
             coEvery { getTaskGroupsInteractor(any()) } returns flowOf(SuspendableResult.Success(listOf(group)))
-            coEvery { getScriptsInGroupInteractor(any()) } returns flowOf(SuspendableResult.Success(listOf(scriptInGroup)))
+            coEvery { getScriptsInGroupInteractor(any()) } returns flowOf(SuspendableResult.Success(listOf(script)))
 
             createViewModel()
             dispatcher.scheduler.advanceUntilIdle()

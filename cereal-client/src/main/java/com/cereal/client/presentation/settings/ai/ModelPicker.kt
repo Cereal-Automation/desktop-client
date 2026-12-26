@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextField
@@ -267,9 +268,9 @@ private fun ClosedField(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(FieldShape)
+                .clip(MaterialTheme.shapes.medium)
                 .background(CerealTheme.colorScheme.inputBackground)
-                .border(1.dp, CerealTheme.colorScheme.border, FieldShape)
+                .border(1.dp, CerealTheme.colorScheme.border, MaterialTheme.shapes.medium)
                 .clickable(role = Role.DropdownList, onClick = onClick)
                 .testTag(AI_MODEL_OPEN_TAG)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -338,7 +339,7 @@ private fun ModelRow(
 /** What identifies a model in both the closed field and a row: the display name over the id, or just the id. */
 @Composable
 private fun ModelLabel(model: LlmModelUiModel) {
-    CerealText(model.displayName ?: model.id, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+    CerealText(model.displayName ?: model.id, style = CerealTypography.rowTitle)
     if (model.displayName != null) {
         CerealText(model.id, style = MaterialTheme.typography.bodySmall, color = CerealTheme.colorScheme.contentTertiary)
     }
@@ -355,7 +356,7 @@ private fun Badge(
     text: String,
     color: Color,
 ) {
-    val shape = RoundedCornerShape(4.dp)
+    val shape = MaterialTheme.shapes.extraSmall
     CerealText(
         text,
         modifier =
@@ -375,7 +376,7 @@ private fun GroupHeader(text: String) =
     CerealText(
         text,
         modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 2.dp),
-        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
         color = CerealTheme.colorScheme.contentTertiary,
     )
 
@@ -397,4 +398,3 @@ private fun LlmModelUiModel.matches(query: String) = id.contains(query, ignoreCa
 private const val SELECTED_ROW_TINT = 0.08f
 private const val BADGE_FILL = 0.15f
 private const val BADGE_BORDER = 0.4f
-private val FieldShape = RoundedCornerShape(8.dp)

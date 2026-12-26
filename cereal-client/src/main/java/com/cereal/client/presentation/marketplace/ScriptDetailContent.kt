@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
 import com.cereal.client.domain.model.script.ScriptCapacity
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealText
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.script_capacity_amount
@@ -90,12 +91,7 @@ internal fun DetailSection(
             CerealText(
                 text = title.uppercase(),
                 style =
-                    MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing =
-                            TextUnit(1f, TextUnitType.Sp),
-                        color = CerealTheme.colorScheme.contentTertiary,
-                    ),
+                    CerealTypography.sectionLabel.copy(color = CerealTheme.colorScheme.contentTertiary),
             )
         }
         content()
@@ -151,15 +147,22 @@ internal fun MarkdownText(
             ),
         typography =
             markdownTypography(
-                h1 = MaterialTheme.typography.headlineLarge,
-                h2 = MaterialTheme.typography.headlineMedium,
-                h3 = MaterialTheme.typography.headlineSmall,
-                h4 = MaterialTheme.typography.titleLarge,
-                h5 = MaterialTheme.typography.titleMedium,
+                // Below the dialog title and in the app's own roles; the defaults set lists larger than paragraphs.
+                h1 = MaterialTheme.typography.titleLarge,
+                h2 = MaterialTheme.typography.titleMedium,
+                h3 = MaterialTheme.typography.titleSmall,
+                h4 = MaterialTheme.typography.titleSmall,
+                h5 = MaterialTheme.typography.titleSmall,
                 h6 = MaterialTheme.typography.titleSmall,
                 text = MaterialTheme.typography.bodyMedium,
                 paragraph = MaterialTheme.typography.bodyMedium,
-                code = MaterialTheme.typography.bodySmall,
+                quote = MaterialTheme.typography.bodyMedium,
+                ordered = MaterialTheme.typography.bodyMedium,
+                bullet = MaterialTheme.typography.bodyMedium,
+                list = MaterialTheme.typography.bodyMedium,
+                table = MaterialTheme.typography.bodyMedium,
+                code = CerealTypography.logLine,
+                inlineCode = CerealTypography.logLine,
             ),
     )
 }

@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.cereal.client.application.interactor.bootstrap.UserAction
 import com.cereal.client.presentation.error.errorView
+import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
@@ -148,6 +149,12 @@ fun BootstrapScreen(
                                 .fillMaxWidth(),
                         progress = bootstrapViewModel.progress.value,
                     )
+
+                    if (bootstrapViewModel.waitingForConnection.value) {
+                        CerealTextButton(onClick = { bootstrapViewModel.onQuit() }, type = CerealButtonType.Neutral) {
+                            CerealText(stringResource(Res.string.bootstrap_quit))
+                        }
+                    }
                 }
             }
         }
@@ -162,12 +169,12 @@ fun BootstrapScreen(
                 text = { CerealText(message, modifier = Modifier.verticalScroll(rememberScrollState())) },
                 confirmButton = {
                     CerealTextButton(onClick = { bootstrapViewModel.onRetryAfterFatalError() }) {
-                        CerealText(stringResource(Res.string.bootstrap_retry).uppercase())
+                        CerealText(stringResource(Res.string.bootstrap_retry))
                     }
                 },
                 dismissButton = {
-                    CerealTextButton(onClick = { bootstrapViewModel.onQuit() }) {
-                        CerealText(stringResource(Res.string.bootstrap_quit).uppercase())
+                    CerealTextButton(onClick = { bootstrapViewModel.onQuit() }, type = CerealButtonType.Neutral) {
+                        CerealText(stringResource(Res.string.bootstrap_quit))
                     }
                 },
             )
@@ -183,12 +190,12 @@ fun BootstrapScreen(
                         text = { CerealText(stringResource(Res.string.update_required_message)) },
                         confirmButton = {
                             CerealTextButton(onClick = { bootstrapViewModel.onConfirmUserAction() }) {
-                                CerealText(stringResource(Res.string.update).uppercase())
+                                CerealText(stringResource(Res.string.update))
                             }
                         },
                         dismissButton = {
-                            CerealTextButton(onClick = { bootstrapViewModel.onQuit() }) {
-                                CerealText(stringResource(Res.string.bootstrap_quit).uppercase())
+                            CerealTextButton(onClick = { bootstrapViewModel.onQuit() }, type = CerealButtonType.Neutral) {
+                                CerealText(stringResource(Res.string.bootstrap_quit))
                             }
                         },
                     )
@@ -202,12 +209,12 @@ fun BootstrapScreen(
                         text = { CerealText(stringResource(Res.string.update_available_message)) },
                         confirmButton = {
                             CerealTextButton(onClick = { bootstrapViewModel.onConfirmUserAction() }) {
-                                CerealText(stringResource(Res.string.update).uppercase())
+                                CerealText(stringResource(Res.string.update))
                             }
                         },
                         dismissButton = {
-                            CerealTextButton(onClick = { bootstrapViewModel.onDismissUserAction() }) {
-                                CerealText(stringResource(Res.string.ignore).uppercase())
+                            CerealTextButton(onClick = { bootstrapViewModel.onDismissUserAction() }, type = CerealButtonType.Neutral) {
+                                CerealText(stringResource(Res.string.ignore))
                             }
                         },
                     )
@@ -238,7 +245,7 @@ fun BootstrapScreen(
                     CerealTextButton(onClick = {
                         bootstrapViewModel.installUpdate(it)
                     }) {
-                        CerealText(stringResource(Res.string.update).uppercase())
+                        CerealText(stringResource(Res.string.update))
                     }
                 },
             )
@@ -258,7 +265,7 @@ fun BootstrapScreen(
                 },
                 confirmButton = {
                     CerealTextButton(onClick = { exitProcess(0) }) {
-                        CerealText(stringResource(Res.string.close).uppercase())
+                        CerealText(stringResource(Res.string.close))
                     }
                 },
             )

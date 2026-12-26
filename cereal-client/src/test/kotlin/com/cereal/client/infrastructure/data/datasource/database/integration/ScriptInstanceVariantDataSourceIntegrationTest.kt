@@ -23,6 +23,7 @@ import fixtures.aScriptPackageWithVariant
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -179,4 +180,16 @@ class ScriptInstanceVariantDataSourceIntegrationTest : RoomUserDatabaseTestBase(
         scriptInstanceDataSource.addScriptPackageInstance(testUser, instance, mainScriptInstance, group.id)
         return group to instance
     }
+
+    @Test
+    fun `test resume after a restart is off for a new setup and is stored by an update`() =
+        runTest {
+            val (_, instance) = addVariantInstance(variantId = null)
+
+            assertFalse(scriptInstanceDataSource.getScriptPackageInstance(testUser, instance.id, instance.definition)!!.resumeAfterRestart)
+
+            scriptInstanceDataSource.updateScriptPackageInstance(testUser, instance.copy(resumeAfterRestart = true))
+
+            assertTrue(scriptInstanceDataSource.getScriptPackageInstance(testUser, instance.id, instance.definition)!!.resumeAfterRestart)
+        }
 }

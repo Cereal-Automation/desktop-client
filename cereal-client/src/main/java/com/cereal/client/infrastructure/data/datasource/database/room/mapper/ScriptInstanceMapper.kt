@@ -96,6 +96,7 @@ class ScriptInstanceMapper(
             updatedAt = scriptPackageInstance.updatedAt,
             variantId = scriptPackageInstance.variantId,
             model = scriptPackageInstance.model,
+            resumeAfterRestart = scriptPackageInstance.resumeAfterRestart,
         )
 
     @OptIn(ExperimentalTime::class)

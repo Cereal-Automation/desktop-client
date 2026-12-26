@@ -28,9 +28,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -49,6 +52,15 @@ class TaskManager(
     private val startTaskMutex = Mutex()
     private val startTasksToConcurrencyLimitMutex = Mutex()
 
+    /** Tasks [restoreTasks] found still running from before Cereal ended, until [takeInterruptedTaskIds] hands them out. */
+    private val interruptedTaskIds = ConcurrentHashMap.newKeySet<String>()
+
+    @Volatile
+    private var quitting = false
+
+    @Volatile
+    private var shuttingDown = false
+
     /**
      * This method should only be called once per script instance (at startup).
      */
@@ -62,6 +74,7 @@ class TaskManager(
             // This isn't a failure (the app was simply closed), so return it to idle.
             persistedTasks.forEach { task ->
                 if (task.status is TaskStatus.Running) {
+                    interruptedTaskIds += task.id
                     tasksRepository.addStatusHistory(
                         task.id,
                         TaskStatus.Idle(
@@ -78,6 +91,38 @@ class TaskManager(
     }
 
     /**
+     * The tasks that were running when Cereal ended, each handed out once. Collected while restoring because an updated
+     * script restores its tasks during the script sync, which already returns them to idle in the database.
+     */
+    fun takeInterruptedTaskIds(): Set<String> = interruptedTaskIds.toSet().also { interruptedTaskIds.removeAll(it) }
+
+    /**
+     * Stops every running task because the user closes Cereal, so none of them resumes on the next launch. A script that
+     * doesn't stop within [QUIT_TIMEOUT] is recorded as stopped anyway: it ends with the process.
+     */
+    suspend fun stopTasksForQuit() {
+        // Under the lock, so a start in progress has set its job, and none follows (a finishing task starts the next one).
+        startTaskMutex.withLock { quitting = true }
+
+        val running = tasksRepository.getAllTasks().first().filterRunningTasks()
+        running.forEach { stopTask(it.id) }
+        withTimeoutOrNull(QUIT_TIMEOUT) { running.mapNotNull { it.job }.joinAll() }
+        running.forEach {
+            if (tasksRepository.getTask(it.id)?.status is TaskStatus.Running) {
+                tasksRepository.addStatusHistory(it.id, TaskStatus.Idle("Stopped because Cereal was closed.", timestamp = Clock.System.now()))
+            }
+        }
+    }
+
+    /**
+     * The process is ending. Whatever a task ends with from here on is a side effect of that (its browser is gone, say),
+     * so it isn't recorded: the task stays Running in the database and resumes on the next launch.
+     */
+    fun onProcessShutdown() {
+        shuttingDown = true
+    }
+
+    /**
      * Stops every running task, waits for it to record its final status, then forgets all tasks. Removing a task from
      * the repository doesn't cancel its job, so without the stop a logged-out user's scripts would keep running.
      */
@@ -86,6 +131,7 @@ class TaskManager(
         tasks.forEach { stopTask(it.id) }
         tasks.mapNotNull { it.job }.joinAll()
         tasksRepository.removeAllTasks()
+        interruptedTaskIds.clear()
     }
 
     suspend fun createTasks(scriptInstance: ScriptInstance): List<JobTask> {
@@ -139,9 +185,12 @@ class TaskManager(
         tasksRepository.removeTask(task)
     }
 
-    suspend fun startTask(id: String) {
+    suspend fun startTask(
+        id: String,
+        statusMessage: String = "Starting script",
+    ) {
         val task = tasksRepository.getTask(id) ?: error("No task with id $id found.")
-        startTask(task)
+        startTask(task, statusMessage)
     }
 
     private suspend fun performPreStartCheck(task: JobTask) {
@@ -165,50 +214,54 @@ class TaskManager(
         }
     }
 
-    private suspend fun startTask(task: JobTask) =
-        startTaskMutex.withLock {
-            // Re-fetch the task from the repository to ensure we check the latest state,
-            // avoiding a race condition where a stale task object (with a null job) passes
-            // the pre-start check after another coroutine has already started the same task.
-            val freshTask = tasksRepository.getTask(task.id) ?: return@withLock
-            // A double click on start: the task already does what was asked.
-            if (freshTask.job?.isActive == true) return@withLock
-            performPreStartCheck(freshTask)
+    private suspend fun startTask(
+        task: JobTask,
+        statusMessage: String = "Starting script",
+    ) = startTaskMutex.withLock {
+        if (quitting) return@withLock
+        // Re-fetch the task from the repository to ensure we check the latest state,
+        // avoiding a race condition where a stale task object (with a null job) passes
+        // the pre-start check after another coroutine has already started the same task.
+        val freshTask = tasksRepository.getTask(task.id) ?: return@withLock
+        // A double click on start: the task already does what was asked.
+        if (freshTask.job?.isActive == true) return@withLock
+        performPreStartCheck(freshTask)
 
-            val executor =
-                TaskExecutor(
-                    task = freshTask,
-                    onStatusChange = { status ->
-                        withContext(NonCancellable) {
-                            tasksRepository.addStatusHistory(
-                                freshTask.id,
-                                TaskStatus.Running(status, Clock.System.now()),
-                            )
-                        }
-                    },
-                )
-
-            // Persisting a task that is already stored (manual restart after error/success) replaces its
-            // configuration and status rows in place, keeping its artifacts.
-            tasksRepository.createPersistedTask(freshTask.id)
-            tasksRepository.addStatusHistory(freshTask.id, TaskStatus.Running("Starting script", Clock.System.now()))
-            goalRunReporter.onStarted(freshTask)
-            val job =
-                scope.launch(dispatcherProvider.io) {
-                    val result = executor.run()
+        val executor =
+            TaskExecutor(
+                task = freshTask,
+                onStatusChange = { status ->
                     withContext(NonCancellable) {
-                        tasksRepository.addStatusHistory(freshTask.id, result)
-                        // Re-read for the status history, which holds the cost the agent reported.
-                        goalRunReporter.onFinished(tasksRepository.getTask(freshTask.id) ?: freshTask, result)
+                        tasksRepository.addStatusHistory(
+                            freshTask.id,
+                            TaskStatus.Running(status, Clock.System.now()),
+                        )
                     }
+                },
+            )
 
-                    if (result.inFinishedState()) {
-                        onTaskFinished(freshTask)
-                    }
+        // Persisting a task that is already stored (manual restart after error/success) replaces its
+        // configuration and status rows in place, keeping its artifacts.
+        tasksRepository.createPersistedTask(freshTask.id)
+        tasksRepository.addStatusHistory(freshTask.id, TaskStatus.Running(statusMessage, Clock.System.now()))
+        goalRunReporter.onStarted(freshTask)
+        val job =
+            scope.launch(dispatcherProvider.io) {
+                val result = executor.run()
+                if (shuttingDown) return@launch
+                withContext(NonCancellable) {
+                    tasksRepository.addStatusHistory(freshTask.id, result)
+                    // Re-read for the status history, which holds the cost the agent reported.
+                    goalRunReporter.onFinished(tasksRepository.getTask(freshTask.id) ?: freshTask, result)
                 }
 
-            tasksRepository.setTaskJob(freshTask.id, job)
-        }
+                if (result.inFinishedState()) {
+                    onTaskFinished(freshTask)
+                }
+            }
+
+        tasksRepository.setTaskJob(freshTask.id, job)
+    }
 
     /**
      * Cancels a running task; [reason] becomes the status it stops with. When the task isn't running this method won't
@@ -274,6 +327,10 @@ class TaskManager(
                 .getScriptInstances(scriptInstance.packageInstance)
                 .firstOrNull { it.id == scriptInstance.id } ?: scriptInstance
         ).getNumberOfConcurrentTasks()
+
+    private companion object {
+        val QUIT_TIMEOUT = 5.seconds
+    }
 }
 
 private const val STOPPED_BY_USER_MESSAGE = "Task stopped by user"

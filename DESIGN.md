@@ -29,41 +29,62 @@ typography:
     fontFamily: "Montserrat"
     fontSize: "22px"
     fontWeight: 700
+    lineHeight: "28px"
+    letterSpacing: "-0.01em"
   pane-title:
     fontFamily: "Montserrat"
     fontSize: "19px"
     fontWeight: 700
+    lineHeight: "24px"
     letterSpacing: "-0.01em"
   title:
     fontFamily: "Montserrat"
     fontSize: "16px"
     fontWeight: 700
+    lineHeight: "22px"
   body:
     fontFamily: "Montserrat"
     fontSize: "14px"
     fontWeight: 400
+    lineHeight: "20px"
   row-title:
     fontFamily: "Montserrat"
     fontSize: "14px"
     fontWeight: 600
+    lineHeight: "20px"
   button-label:
     fontFamily: "Montserrat"
     fontSize: "14px"
     fontWeight: 500
+    lineHeight: "20px"
   caption:
     fontFamily: "Montserrat"
     fontSize: "12px"
     fontWeight: 400
+    lineHeight: "17px"
   status-chip:
     fontFamily: "Montserrat"
     fontSize: "13px"
     fontWeight: 700
+    lineHeight: "16px"
     letterSpacing: "0.02em"
   section-label:
     fontFamily: "Montserrat"
     fontSize: "11px"
     fontWeight: 700
+    lineHeight: "16px"
     letterSpacing: "0.14em"
+  table-header:
+    fontFamily: "Montserrat"
+    fontSize: "11px"
+    fontWeight: 700
+    lineHeight: "16px"
+    letterSpacing: "0.1em"
+  mono-caption:
+    fontFamily: "monospace"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: "17px"
   log-line:
     fontFamily: "monospace"
     fontSize: "13px"
@@ -200,22 +221,31 @@ Montserrat does all the talking. Hierarchy comes from weight and color more than
 
 ### Hierarchy
 
-- **Headline** (700, 22sp, `headlineSmall`): the Home greeting and dialog titles.
-- **Pane title** (700, 19sp, -0.01em, `CerealTypography.paneTitle`): one per screen, in the toolbar.
-- **Title** (700, 16sp, `titleMedium`): card and section titles.
-- **Body** (400, 14sp, `bodyMedium`): default text and input text.
-- **Row title** (600, 14sp, `CerealTypography.rowTitle`): the first line of a list or table row.
-- **Button label** (500, 14sp, from `labelLarge`): 16sp on large buttons.
-- **Caption** (400, 12sp, `bodySmall`): tooltips and supporting detail.
-- **Status chip** (700, 13sp, 0.02em, `CerealTypography.statusChipLabel`): text inside pills.
-- **Section label** (700, 11sp, 0.14em, uppercase, `CerealTypography.sectionLabel`): sidebar sections. Table headers use the same style at 0.1em.
-- **Log line** (monospace, 13sp, 19sp line height, `CerealTypography.logLine`): log output.
+Sizes are followed by their line height. Every style sets one, so don't override `lineHeight` on a screen.
+
+- **Headline** (700, 22/28sp, -0.01em, `headlineSmall`): the Home greeting, sign-in and profile titles, and dialog titles.
+- **Pane title** (700, 19/24sp, -0.01em, `CerealTypography.paneTitle`): one per screen, in the toolbar.
+- **Title** (700, 16/22sp, `titleMedium`): card, section and empty-state titles.
+- **Body** (400, 14/20sp, `bodyMedium`): default text and input text. `CerealTheme` makes it the ambient style.
+- **Row title** (600, 14/20sp, `CerealTypography.rowTitle`): the first line of a list, table or settings row.
+- **Control label** (600, 14/20sp, `CerealTypography.controlLabel`): labels above fields and next to controls.
+- **Button label** (500, 14/20sp, from `labelLarge`): 16sp on large buttons.
+- **Caption** (400, 12/17sp, `bodySmall`): tooltips, field errors and supporting detail.
+- **Status chip** (700, 13/16sp, 0.02em, `CerealTypography.statusChipLabel`): text inside pills.
+- **Section label** (700, 11/16sp, 0.14em, uppercase, `CerealTypography.sectionLabel`): sidebar and panel sections.
+- **Table header** (700, 11/16sp, 0.1em, uppercase, `CerealTypography.tableHeader`): column and value labels.
+- **Log line** (monospace, 13/19sp, `CerealTypography.logLine`): log output, literal values, code.
+- **Mono caption** (monospace, 12/17sp, `CerealTypography.monoCaption`): task numbers and configuration under a row title.
 
 `headlineLarge` (30sp) and `headlineMedium` (26sp) exist in the theme for rare hero moments.
 
 ### Named Rules
 
 **The Machine Voice Rule.** Monospace is only for text the machine produced or will read literally. Never use it for mood.
+
+**The Tracked Caps Rule.** Wide letter spacing is only for uppercase labels. Mixed-case text keeps the default spacing.
+
+**The Steady Digits Rule.** Numbers in columns, and numbers that change on screen, use `.tabularNumbers()`.
 
 ## Layout
 
@@ -227,7 +257,7 @@ The app is a sidebar and one pane. The sidebar is 232dp wide and collapses to a 
 - **List plus detail:** on Tasks, the inspector opens beside the list at a third of the width, never under 400dp, and the user can drag its edge.
 - **Rhythm:** use the spacing scale. 4 to 8dp inside a control, 12dp between items, 16dp between groups, 20dp inside cards, 24dp at screen edges.
 
-There are no breakpoints. Panes adapt through maximum widths and by giving lists the remaining space.
+The window is never smaller than 800 by 600dp, and every screen must work at that size. Panes adapt through maximum widths and by giving lists the remaining space. The one structural change is on Tasks: when the pane is narrower than 800dp, the inspector takes the list's place until it is closed. In a toolbar, the count gives way before a button label wraps.
 
 ## Elevation & Depth
 
@@ -236,7 +266,7 @@ Panels are flat. Depth comes from tone and hairlines, not from shadows: a Panel 
 ### Shadow Vocabulary
 
 - **Tooltip** (`Modifier.shadow(4.dp)`): the only shadow applied by hand.
-- **Dialog scrim** (black at 30%): separates a `Dialog` from the screen behind it.
+- **Dialog scrim** (black at 55%): separates a `Dialog` from the screen behind it.
 - Filled buttons keep Material's default elevation, which is flat at rest.
 
 ### Named Rules
@@ -245,7 +275,7 @@ Panels are flat. Depth comes from tone and hairlines, not from shadows: a Panel 
 
 ## Shapes
 
-Corners are gently rounded, and larger containers get larger radii: tooltips 4dp, buttons and callouts 6dp, inputs 8dp, tables 10dp, cards and dialogs 16dp. Settings sections use 15dp, a one-off close to the card radius. Pills, dots, badges and step numbers are fully round.
+Corners are gently rounded, and larger containers get larger radii: tooltips 4dp, buttons and callouts 6dp, inputs 8dp, tables 10dp, cards and dialogs 16dp. Pills, dots, badges and step numbers are fully round.
 
 Borders are always 1dp. A 3dp vertical bar on the left edge marks a selected sidebar item, a selected task, or a task that is waiting for the user.
 
@@ -263,7 +293,7 @@ Solid, compact, one clear winner per area.
 - **Neutral:** Control Fill with a hairline border. Supporting actions.
 - **Outlined and text:** the same types without a fill. Their red text is lightened (`readableOnDark`) to stay readable.
 - **Icon-only:** outlined, 6dp radius, 16dp icon, and always an accessible name.
-- **States:** hover, press and focus use Material's overlay. Disabled uses Material's muted colors; green drops to 50%. There is no built-in loading state: disable the button and change its label ("Installing…").
+- **States:** hover, press and focus use Material's overlay. Disabled uses Material's muted colors. There is no built-in loading state: disable the button and change its label ("Installing…").
 
 ### Pills
 
@@ -304,28 +334,34 @@ A Panel-colored sidebar in labelled sections. Items have a 16dp icon and a 14sp 
 
 The signature component. One line says what the task is doing now, with its number and configuration in monospace, the time since the last change, a status pill and one action.
 
-- **Selected:** a slightly lighter background (#1F1F1F) and a 3dp accent bar.
+- **Selected:** a slightly lighter background (#232323) and a 3dp accent bar.
 - **Waiting for you:** a faint blue background, a full-height blue bar and a **Review** button.
+
+The script's icon is its first letter on a 12% tint (`ScriptIcon`), the same as in Marketplace and My scripts. It never uses a status color.
+
+### Empty and failed panes
+
+- **First use** (`EmptyListView` with an icon and a title): what will appear here and how to fill it, with a button when the toolbar doesn't already offer the action.
+- **No match** (`EmptyListView` with only a message): always with a button that clears the filter.
+- **Failed to load** (`LoadFailedPane`): what didn't load, and Try again.
+- Leave out counts in the toolbar while there is nothing to count.
 
 ### Callouts, dialogs and messages
 
 - **InfoBox:** blue at 8%, for guidance. **WarningBox:** amber at 15%, for something to know before acting.
 - **Dialog:** a card, 600 by 500dp by default, with a title and close button. Clicking outside does not close it.
-- **ConfirmationDialog:** at least 400dp wide. Destructive actions show the confirm label in Alarm Coral.
+- **ConfirmationDialog:** at least 400dp wide. Destructive actions show the confirm label in Alarm Coral; Cancel is always Neutral.
 - **Snackbar:** a brief result at the bottom of the window. Run Green with dark text for success, Alarm Coral with dark text for failure.
 
 ### Motion
 
-Short and functional: the sidebar resizes in 180ms, and its labels rise in over 220ms. Spinners turn once per second. Nothing moves for decoration, apart from the glitch effect on the progress bar listed below.
+Short and functional: the sidebar resizes in 180ms, and its labels rise in over 220ms. A status pill eases to its new color in 250ms, a notification unfolds in 180ms, and on Home the goal step opens in 300ms once a model is connected. Spinners turn once per second and mean the user is waiting; a running task has its amber pill, not a spinner. Nothing moves for decoration.
 
 ### Known deviations
 
 Existing code that doesn't follow this file. Don't copy it; fix it when you work on that area.
 
-- The profile avatar (`MainMenuView`) and the script initial in the configuration dialog (`ScriptSelectionDialog`) use Signal Red as decoration.
-- `LinearProgressBar` has a slanted shape with a random cyan and red glitch effect that never stops.
-- Confirmation dialogs and dropdown menus use Material's default container color, because the theme does not set the `surfaceContainer` roles.
-- Some screens still hardcode colors, text sizes and radii.
+- Some screens still hardcode colors and text sizes.
 
 ## Do's and Don'ts
 

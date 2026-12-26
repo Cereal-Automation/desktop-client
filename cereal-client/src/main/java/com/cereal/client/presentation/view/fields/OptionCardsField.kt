@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.InputBorder
 import com.cereal.client.presentation.view.fields.state.DropDownFieldState
@@ -37,8 +38,8 @@ fun <T : Any> OptionCardsField(state: DropDownFieldState<T>) {
             modifier =
                 Modifier
                     .selectableGroup()
-                    .background(CerealTheme.colorScheme.inputBackground, RoundedCornerShape(8.dp))
-                    .border(1.dp, InputBorder, RoundedCornerShape(8.dp))
+                    .background(CerealTheme.colorScheme.inputBackground, MaterialTheme.shapes.medium)
+                    .border(1.dp, InputBorder, MaterialTheme.shapes.medium)
                     .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -57,7 +58,7 @@ private fun OptionCard(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(6.dp)
+    val shape = MaterialTheme.shapes.small
     Box(
         modifier =
             Modifier
@@ -77,7 +78,7 @@ private fun OptionCard(
     ) {
         CerealText(
             text,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = CerealTypography.rowTitle,
             color = if (selected) MaterialTheme.colorScheme.onSurface else CerealTheme.colorScheme.contentTertiary,
         )
     }

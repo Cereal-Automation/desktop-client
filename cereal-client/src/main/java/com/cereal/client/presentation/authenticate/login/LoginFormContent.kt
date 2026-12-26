@@ -50,6 +50,7 @@ import com.cereal.client.presentation.authenticate.components.AuthTextField
 import com.cereal.client.presentation.model.AuthType
 import com.cereal.client.presentation.model.LoadState
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonSize
 import com.cereal.client.presentation.view.CerealButtonType
@@ -131,7 +132,7 @@ fun LoginFormContent(
             OrDivider()
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             val isError = loadingState is LoadState.Error
             if (loadingState is LoadState.Error) {
                 AuthErrorMessage(errorMessage = loadingState.message)
@@ -165,13 +166,13 @@ fun LoginFormContent(
 
             CerealButton(
                 onClick = { loginViewModel.login() },
-                modifier = Modifier.fillMaxWidth().padding(top = 2.dp).height(40.dp),
+                modifier = Modifier.fillMaxWidth(),
                 type = CerealButtonType.Primary,
                 size = CerealButtonSize.Large,
             ) {
                 if (loadingState.isLoading(AuthType.REGULAR)) {
                     CerealCircularProgressIndicator(
-                        modifier = Modifier.size(13.dp),
+                        modifier = Modifier.size(20.dp),
                         color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.dp,
                     )
@@ -192,7 +193,7 @@ private fun TwoFactorFormContent(loginViewModel: LoginViewModel) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(useRecoveryCode) { focusRequester.requestFocus() }
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         CerealText(
             text =
                 stringResource(
@@ -229,13 +230,13 @@ private fun TwoFactorFormContent(loginViewModel: LoginViewModel) {
 
         CerealButton(
             onClick = { loginViewModel.login() },
-            modifier = Modifier.fillMaxWidth().padding(top = 2.dp).height(40.dp),
+            modifier = Modifier.fillMaxWidth(),
             type = CerealButtonType.Primary,
             size = CerealButtonSize.Large,
         ) {
             if (loadingState.isLoading(AuthType.REGULAR)) {
                 CerealCircularProgressIndicator(
-                    modifier = Modifier.size(13.dp),
+                    modifier = Modifier.size(20.dp),
                     color = MaterialTheme.colorScheme.onPrimary,
                     strokeWidth = 2.dp,
                 )
@@ -262,7 +263,7 @@ private fun RowScope.OAuthButton(
 ) {
     CerealButton(
         onClick = onClick,
-        modifier = Modifier.weight(1f).height(38.dp),
+        modifier = Modifier.weight(1f),
         type = CerealButtonType.Neutral,
     ) {
         if (loading) {
@@ -276,7 +277,7 @@ private fun RowScope.OAuthButton(
             CerealText(
                 text = text,
                 modifier = Modifier.padding(start = 9.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+                style = CerealTypography.rowTitle,
             )
         }
     }
@@ -288,7 +289,7 @@ private fun OrDivider() {
         HorizontalDivider(modifier = Modifier.weight(1f), color = CerealTheme.colorScheme.border)
         CerealText(
             text = stringResource(Res.string.login_or).uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.14.em),
+            style = CerealTypography.sectionLabel,
             color = CerealTheme.colorScheme.contentTertiary,
         )
         HorizontalDivider(modifier = Modifier.weight(1f), color = CerealTheme.colorScheme.border)
@@ -321,13 +322,13 @@ fun GuestLoginButton(loginViewModel: LoginViewModel) {
         Column(modifier = Modifier.weight(1f)) {
             CerealText(
                 text = stringResource(Res.string.login_guest),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+                style = CerealTypography.rowTitle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             CerealText(
                 text = stringResource(Res.string.login_guest_hint),
                 modifier = Modifier.padding(top = 2.dp),
-                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
+                style = MaterialTheme.typography.bodySmall,
                 color = CerealTheme.colorScheme.contentTertiary,
             )
         }

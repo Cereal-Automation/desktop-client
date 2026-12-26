@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
@@ -38,8 +39,11 @@ import com.cereal.client.presentation.tasks.model.TaskUiModel
 import com.cereal.client.presentation.tasks.script.overview.ScriptRequest
 import com.cereal.client.presentation.tasks.script.overview.ScriptSelectionDialog
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.view.CerealButton
+import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.EmptyListView
+import com.cereal.client.presentation.view.LoadFailedPane
 import com.cereal.client.presentation.view.VerticalDivider
 import com.cereal.client.presentation.view.cursorForHorizontalResize
 import com.cereal.client.presentation.view.rememberFileDialogLauncher
@@ -53,7 +57,9 @@ import com.cereal_automation.cereal_client.generated.resources.delete_script_ins
 import com.cereal_automation.cereal_client.generated.resources.restart
 import com.cereal_automation.cereal_client.generated.resources.restart_task
 import com.cereal_automation.cereal_client.generated.resources.restart_task_message
+import com.cereal_automation.cereal_client.generated.resources.tasks_load_failed
 import com.cereal_automation.cereal_client.generated.resources.tasks_no_filter_match
+import com.cereal_automation.cereal_client.generated.resources.tasks_show_all
 import org.jetbrains.compose.resources.stringResource
 import org.koin.java.KoinJavaComponent
 import java.awt.FileDialog
@@ -94,18 +100,19 @@ fun TasksScreen(
             counts =
                 when (val state = listState) {
                     is TaskViewState.ListState.Filled -> state.setupCount to state.taskCount
-                    TaskViewState.ListState.Empty -> 0 to 0
-                    TaskViewState.ListState.Loading, TaskViewState.ListState.LoadFailed -> null
+                    TaskViewState.ListState.Empty, TaskViewState.ListState.Loading, TaskViewState.ListState.LoadFailed -> null
                 },
             onNewGroup = viewModel::onCreateTaskGroup,
             onNewTaskSetup = viewModel::onAddScriptClicked,
         )
         // The inspector sits beside the filter bar and list, under the header. It opens at a third of the width (never
         // narrower than its content needs); the user can drag its left edge to resize it, within clampInspectorWidth's
-        // bounds.
+        // bounds. When the window is too narrow for both, the inspector takes the list's place until it is closed.
         BoxWithConstraints(Modifier.weight(1.0f).fillMaxWidth()) {
             val available = maxWidth
             val density = LocalDensity.current
+            // Kept out here, so the list is still scrolled to the same place when the inspector gives it back.
+            val lazyListState = rememberLazyListState()
 
             fun currentInspectorWidth() = clampInspectorWidth(viewModel.inspectorWidth.value ?: (available / 3), available)
             val inspectorWidth = currentInspectorWidth()
@@ -115,37 +122,41 @@ fun TasksScreen(
                     val dragged = currentInspectorWidth() - with(density) { delta.toDp() }
                     viewModel.onInspectorResized(clampInspectorWidth(dragged, available))
                 }
+            val inspector = viewModel.inspector.value
+            val showList = inspector == null || inspectorWidth < available
             Row(Modifier.fillMaxSize()) {
-                Column(Modifier.weight(1.0f).fillMaxHeight()) {
-                    (listState as? TaskViewState.ListState.Filled)?.let { state ->
-                        TaskFilterBar(state.chips, state.groupFilter, state.sort, viewModel::onStatusFilterSelected, viewModel::onGroupFilterSelected, viewModel::onSortSelected)
-                    }
-                    Box(Modifier.weight(1.0f).fillMaxWidth()) {
-                        when (val state = listState) {
-                            is TaskViewState.ListState.Filled -> {
-                                TaskListContent(state, viewModel)
-                            }
+                if (showList) {
+                    Column(Modifier.weight(1.0f).fillMaxHeight()) {
+                        (listState as? TaskViewState.ListState.Filled)?.let { state ->
+                            TaskFilterBar(state.chips, state.groupFilter, state.sort, viewModel::onStatusFilterSelected, viewModel::onGroupFilterSelected, viewModel::onSortSelected)
+                        }
+                        Box(Modifier.weight(1.0f).fillMaxWidth()) {
+                            when (val state = listState) {
+                                is TaskViewState.ListState.Filled -> {
+                                    TaskListContent(state, viewModel, lazyListState)
+                                }
 
-                            TaskViewState.ListState.Empty -> {
-                                TasksEmptyState(
-                                    onNewTaskSetup = viewModel::onAddScriptClicked,
-                                    onNavigateToHome = onNavigateToHome,
-                                )
-                            }
+                                TaskViewState.ListState.Empty -> {
+                                    TasksEmptyState(
+                                        onNewTaskSetup = viewModel::onAddScriptClicked,
+                                        onNavigateToHome = onNavigateToHome,
+                                    )
+                                }
 
-                            TaskViewState.ListState.LoadFailed -> {
-                                TasksLoadFailed(onRetry = viewModel::retryLoad)
-                            }
+                                TaskViewState.ListState.LoadFailed -> {
+                                    LoadFailedPane(message = stringResource(Res.string.tasks_load_failed), onRetry = viewModel::retryLoad)
+                                }
 
-                            // Loading is the brief window before the groups first load. Render nothing here so the
-                            // empty-state CTA never flashes ahead of the real list.
-                            TaskViewState.ListState.Loading -> {}
+                                // Loading is the brief window before the groups first load. Render nothing here so the
+                                // empty-state CTA never flashes ahead of the real list.
+                                TaskViewState.ListState.Loading -> {}
+                            }
                         }
                     }
                 }
 
-                viewModel.inspector.value?.let { inspector ->
-                    VerticalDivider()
+                if (inspector != null) {
+                    if (showList) VerticalDivider()
                     val openFileDialog = rememberFileDialogLauncher()
                     Box(Modifier.width(inspectorWidth).fillMaxHeight()) {
                         TaskInspector(
@@ -165,13 +176,15 @@ fun TasksScreen(
                             modifier = Modifier.fillMaxSize(),
                         )
                         // The drag handle overlays the inspector's left edge, so it doesn't shift the layout.
-                        Box(
-                            Modifier
-                                .width(8.dp)
-                                .fillMaxHeight()
-                                .draggable(resizeState, Orientation.Horizontal, startDragImmediately = true)
-                                .cursorForHorizontalResize(),
-                        )
+                        if (showList) {
+                            Box(
+                                Modifier
+                                    .width(8.dp)
+                                    .fillMaxHeight()
+                                    .draggable(resizeState, Orientation.Horizontal, startDragImmediately = true)
+                                    .cursorForHorizontalResize(),
+                            )
+                        }
                     }
                 }
             }
@@ -371,9 +384,9 @@ private fun TaskViewState.ListState.Filled.items(): List<TaskListItem> =
 private fun TaskListContent(
     state: TaskViewState.ListState.Filled,
     viewModel: TasksViewModel,
+    lazyListState: LazyListState,
 ) {
     val items = remember(state) { state.items() }
-    val lazyListState = rememberLazyListState()
     val scrollToTaskId by viewModel.scrollToTaskId
     LaunchedEffect(scrollToTaskId, items) {
         val taskId = scrollToTaskId ?: return@LaunchedEffect
@@ -392,7 +405,13 @@ private fun TaskListContent(
     }
     if (items.isEmpty()) {
         // Only a status chip leaves no items, e.g. Failed once its last task restarted.
-        EmptyListView(stringResource(Res.string.tasks_no_filter_match))
+        EmptyListView(stringResource(Res.string.tasks_no_filter_match)) {
+            CerealButton(
+                onClick = { viewModel.onStatusFilterSelected(TaskFilter.ALL) },
+                text = stringResource(Res.string.tasks_show_all),
+                type = CerealButtonType.Neutral,
+            )
+        }
         return
     }
     val cardFill = MaterialTheme.colorScheme.surface

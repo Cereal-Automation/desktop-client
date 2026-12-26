@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.theme.CerealTypography
@@ -49,7 +50,7 @@ fun Pill(
                 .clip(shape)
                 .background(backgroundColor)
                 .let { if (borderColor != null) it.border(1.dp, borderColor, shape) else it }
-                .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+                .let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }
                 .padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

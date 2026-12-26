@@ -42,6 +42,7 @@ import com.cereal.client.application.exception.ChromeNotInstalledException
 import com.cereal.client.domain.model.task.UserInteraction
 import com.cereal.client.domain.model.url.isWebUrl
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.tabularNumbers
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealOutlinedButton
@@ -444,7 +445,7 @@ internal fun ConfirmationContent(
         ) {
             CerealText(
                 text = confirmation.question,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium,
             )
             confirmation.details.forEachIndexed { index, paragraph ->
                 CerealText(
@@ -473,7 +474,7 @@ internal fun ConfirmationContent(
                                 confirmation.declineLabel,
                             ),
                         color = CerealTheme.colorScheme.contentTertiary,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.tabularNumbers(),
                         maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
                     )

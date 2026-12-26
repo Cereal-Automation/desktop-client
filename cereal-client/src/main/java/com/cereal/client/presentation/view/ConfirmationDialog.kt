@@ -41,7 +41,7 @@ fun ConfirmationDialog(
             }
         },
         dismissButton = {
-            CerealTextButton(onClick = onDismiss) {
+            CerealTextButton(onClick = onDismiss, type = CerealButtonType.Neutral) {
                 CerealText(dismissButtonText)
             }
         },

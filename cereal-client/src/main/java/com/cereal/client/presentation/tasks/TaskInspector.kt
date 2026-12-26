@@ -40,6 +40,7 @@ import com.cereal.client.presentation.logs.TaskArtifactsSection
 import com.cereal.client.presentation.logs.TaskLogSection
 import com.cereal.client.presentation.tasks.model.RecentCheckUiModel
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealIconButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.HorizontalDivider
@@ -67,11 +68,11 @@ internal val InspectorMinWidth = 400.dp
 /** Narrowest the inspector leaves the task list beside it. */
 private val ListMinWidth = 400.dp
 
-/** Keeps a requested inspector width within bounds; when [available] can't fit both minimums, the inspector's wins. */
+/** Keeps a requested inspector width within bounds; when [available] can't fit both minimums, the inspector takes all of it. */
 internal fun clampInspectorWidth(
     requested: Dp,
     available: Dp,
-): Dp = requested.coerceAtMost(available - ListMinWidth).coerceAtLeast(InspectorMinWidth)
+): Dp = if (available < ListMinWidth + InspectorMinWidth) available else requested.coerceIn(InspectorMinWidth, available - ListMinWidth)
 
 internal const val TASK_INSPECTOR_TEST_TAG = "task_inspector"
 
@@ -131,14 +132,14 @@ internal fun TaskInspector(
                     // An idle task's status message ("Press start") stays in its status history, as on the row.
                     text = if (task.isIdle) stringResource(Res.string.task_ready) else task.message,
                     color = if (task.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = CerealTypography.rowTitle,
                 )
             }
 
             // Only a task with a proxy or dataset row of its own has values worth showing.
             if (task.configuration.isNotEmpty()) {
                 InspectorSection(stringResource(Res.string.task_values)) {
-                    val shape = RoundedCornerShape(8.dp)
+                    val shape = MaterialTheme.shapes.medium
                     CerealText(
                         text = task.configuration,
                         modifier =
@@ -147,7 +148,7 @@ internal fun TaskInspector(
                                 .border(1.dp, CerealTheme.colorScheme.border, shape)
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                         color = CerealTheme.colorScheme.contentSecondary,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                        style = CerealTypography.logLine,
                     )
                 }
             }

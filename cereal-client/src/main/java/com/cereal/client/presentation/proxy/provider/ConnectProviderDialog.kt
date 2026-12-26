@@ -106,8 +106,8 @@ fun ConnectProviderDialog(
                 modifier =
                     Modifier
                         .width(DialogWidth)
-                        .border(1.dp, CerealTheme.colorScheme.borderDark, RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)),
+                        .border(1.dp, CerealTheme.colorScheme.borderDark, MaterialTheme.shapes.extraLarge)
+                        .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraLarge),
             ) {
                 val selected = options.firstOrNull { it.provider == state.selectedProvider }
                 Header(selected, state.step, onClose)
@@ -149,7 +149,7 @@ private fun Header(
         Column(modifier = Modifier.weight(1f)) {
             CerealText(
                 text = if (step == ConnectWizardStep.PROVIDER || selected == null) stringResource(Res.string.proxies_connect_title) else selected.name,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             CerealText(
@@ -276,7 +276,7 @@ private fun ProviderOptionRow(
         Column(modifier = Modifier.weight(1f)) {
             CerealText(
                 text = option.name,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                style = CerealTypography.rowTitle,
                 color = if (option.available) MaterialTheme.colorScheme.onBackground else CerealTheme.colorScheme.contentTertiary,
             )
             CerealText(text = option.tagline, style = MaterialTheme.typography.bodySmall, color = CerealTheme.colorScheme.contentTertiary)
@@ -299,7 +299,7 @@ private fun SoonTag() {
     Box(
         modifier =
             Modifier
-                .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(20.dp))
+                .border(1.dp, CerealTheme.colorScheme.border, CircleShape)
                 .padding(horizontal = 10.dp, vertical = 3.dp),
     ) {
         CerealText(text = stringResource(Res.string.proxies_connect_soon), style = CerealTypography.statusChipLabel, color = CerealTheme.colorScheme.contentTertiary)
@@ -331,7 +331,7 @@ private fun ConnectStep(
             placeholder = stringResource(Res.string.proxies_connect_token_placeholder),
             secure = true,
             revealed = state.showToken,
-            textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
+            textStyle = CerealTypography.logLine,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onConnect() }),
             trailingIcon = {

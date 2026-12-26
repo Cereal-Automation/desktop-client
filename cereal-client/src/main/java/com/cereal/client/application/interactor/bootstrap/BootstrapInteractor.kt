@@ -8,6 +8,7 @@ import com.cereal.client.application.app.VersionCheckService
 import com.cereal.client.application.auth.UserAuthManager
 import com.cereal.client.application.auth.UserAuthenticatingState
 import com.cereal.client.application.exception.CrashReporter
+import com.cereal.client.application.exception.isMarketplaceUnreachable
 import com.cereal.client.application.proxy.ProxyHealthSweepScheduler
 import com.cereal.client.application.script.PeriodicScriptSyncer
 import com.cereal.client.domain.provider.AffiliateConfigProvider
@@ -25,9 +26,11 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(FlowPreview::class)
 @Suppress("LongParameterList")
@@ -79,34 +82,8 @@ class BootstrapInteractor(
                 },
             BootstrapSequenceIdentifier.CheckingForUpdates to
                 flow {
-                    emit(BootstrapProgress(BootstrapState.CheckingForUpdates, 0.2f))
-                    restoreUser()
-                        ?.map {
-                            when (it) {
-                                UserAuthenticatingState.InitializingDiscord -> {
-                                    BootstrapProgress(
-                                        state = BootstrapState.InitializeDiscord,
-                                        progress = 0.60f,
-                                    )
-                                }
-
-                                is UserAuthenticatingState.SyncScripts -> {
-                                    BootstrapProgress(
-                                        state = BootstrapState.SynchronizeScripts(it.completed, it.total),
-                                        progress = syncProgress(it.completed, it.total),
-                                    )
-                                }
-
-                                UserAuthenticatingState.RestoreTasks -> {
-                                    BootstrapProgress(
-                                        state = BootstrapState.RestoringTasks,
-                                        progress = 0.95f,
-                                    )
-                                }
-                            }
-                        }?.let {
-                            emitAll(it)
-                        }
+                    emit(BootstrapProgress(BootstrapState.CheckingForUpdates, RESTORE_PROGRESS))
+                    emitAll(restoreUserWhenReachable())
                 },
             BootstrapSequenceIdentifier.Finishing to
                 flow {
@@ -177,7 +154,38 @@ class BootstrapInteractor(
         }
     }
 
-    private suspend fun restoreUser(): Flow<UserAuthenticatingState>? = userAuthManager.initialize()
+    /**
+     * Restores the session and its tasks, retrying for as long as the marketplace can't be reached: a computer that
+     * restarted by itself often runs Cereal before its network is up.
+     */
+    private fun restoreUserWhenReachable(): Flow<BootstrapProgress> =
+        flow {
+            userAuthManager.initialize()?.let { states -> emitAll(states.map { it.toProgress() }) }
+        }.retryWhen { cause, attempt ->
+            if (!cause.isMarketplaceUnreachable()) return@retryWhen false
+            logger.warn("Can't reach the marketplace, retrying.", cause)
+            emit(BootstrapProgress(BootstrapState.WaitingForConnection, RESTORE_PROGRESS))
+            delay(RETRY_DELAYS[attempt.coerceAtMost(RETRY_DELAYS.lastIndex.toLong()).toInt()])
+            true
+        }
+
+    private fun UserAuthenticatingState.toProgress(): BootstrapProgress =
+        when (this) {
+            UserAuthenticatingState.InitializingDiscord -> {
+                BootstrapProgress(state = BootstrapState.InitializeDiscord, progress = 0.60f)
+            }
+
+            is UserAuthenticatingState.SyncScripts -> {
+                BootstrapProgress(
+                    state = BootstrapState.SynchronizeScripts(completed, total),
+                    progress = syncProgress(completed, total),
+                )
+            }
+
+            UserAuthenticatingState.RestoreTasks -> {
+                BootstrapProgress(state = BootstrapState.RestoringTasks, progress = 0.95f)
+            }
+        }
 
     private suspend fun checkForClientUpdates(): UserAction? =
         try {
@@ -216,7 +224,11 @@ class BootstrapInteractor(
     companion object {
         private const val FINISH_STATE_VISIBILITY_DELAY_MILLIS = 250L
         private const val NOTIFICATION_HISTORY_RETENTION_MILLIS = 30L * 24 * 60 * 60 * 1000
+        private const val RESTORE_PROGRESS = 0.2f
         private const val SYNC_PROGRESS_START = 0.70f
         private const val SYNC_PROGRESS_END = 0.95f
+
+        /** Waits between attempts to reach the marketplace; the last one repeats. */
+        private val RETRY_DELAYS = listOf(5.seconds, 10.seconds, 20.seconds, 40.seconds, 60.seconds)
     }
 }

@@ -24,6 +24,11 @@ interface NotificationSettingsRepository {
 
     suspend fun isDesktopNotificationsEnabled(): Flow<Boolean>
 
+    /** Whether to notify once after a restart that had tasks to resume. */
+    suspend fun isRestartNotificationEnabled(): Boolean
+
+    suspend fun setRestartNotificationEnabled(enabled: Boolean)
+
     suspend fun setDiscordWebhookEnabled(enabled: Boolean)
 
     suspend fun isDiscordWebhookEnabled(): Flow<Boolean>

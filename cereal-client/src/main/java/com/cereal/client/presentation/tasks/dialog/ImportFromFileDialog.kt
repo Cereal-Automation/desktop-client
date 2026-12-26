@@ -38,6 +38,7 @@ import com.cereal.client.domain.model.script.configuration.constantNames
 import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealButton
+import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealOutlinedButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
@@ -99,7 +100,7 @@ fun ImportFromFileDialog(
         Column(
             modifier =
                 Modifier
-                    .padding(24.dp)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                     .fillMaxWidth()
                     .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -115,8 +116,8 @@ fun ImportFromFileDialog(
                 // Description text
                 CerealText(
                     text = stringResource(Res.string.import_from_file_dialog_description),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CerealTheme.colorScheme.contentSecondary,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -157,7 +158,7 @@ fun ImportFromFileDialog(
                             },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                     CerealText(
                         text =
@@ -168,7 +169,7 @@ fun ImportFromFileDialog(
                                 append(" ")
                                 append(selectedFile.fileInfo.numberOfRecords.toString())
                             },
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }
@@ -190,6 +191,7 @@ fun ImportFromFileDialog(
                             }
                         },
                         modifier = Modifier.defaultMinSize(minWidth = 120.dp),
+                        type = CerealButtonType.Neutral,
                     ) {
                         CerealText(text = stringResource(Res.string.import_from_file_dialog_open_file))
                     }
@@ -201,11 +203,9 @@ fun ImportFromFileDialog(
                                 viewModel.onDownloadTemplate(file)
                             }
                         },
+                        type = CerealButtonType.Neutral,
                     ) {
-                        CerealText(
-                            text = stringResource(Res.string.import_from_file_dialog_download_template),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                        CerealText(text = stringResource(Res.string.import_from_file_dialog_download_template))
                     }
                 }
 
@@ -253,8 +253,7 @@ private fun FieldHintsSection(datasetType: DatasetType) {
     ) {
         CerealText(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium,
         )
 
         Column(
@@ -311,7 +310,7 @@ private fun FieldHintItem(
                     append(" ")
                     append(details)
                 },
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }

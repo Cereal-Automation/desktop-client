@@ -31,14 +31,17 @@ import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.model.LoadState
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealButton
+import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.EmptyListView
+import com.cereal.client.presentation.view.LoadFailedPane
 import com.cereal.client.presentation.view.LoadingView
 import com.cereal.client.presentation.view.table.PaneScreen
 import com.cereal.client.presentation.view.table.PaneTablePadding
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.marketplace
+import com.cereal_automation.cereal_client.generated.resources.marketplace_clear_search
 import com.cereal_automation.cereal_client.generated.resources.marketplace_no_scripts_found
 import com.cereal_automation.cereal_client.generated.resources.marketplace_retry
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -111,28 +114,18 @@ private fun MarketplaceContent(viewModel: MarketplaceViewModel) {
             }
 
             is LoadState.Error -> {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    CerealText(
-                        modifier = Modifier.fillMaxWidth(0.5f),
-                        text = loadState.message,
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    CerealButton(
-                        onClick = viewModel::refresh,
-                        text = stringResource(Res.string.marketplace_retry),
-                    )
-                }
+                LoadFailedPane(message = loadState.message, onRetry = viewModel::refresh)
             }
 
             is LoadState.NotLoading -> {
                 if (scripts.isEmpty() && loadState.success) {
-                    EmptyListView(stringResource(Res.string.marketplace_no_scripts_found))
+                    EmptyListView(stringResource(Res.string.marketplace_no_scripts_found)) {
+                        CerealButton(
+                            onClick = viewModel::onClearSearchAndFilters,
+                            text = stringResource(Res.string.marketplace_clear_search),
+                            type = CerealButtonType.Neutral,
+                        )
+                    }
                 } else {
                     val gridState = rememberLazyGridState()
 

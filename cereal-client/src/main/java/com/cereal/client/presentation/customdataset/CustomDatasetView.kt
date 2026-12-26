@@ -40,10 +40,12 @@ import com.cereal.client.presentation.error.errorView
 import com.cereal.client.presentation.group.GroupNameDialog
 import com.cereal.client.presentation.tasks.dialog.ImportFromFileDialog
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.tabularNumbers
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.EmptyListView
+import com.cereal.client.presentation.view.LoadFailedPane
 import com.cereal.client.presentation.view.LoadingView
 import com.cereal.client.presentation.view.group.DetailListViewItem
 import com.cereal.client.presentation.view.group.DetailViewState
@@ -75,7 +77,8 @@ import com.cereal_automation.cereal_client.generated.resources.datasets_action_i
 import com.cereal_automation.cereal_client.generated.resources.datasets_column_created
 import com.cereal_automation.cereal_client.generated.resources.datasets_column_name
 import com.cereal_automation.cereal_client.generated.resources.datasets_column_rows
-import com.cereal_automation.cereal_client.generated.resources.datasets_empty_placeholder
+import com.cereal_automation.cereal_client.generated.resources.datasets_empty_message
+import com.cereal_automation.cereal_client.generated.resources.datasets_empty_title
 import com.cereal_automation.cereal_client.generated.resources.datasets_encrypted_subtitle
 import com.cereal_automation.cereal_client.generated.resources.datasets_encrypted_title
 import com.cereal_automation.cereal_client.generated.resources.datasets_load_error
@@ -156,14 +159,18 @@ fun CustomDatasetsScreen(
             title = stringResource(Res.string.script_datasets),
         ) {
             if (groupsLoadFailed) {
-                LoadFailedView(
+                LoadFailedPane(
                     message = stringResource(Res.string.datasets_load_error),
                     onRetry = viewModel::retryLoadGroups,
                 )
             } else if (groupViewState is GroupViewState.Loading) {
                 LoadingView()
             } else if (groups.isEmpty()) {
-                EmptyListView(stringResource(Res.string.datasets_empty_placeholder))
+                EmptyListView(
+                    title = stringResource(Res.string.datasets_empty_title),
+                    message = stringResource(Res.string.datasets_empty_message),
+                    icon = Icons.Outlined.GridView,
+                )
             } else {
                 EncryptedBanner(
                     title = stringResource(Res.string.datasets_encrypted_title),
@@ -222,29 +229,6 @@ fun CustomDatasetsScreen(
 }
 
 @Composable
-private fun LoadFailedView(
-    message: String,
-    onRetry: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        CerealText(
-            modifier = Modifier.fillMaxWidth(0.5f),
-            text = message,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        CerealButton(
-            onClick = onRetry,
-            text = stringResource(Res.string.marketplace_retry),
-        )
-    }
-}
-
-@Composable
 private fun ScriptOriginHint() {
     Row(
         modifier =
@@ -281,9 +265,9 @@ private fun DatasetsTable(
         PaneTableHeader(
             columns =
                 listOf(
-                    PaneTableColumn(stringResource(Res.string.datasets_column_name), 2f),
+                    PaneTableColumn(stringResource(Res.string.datasets_column_name), 1.8f),
                     PaneTableColumn(stringResource(Res.string.datasets_column_rows), 0.7f),
-                    PaneTableColumn(stringResource(Res.string.datasets_column_created), 1f),
+                    PaneTableColumn(stringResource(Res.string.datasets_column_created), 1.2f),
                 ),
         )
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
@@ -311,20 +295,28 @@ private fun DatasetRow(
         PaneTableNameCell(
             icon = Icons.Outlined.GridView,
             text = group.name,
-            weight = 2f,
+            weight = 1.8f,
         )
         CerealText(
             text = "%,d".format(group.numberOfItems),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            style =
+                MaterialTheme.typography.bodyMedium
+                    .copy(fontWeight = FontWeight.Medium)
+                    .tabularNumbers(),
             color = CerealTheme.colorScheme.contentSecondary,
             textAlign = TextAlign.Start,
             modifier = Modifier.weight(0.7f),
         )
         CerealText(
             text = formatCreatedAt(group),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            style =
+                MaterialTheme.typography.bodyMedium
+                    .copy(fontWeight = FontWeight.Medium)
+                    .tabularNumbers(),
             color = CerealTheme.colorScheme.contentTertiary,
-            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1.2f),
         )
         PaneTableActions {
             PaneIconActionButton(
@@ -374,7 +366,7 @@ private fun DatasetDetailsView(
     DatasetSchemaStrip(group.itemDefinitions)
 
     if (loadFailed) {
-        LoadFailedView(
+        LoadFailedPane(
             message = stringResource(Res.string.datasets_records_load_error),
             onRetry = onRetry,
         )
@@ -438,7 +430,10 @@ private fun DatasetRecordRow(
             val value = row.attributes.getOrNull(index)
             CerealText(
                 text = value ?: "—",
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                style =
+                    MaterialTheme.typography.bodyMedium
+                        .copy(fontWeight = FontWeight.Medium)
+                        .tabularNumbers(),
                 color =
                     if (value == null) {
                         CerealTheme.colorScheme.contentTertiary

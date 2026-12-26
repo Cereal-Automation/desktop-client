@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.NetworkCheck
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.UploadFile
@@ -73,10 +74,13 @@ import com.cereal.client.presentation.proxy.provider.SyncWizardState
 import com.cereal.client.presentation.proxy.provider.display
 import com.cereal.client.presentation.tasks.dialog.ImportFromFileDialog
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
+import com.cereal.client.presentation.theme.tabularNumbers
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.EmptyListView
+import com.cereal.client.presentation.view.LoadFailedPane
 import com.cereal.client.presentation.view.LoadingView
 import com.cereal.client.presentation.view.group.DetailListViewItem
 import com.cereal.client.presentation.view.group.DetailViewState
@@ -122,7 +126,8 @@ import com.cereal_automation.cereal_client.generated.resources.proxies_delete_gr
 import com.cereal_automation.cereal_client.generated.resources.proxies_disconnect_confirm
 import com.cereal_automation.cereal_client.generated.resources.proxies_disconnect_message
 import com.cereal_automation.cereal_client.generated.resources.proxies_disconnect_title
-import com.cereal_automation.cereal_client.generated.resources.proxies_empty_placeholder
+import com.cereal_automation.cereal_client.generated.resources.proxies_empty_message
+import com.cereal_automation.cereal_client.generated.resources.proxies_empty_title
 import com.cereal_automation.cereal_client.generated.resources.proxies_encrypted_subtitle
 import com.cereal_automation.cereal_client.generated.resources.proxies_encrypted_title
 import com.cereal_automation.cereal_client.generated.resources.proxies_load_error
@@ -233,11 +238,15 @@ fun ProxiesScreen(
                 )
             }
             if (groups.isEmpty() && groupsLoadFailed) {
-                LoadFailedView(onRetry = viewModel::onRetryLoadGroups)
+                LoadFailedPane(message = stringResource(Res.string.proxies_load_error), onRetry = viewModel::onRetryLoadGroups)
             } else if (groups.isEmpty() && groupViewState is GroupViewState.Loading) {
                 LoadingView()
             } else if (groups.isEmpty()) {
-                EmptyListView(stringResource(Res.string.proxies_empty_placeholder))
+                EmptyListView(
+                    title = stringResource(Res.string.proxies_empty_title),
+                    message = stringResource(Res.string.proxies_empty_message),
+                    icon = Icons.Outlined.Lan,
+                )
             } else {
                 EncryptedBanner(
                     title = stringResource(Res.string.proxies_encrypted_title),
@@ -373,22 +382,6 @@ fun ProxiesScreen(
     }
 }
 
-@Composable
-private fun LoadFailedView(onRetry: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        CerealText(
-            text = stringResource(Res.string.proxies_load_error),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
-        CerealButton(onClick = onRetry, text = stringResource(Res.string.proxies_sync_failed_retry))
-    }
-}
-
 // Wider than the default 100.dp slot so a provider-synced row's three actions (re-sync, edit, import)
 // fit without crowding; the header reserves the same width so columns stay aligned.
 private val ProxyActionAreaWidth = 140.dp
@@ -441,7 +434,10 @@ private fun ProxyRow(
         ProxyGroupNameCell(group = group, weight = 2f, showAttribution = showProviderAttribution)
         CerealText(
             text = "%,d".format(group.numberOfItems),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            style =
+                MaterialTheme.typography.bodyMedium
+                    .copy(fontWeight = FontWeight.Medium)
+                    .tabularNumbers(),
             color = CerealTheme.colorScheme.contentSecondary,
             textAlign = TextAlign.Start,
             modifier = Modifier.weight(1f),
@@ -514,7 +510,7 @@ private fun RowScope.ProxyGroupNameCell(
         Column(modifier = Modifier.weight(1f)) {
             CerealText(
                 text = group.name,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = CerealTypography.rowTitle,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -552,7 +548,7 @@ private fun SourceTag(provider: ProxyVendor?) {
     Row(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(4.dp))
+                .clip(MaterialTheme.shapes.extraSmall)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .padding(horizontal = 7.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -561,7 +557,7 @@ private fun SourceTag(provider: ProxyVendor?) {
         if (provider != null) {
             CerealText(
                 text = provider.display.brandMark,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = contentColor,
             )
             CerealText(
@@ -635,7 +631,7 @@ private fun ProxyDetailsView(
 
     when (detailsViewState) {
         is DetailViewState.Loading -> {
-            if (loadFailed) LoadFailedView(onRetry) else LoadingView()
+            if (loadFailed) LoadFailedPane(stringResource(Res.string.proxies_load_error), onRetry) else LoadingView()
         }
 
         is DetailViewState.Empty -> {
@@ -788,10 +784,7 @@ private fun EndpointCell(
         }
     CerealText(
         text = text,
-        style =
-            MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = FontFamily.Monospace,
-            ),
+        style = CerealTypography.logLine,
         textAlign = TextAlign.Start,
         modifier = modifier,
     )
@@ -826,10 +819,7 @@ private fun AuthCell(
             )
             CerealText(
                 text = buildAuthText(username = username, password = password),
-                style =
-                    MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = FontFamily.Monospace,
-                    ),
+                style = CerealTypography.logLine,
                 color = CerealTheme.colorScheme.contentSecondary,
             )
         }

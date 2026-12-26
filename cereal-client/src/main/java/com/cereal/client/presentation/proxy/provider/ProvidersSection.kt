@@ -127,7 +127,7 @@ private fun ConnectedProviderCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CerealText(
                         text = card.providerName,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     ConnectedPill()
@@ -154,7 +154,7 @@ private fun ConnectedProviderCard(
             )
             CerealButton(
                 onClick = onManage,
-                type = CerealButtonType.Surface,
+                type = CerealButtonType.Neutral,
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                 content = {
                     Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
@@ -166,7 +166,7 @@ private fun ConnectedProviderCard(
             )
             CerealButton(
                 onClick = onSync,
-                type = CerealButtonType.Primary,
+                type = CerealButtonType.Neutral,
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                 content = {
                     Icon(Icons.Outlined.Sync, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
@@ -195,8 +195,8 @@ private fun ConnectHero(onConnect: () -> Unit) {
                 modifier =
                     Modifier
                         .size(HeroBrandTileSize)
-                        .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)),
+                        .border(1.dp, CerealTheme.colorScheme.border, MaterialTheme.shapes.large)
+                        .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Outlined.Link, contentDescription = null, tint = CerealTheme.colorScheme.contentTertiary, modifier = Modifier.size(24.dp))
@@ -204,7 +204,7 @@ private fun ConnectHero(onConnect: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 CerealText(
                     text = stringResource(Res.string.proxies_hero_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 CerealText(
@@ -259,8 +259,8 @@ private fun ConnectedPill() {
     Row(
         modifier =
             Modifier
-                .border(1.dp, CerealTheme.colorScheme.success.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
-                .background(CerealTheme.colorScheme.success.copy(alpha = 0.08f), RoundedCornerShape(20.dp))
+                .border(1.dp, CerealTheme.colorScheme.success.copy(alpha = 0.4f), CircleShape)
+                .background(CerealTheme.colorScheme.success.copy(alpha = 0.08f), CircleShape)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -286,7 +286,7 @@ internal fun BrandTile(
     ) {
         CerealText(
             text = mark,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFamily = FontFamily.Default),
+            style = MaterialTheme.typography.titleMedium,
             color = Color.White,
         )
     }

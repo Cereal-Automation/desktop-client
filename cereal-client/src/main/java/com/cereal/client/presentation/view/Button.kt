@@ -96,7 +96,6 @@ fun CerealButton(
                 ButtonDefaults.buttonColors(
                     containerColor = CerealTheme.colorScheme.success,
                     contentColor = CerealTheme.colorScheme.onSuccess,
-                    disabledContainerColor = CerealTheme.colorScheme.success.copy(alpha = 0.5f),
                 )
             }
 
@@ -258,7 +257,7 @@ fun CerealOutlinedButton(
             }
 
             CerealButtonType.Surface -> {
-                ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface) to MaterialTheme.colorScheme.onSurface
+                ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface) to CerealTheme.colorScheme.borderDark
             }
 
             CerealButtonType.Success -> {

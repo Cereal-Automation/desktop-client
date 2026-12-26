@@ -12,7 +12,7 @@ import java.nio.file.Files
  * the headless guard and the Compose window, so it runs the genuine production launcher and
  * entrypoint on any runner — including headless CI — without ever opening a window. It boots the
  * real [App.initialize] and then exercises the obfuscation-fragile subsystems (DI graph, Room /
- * SQLite, the pinned network stack, kotlinx-serialization, release-signature crypto), returning a
+ * SQLite, enum lookup, the pinned network stack, kotlinx-serialization, release-signature crypto), returning a
  * process exit code: `0` when every fragile path survived obfuscation, non-zero when a build /
  * packaging path is broken and the release must be blocked.
  *
@@ -49,6 +49,7 @@ object SmokeTest {
         // Runs before App.initialize() on purpose: the bootstrap preference store's reason to exist
         // is being readable before DI, so probing it afterwards would not test that property.
         results.add(SmokeResult("bootstrap-preferences", SmokeProbes.exerciseBootstrapPreferences()))
+        results.add(SmokeResult("enum-lookup", SmokeProbes.exerciseEnumLookup()))
 
         val koin =
             try {

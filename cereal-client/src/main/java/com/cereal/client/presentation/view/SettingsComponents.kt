@@ -92,9 +92,9 @@ fun SettingsSectionCard(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(15.dp)) // 12px × 1.25
-                .border(1.dp, SectionBorder, RoundedCornerShape(15.dp))
-                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(15.dp)),
+                .clip(MaterialTheme.shapes.extraLarge)
+                .border(1.dp, SectionBorder, MaterialTheme.shapes.extraLarge)
+                .background(MaterialTheme.colorScheme.surface),
     ) {
         Box(
             modifier =
@@ -107,7 +107,6 @@ fun SettingsSectionCard(
                 text = title,
                 style =
                     MaterialTheme.typography.titleMedium.copy(
-                        letterSpacing = 0.3.sp,
                         color = Color.White,
                     ),
             )
@@ -174,9 +173,9 @@ fun SettingsRowIcon(
         modifier =
             modifier
                 .size(35.dp) // 28px × 1.25
-                .clip(RoundedCornerShape(8.dp)) // 6px × 1.25
+                .clip(MaterialTheme.shapes.medium) // 6px × 1.25
                 .background(CerealTheme.colorScheme.inputBackground)
-                .border(1.dp, cerealColors.border, RoundedCornerShape(8.dp)),
+                .border(1.dp, cerealColors.border, MaterialTheme.shapes.medium),
         contentAlignment = Alignment.Center,
     ) {
         content()
@@ -217,8 +216,7 @@ fun SettingsSectionRow(
                 CerealText(
                     text = title,
                     style =
-                        MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.SemiBold,
+                        CerealTypography.rowTitle.copy(
                             color = Color.White,
                         ),
                 )
@@ -249,9 +247,7 @@ fun SettingsSectionRow(
                 text = description,
                 color = CerealTheme.colorScheme.contentTertiary,
                 style =
-                    MaterialTheme.typography.bodyMedium.copy(
-                        lineHeight = 20.sp, // 16px × 1.25
-                    ),
+                    MaterialTheme.typography.bodyMedium.copy(),
             )
         }
         Spacer(modifier = Modifier.width(20.dp)) // 16px × 1.25
@@ -369,8 +365,7 @@ fun SettingsFieldRow(
                 CerealText(
                     text = label,
                     style =
-                        MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.SemiBold,
+                        CerealTypography.rowTitle.copy(
                             color = MaterialTheme.colorScheme.onSurface,
                         ),
                 )
@@ -384,7 +379,6 @@ fun SettingsFieldRow(
                 text = description,
                 style =
                     MaterialTheme.typography.bodyMedium.copy(
-                        lineHeight = 20.sp, // 16.5px × 1.25 ≈ 20
                         color = CerealTheme.colorScheme.contentTertiary,
                     ),
             )

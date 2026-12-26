@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AlertDialog
@@ -49,6 +48,7 @@ import com.cereal.client.presentation.model.LoadState
 import com.cereal.client.presentation.tasks.script.overview.configuration.LoadFailedView
 import com.cereal.client.presentation.tasks.script.overview.configuration.ScriptConfigurationView
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CaptionText
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealButtonType
@@ -137,8 +137,8 @@ fun ScriptSelectionDialog(
                         .widthIn(max = 1175.dp) // 940px × 1.25
                         .heightIn(max = 800.dp) // 640px × 1.25
                         .fillMaxSize()
-                        .clip(DialogShape)
-                        .border(1.dp, CerealTheme.colorScheme.borderDark, DialogShape)
+                        .clip(MaterialTheme.shapes.extraLarge)
+                        .border(1.dp, CerealTheme.colorScheme.borderDark, MaterialTheme.shapes.extraLarge)
                         .background(MaterialTheme.colorScheme.surface),
             ) {
                 // An edit keeps its script, so there is nothing to choose.
@@ -261,7 +261,7 @@ private fun StartScriptWarningConfirmationDialog(viewModel: ScriptSelectionViewM
                 }
             },
             dismissButton = {
-                CerealTextButton(onClick = { viewModel.onStartScriptWarningConfirmationDenied() }) {
+                CerealTextButton(onClick = { viewModel.onStartScriptWarningConfirmationDenied() }, type = CerealButtonType.Neutral) {
                     CerealText(stringResource(Res.string.cancel))
                 }
             },
@@ -300,8 +300,6 @@ private fun NoNotificationChannelsWarningDialog(viewModel: ScriptSelectionViewMo
     }
 }
 
-private val DialogShape = RoundedCornerShape(20.dp) // 16px × 1.25
-
 @Composable
 private fun ScriptRail(
     count: Int,
@@ -322,7 +320,7 @@ private fun ScriptRail(
         ) {
             CerealText(
                 text = stringResource(Res.string.installed_scripts),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium,
             )
             if (count > 0) {
                 CerealText(
@@ -356,20 +354,20 @@ private fun ConfigHeader(
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Box(
-            modifier = Modifier.size(50.dp).background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small), // 40px × 1.25
+            modifier = Modifier.size(50.dp).background(CerealTheme.colorScheme.surfaceRaised, MaterialTheme.shapes.small), // 40px × 1.25
             contentAlignment = Alignment.Center,
         ) {
             CerealText(
                 // By code point: half an emoji renders as a broken glyph.
                 text = if (title.isEmpty()) "" else title.substring(0, title.offsetByCodePoints(0, 1)).uppercase(),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                color = MaterialTheme.colorScheme.onPrimary,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
         CerealText(
             text = title,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.headlineSmall,
         )
         CerealIconButton(onClick = onClose) {
             Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.close), tint = CerealTheme.colorScheme.contentTertiary)
@@ -455,7 +453,7 @@ private fun NoItemSelectedView() {
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(Res.string.select_script_to_configure),
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleMedium,
         )
     }
 }
@@ -473,7 +471,7 @@ private fun NoScriptsAvailableView(
         CerealText(
             text = stringResource(Res.string.no_installed_scripts),
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleMedium,
         )
         // White-label builds have no marketplace to browse — the Brand scripts auto-install,
         // so the "search marketplace" escape hatch is hidden (see docs/adr/0003).
@@ -487,9 +485,9 @@ private fun NoScriptsAvailableView(
             ) {
                 CerealText(
                     text = stringResource(Res.string.search_marketplace_for_scripts),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = CerealTheme.colorScheme.link,
                     textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = CerealTypography.controlLabel,
                 )
             }
         }

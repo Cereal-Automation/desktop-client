@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cereal.client.presentation.tasks.script.overview.configuration.FieldLabel
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextField
 import com.cereal.client.presentation.view.InputBorder
@@ -85,7 +86,7 @@ fun ScriptEntryPicker(
             FieldLabel(label, isRequired = false)
             CerealText(
                 text = stringResource(Res.string.script_entry_count, options.size),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Medium),
+                style = MaterialTheme.typography.labelMedium,
                 color = CerealTheme.colorScheme.contentTertiary,
             )
         }
@@ -96,9 +97,9 @@ fun ScriptEntryPicker(
                         .fillMaxWidth()
                         .height(42.dp)
                         .onSizeChanged { triggerWidthPx = it.width }
-                        .clip(MediumShape)
+                        .clip(MaterialTheme.shapes.medium)
                         .background(CerealTheme.colorScheme.inputBackground)
-                        .border(1.dp, if (open) InputBorderFocused else InputBorder, MediumShape)
+                        .border(1.dp, if (open) InputBorderFocused else InputBorder, MaterialTheme.shapes.medium)
                         .clickable(enabled = enabled, role = Role.DropdownList) { open = true }
                         .semantics { contentDescription = label }
                         .padding(horizontal = 12.dp),
@@ -110,7 +111,7 @@ fun ScriptEntryPicker(
                     modifier = Modifier.weight(1f),
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+                    style = CerealTypography.rowTitle,
                     color = if (enabled) MaterialTheme.colorScheme.onSurface else CerealTheme.colorScheme.contentTertiary,
                 )
                 if (enabled) {
@@ -127,7 +128,7 @@ fun ScriptEntryPicker(
                 onDismissRequest = close,
                 modifier = Modifier.width(with(LocalDensity.current) { triggerWidthPx.toDp() }),
                 offset = DpOffset(0.dp, 6.dp),
-                shape = MediumShape,
+                shape = MaterialTheme.shapes.medium,
                 containerColor = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, CerealTheme.colorScheme.borderDark),
                 shadowElevation = 12.dp,
@@ -155,7 +156,7 @@ fun ScriptEntryPicker(
                         CerealText(
                             text = stringResource(Res.string.script_entry_no_match, query),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                            style = MaterialTheme.typography.bodySmall,
                             color = CerealTheme.colorScheme.contentTertiary,
                         )
                     }
@@ -177,7 +178,7 @@ private fun EntryOptionRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(SmallShape)
+                .clip(MaterialTheme.shapes.small)
                 .background(
                     when {
                         isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_TINT)
@@ -193,7 +194,7 @@ private fun EntryOptionRow(
         CerealText(
             text = option.name,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+            style = CerealTypography.rowTitle,
         )
         if (isSelected) {
             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
@@ -205,5 +206,3 @@ private fun EntryOptionRow(
 private const val SEARCH_THRESHOLD = 6
 
 private const val SELECTED_TINT = 0.07f
-private val MediumShape = RoundedCornerShape(8.dp)
-private val SmallShape = RoundedCornerShape(6.dp)

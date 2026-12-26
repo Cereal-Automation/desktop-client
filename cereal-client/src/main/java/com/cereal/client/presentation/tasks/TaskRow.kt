@@ -1,5 +1,7 @@
 package com.cereal.client.presentation.tasks
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +41,8 @@ import com.cereal.client.domain.model.task.UserInteraction
 import com.cereal.client.presentation.notification.formatRelativeTime
 import com.cereal.client.presentation.tasks.model.TaskUiModel
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
+import com.cereal.client.presentation.theme.tabularNumbers
 import com.cereal.client.presentation.view.ActivityIndicator
 import com.cereal.client.presentation.view.CerealOutlinedIconButton
 import com.cereal.client.presentation.view.CerealText
@@ -63,8 +68,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-internal val RowSelectedBg = Color(0xFF1F1F1F)
-
 @Composable
 internal fun TaskRow(
     taskItem: TaskUiModel,
@@ -86,6 +89,7 @@ internal fun TaskRow(
                 .background(taskItem.rowBackground(isSelected))
                 .clickable(
                     onClick = onRowClick,
+                    role = Role.Button,
                     // Neutral indication: a red ripple/focus overlay made the selected row look errored.
                     indication = ripple(),
                     interactionSource = interactionSource,
@@ -123,36 +127,25 @@ internal fun TaskRow(
                 text = "#${taskItem.taskNumber}",
                 modifier = Modifier.width(40.dp),
                 color = CerealTheme.colorScheme.contentTertiary,
-                style =
-                    MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                    ),
+                style = CerealTypography.monoCaption.copy(fontWeight = FontWeight.Bold),
                 textAlign = TextAlign.End,
             )
 
             Column(modifier = Modifier.weight(1f)) {
-                TaskMessage(taskItem, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                TaskMessage(taskItem, style = CerealTypography.rowTitle)
                 if (taskItem.configuration.isNotEmpty()) {
                     CerealText(
                         text = taskItem.configuration,
                         color = CerealTheme.colorScheme.contentTertiary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style =
-                            MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = FontFamily.Monospace,
-                            ),
+                        style = CerealTypography.monoCaption,
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
             }
 
             if (!compact) TimeSince(taskItem.statusSince)
-
-            if (taskItem.isRunning) {
-                ActivityIndicator(size = 18.dp)
-            }
 
             StatusChip(
                 status = taskItem.status,
@@ -203,7 +196,7 @@ internal val TaskUiModel.isWaitingForYou: Boolean
 internal fun TaskUiModel.rowBackground(isSelected: Boolean): Color =
     when {
         isWaitingForYou -> CerealTheme.colorScheme.info.copy(alpha = 0.05f)
-        isSelected -> RowSelectedBg
+        isSelected -> CerealTheme.colorScheme.surfaceRaised
         else -> Color.Transparent
     }
 
@@ -273,7 +266,7 @@ internal fun TimeSince(since: Instant) {
             },
         color = CerealTheme.colorScheme.contentTertiary,
         maxLines = 1,
-        style = MaterialTheme.typography.labelMedium,
+        style = MaterialTheme.typography.labelMedium.tabularNumbers(),
     )
 }
 
@@ -329,10 +322,15 @@ internal fun StatusChip(
                     CerealTheme.colorScheme.contentSecondary.copy(alpha = 0.10f)
             }
         }
+    // Eases between statuses, so a task finishing is noticed in a long list.
+    val animatedText by animateColorAsState(textColor, tween(STATUS_CHANGE_MILLIS))
+    val animatedBackground by animateColorAsState(bgColor, tween(STATUS_CHANGE_MILLIS))
     Pill(
         text = status,
-        contentColor = textColor,
-        backgroundColor = bgColor,
+        contentColor = animatedText,
+        backgroundColor = animatedBackground,
         leadingDot = isRunning,
     )
 }
+
+private const val STATUS_CHANGE_MILLIS = 250

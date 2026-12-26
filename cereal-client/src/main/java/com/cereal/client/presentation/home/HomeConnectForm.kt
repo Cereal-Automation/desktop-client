@@ -36,6 +36,7 @@ import com.cereal.client.presentation.settings.ai.LlmPreset
 import com.cereal.client.presentation.settings.ai.label
 import com.cereal.client.presentation.settings.ai.spendLimitsHelp
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
@@ -146,9 +147,10 @@ private fun ProviderTiles(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .clip(TileShape)
+                        .fillMaxRowHeight()
+                        .clip(MaterialTheme.shapes.medium)
                         .background(if (on) primary.copy(alpha = 0.07f) else MaterialTheme.colorScheme.background)
-                        .border(1.dp, if (on) primary else CerealTheme.colorScheme.border, TileShape)
+                        .border(1.dp, if (on) primary else CerealTheme.colorScheme.border, MaterialTheme.shapes.medium)
                         .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(preset) })
                         .padding(horizontal = 13.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -156,7 +158,7 @@ private fun ProviderTiles(
                 CerealText(
                     stringResource(preset.label()),
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = CerealTypography.rowTitle,
                 )
                 Box(
                     Modifier
@@ -174,9 +176,9 @@ private fun SpendNote(text: String) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(TileShape)
+                .clip(MaterialTheme.shapes.medium)
                 .background(CerealTheme.colorScheme.inputBackground)
-                .border(1.dp, CerealTheme.colorScheme.border, TileShape)
+                .border(1.dp, CerealTheme.colorScheme.border, MaterialTheme.shapes.medium)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
@@ -198,5 +200,3 @@ private fun PrivacyLine(preset: LlmPreset) {
         CerealText(stringResource(Res.string.home_ai_privacy, target), style = MaterialTheme.typography.bodySmall, color = CerealTheme.colorScheme.contentTertiary)
     }
 }
-
-private val TileShape = RoundedCornerShape(8.dp)

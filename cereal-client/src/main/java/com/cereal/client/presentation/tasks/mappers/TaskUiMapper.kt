@@ -81,7 +81,7 @@ fun TaskStatus.toDisplayStatus(): String =
         is TaskStatus.Idle -> "Idle"
         is TaskStatus.Running -> "Running"
         is TaskStatus.Success -> "Success"
-        is TaskStatus.Error -> "Error"
+        is TaskStatus.Error -> "Failed"
     }
 
 fun TaskStatus.toDisplayMessage(): String =

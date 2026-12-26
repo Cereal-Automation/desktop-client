@@ -16,6 +16,7 @@ import com.cereal.client.domain.provider.NotificationProvider
 import com.cereal.client.domain.provider.ProxyConnectionProvider
 import com.cereal.client.domain.provider.RemoteApprovalProvider
 import com.cereal.client.domain.provider.ScriptInstallProvider
+import com.cereal.client.domain.provider.StartAtSignInProvider
 import com.cereal.client.domain.provider.SystemProvider
 import com.cereal.client.infrastructure.provider.LlmProviderImpl
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryAffiliateConfigProvider
@@ -33,6 +34,7 @@ import com.cereal.client.infrastructure.provider.inmemory.InMemoryNotificationPr
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryProxyConnectionProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryRemoteApprovalProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryScriptInstallProvider
+import com.cereal.client.infrastructure.provider.inmemory.InMemoryStartAtSignInProvider
 import com.cereal.client.infrastructure.provider.inmemory.InMemorySystemProvider
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -68,6 +70,7 @@ object InMemoryProviderModule {
             }
             single<CheckoutProvider> { InMemoryCheckoutProvider() }
             single<LlmProvider> { LlmProviderImpl(get(), get()) }
+            single<StartAtSignInProvider> { InMemoryStartAtSignInProvider() }
             single<RemoteApprovalProvider> { InMemoryRemoteApprovalProvider() }
         }
 }

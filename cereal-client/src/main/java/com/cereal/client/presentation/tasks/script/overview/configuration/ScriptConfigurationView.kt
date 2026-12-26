@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -45,16 +47,19 @@ import com.cereal.client.presentation.settings.ai.ModelFieldState
 import com.cereal.client.presentation.settings.ai.ModelPicker
 import com.cereal.client.presentation.tasks.dialog.ImportFromFileDialog
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CaptionText
 import com.cereal.client.presentation.view.CerealButton
 import com.cereal.client.presentation.view.CerealCard
 import com.cereal.client.presentation.view.CerealIconButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
+import com.cereal.client.presentation.view.CerealToggle
 import com.cereal.client.presentation.view.ClickableUrlText
 import com.cereal.client.presentation.view.ConfirmationDialog
 import com.cereal.client.presentation.view.InfoBox
 import com.cereal.client.presentation.view.SectionLabel
+import com.cereal.client.presentation.view.SettingsItem
 import com.cereal.client.presentation.view.announceChanges
 import com.cereal.client.presentation.view.fields.DropdownTextField
 import com.cereal.client.presentation.view.fields.FileField
@@ -89,6 +94,8 @@ import com.cereal_automation.cereal_client.generated.resources.script_model
 import com.cereal_automation.cereal_client.generated.resources.script_model_desc
 import com.cereal_automation.cereal_client.generated.resources.section_error_count
 import com.cereal_automation.cereal_client.generated.resources.select_script
+import com.cereal_automation.cereal_client.generated.resources.setup_resume
+import com.cereal_automation.cereal_client.generated.resources.setup_resume_desc
 import com.cereal_automation.cereal_client.generated.resources.show_section_settings
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -209,6 +216,7 @@ fun ScriptConfigurationView(viewModel: ScriptConfigurationViewModel) {
                 }
             }
         }
+        ResumeAfterRestartField(viewModel.resumeAfterRestart)
         // Notification Overrides Section
         NotificationOverridesSection(viewModel.notificationOverridesForm)
 
@@ -300,13 +308,13 @@ internal fun FieldLabel(
             text = title,
             // Weighted so a long title wraps instead of squeezing out the required marker.
             modifier = Modifier.weight(1f, fill = false),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            style = CerealTypography.rowTitle,
             color = CerealTheme.colorScheme.contentSecondary,
         )
         if (isRequired) {
             CerealText(
                 text = "*",
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                style = CerealTypography.rowTitle,
                 color = MaterialTheme.colorScheme.primary,
             )
         }
@@ -340,7 +348,7 @@ private fun ConfigSectionHeader(
                 modifier = Modifier.size(18.dp),
             )
         }
-        SectionLabel(text = label.uppercase(), modifier = Modifier.weight(1f, fill = false), contentPadding = PaddingValues())
+        SectionLabel(text = label.uppercase(), modifier = Modifier.widthIn(max = 400.dp), contentPadding = PaddingValues())
         if (errorCount > 0) {
             CaptionText(
                 pluralStringResource(Res.plurals.section_error_count, errorCount, errorCount),
@@ -438,4 +446,16 @@ private fun Dropdown(
 @Composable
 private fun File(state: FileFieldState) {
     FileField(state)
+}
+
+@Composable
+private fun ResumeAfterRestartField(enabled: MutableState<Boolean>) {
+    val title = stringResource(Res.string.setup_resume)
+    SettingsItem(title = title, description = stringResource(Res.string.setup_resume_desc)) {
+        CerealToggle(
+            checked = enabled.value,
+            onCheckedChange = { enabled.value = it },
+            label = title,
+        )
+    }
 }

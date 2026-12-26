@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.cereal.client.domain.model.task.TaskSetupSort
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.theme.CerealTypography
+import com.cereal.client.presentation.theme.tabularNumbers
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.HorizontalDivider
 import com.cereal.client.presentation.view.StatusDot
@@ -75,7 +76,10 @@ internal fun TaskFilterBar(
                         SegmentLabel(stringResource(chip.filter.labelRes()), chip.active)
                         CerealText(
                             text = chip.count.toString(),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                            style =
+                                MaterialTheme.typography.bodySmall
+                                    .copy(fontWeight = FontWeight.SemiBold)
+                                    .tabularNumbers(),
                             color = if (chip.active) CerealTheme.colorScheme.contentSecondary else CerealTheme.colorScheme.contentTertiary,
                         )
                     }
@@ -145,9 +149,9 @@ private fun Segments(content: @Composable RowScope.() -> Unit) {
     FlowRow(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(5.dp))
+                .clip(MaterialTheme.shapes.small)
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(5.dp))
+                .border(1.dp, CerealTheme.colorScheme.border, MaterialTheme.shapes.small)
                 .padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         content = { content() },
@@ -164,7 +168,7 @@ private fun Segment(
     Row(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(4.dp))
+                .clip(MaterialTheme.shapes.extraSmall)
                 .background(if (selected == true) CerealTheme.colorScheme.border else Color.Transparent)
                 .then(
                     if (selected == null) {

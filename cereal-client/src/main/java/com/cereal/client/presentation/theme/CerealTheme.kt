@@ -1,6 +1,7 @@
 package com.cereal.client.presentation.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,7 +61,9 @@ fun CerealTheme(
             colorScheme = colorScheme,
             shapes = shapes,
             typography = typography,
-            content = content,
-        )
+        ) {
+            // Material makes its larger bodyLarge the default; ours is bodyMedium. Merging keeps bodyLarge's color.
+            ProvideTextStyle(typography.bodyMedium, content)
+        }
     }
 }

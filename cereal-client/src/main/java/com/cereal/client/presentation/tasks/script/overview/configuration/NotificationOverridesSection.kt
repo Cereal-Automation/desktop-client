@@ -17,13 +17,10 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.settings.components.ConfigurationContainer
 import com.cereal.client.presentation.settings.components.DiscordWebhookUrlField
@@ -33,6 +30,7 @@ import com.cereal.client.presentation.tasks.script.overview.configuration.model.
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.Body2Text
 import com.cereal.client.presentation.view.CaptionText
+import com.cereal.client.presentation.view.CerealToggle
 import com.cereal.client.presentation.view.SettingsItem
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.collapse
@@ -117,10 +115,10 @@ private fun DiscordOverrideSection(form: NotificationOverridesForm) {
             title = title,
             description = stringResource(Res.string.override_discord_settings_desc),
         ) {
-            Switch(
+            CerealToggle(
                 checked = form.discordOverrideEnabled.value,
                 onCheckedChange = { form.discordOverrideEnabled.value = it },
-                modifier = Modifier.semantics { contentDescription = title },
+                label = title,
             )
         }
 
@@ -146,10 +144,10 @@ private fun TelegramOverrideSection(form: NotificationOverridesForm) {
             title = title,
             description = stringResource(Res.string.override_telegram_settings_desc),
         ) {
-            Switch(
+            CerealToggle(
                 checked = form.telegramOverrideEnabled.value,
                 onCheckedChange = { form.telegramOverrideEnabled.value = it },
-                modifier = Modifier.semantics { contentDescription = title },
+                label = title,
             )
         }
 
@@ -178,10 +176,10 @@ private fun EmailOverrideSection(form: NotificationOverridesForm) {
             title = title,
             description = stringResource(Res.string.override_email_settings_desc),
         ) {
-            Switch(
+            CerealToggle(
                 checked = form.emailOverrideEnabled.value,
                 onCheckedChange = { form.emailOverrideEnabled.value = it },
-                modifier = Modifier.semantics { contentDescription = title },
+                label = title,
             )
         }
 

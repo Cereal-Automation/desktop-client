@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -42,12 +43,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
+import com.cereal.client.presentation.marketplace.ScriptIcon
 import com.cereal.client.presentation.tasks.model.TaskUiModel
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.theme.CerealTypography
@@ -72,6 +75,7 @@ import com.cereal_automation.cereal_client.generated.resources.more_concurrent_t
 import com.cereal_automation.cereal_client.generated.resources.new_group
 import com.cereal_automation.cereal_client.generated.resources.new_task_setup
 import com.cereal_automation.cereal_client.generated.resources.setup_failed_count
+import com.cereal_automation.cereal_client.generated.resources.setup_invalid_fields
 import com.cereal_automation.cereal_client.generated.resources.setup_running_count
 import com.cereal_automation.cereal_client.generated.resources.start_all_tasks
 import com.cereal_automation.cereal_client.generated.resources.stop_all_tasks
@@ -110,11 +114,13 @@ internal fun TasksHeader(
                     text =
                         "·  ${pluralStringResource(Res.plurals.task_setups_count, setups, setups)} · " +
                             pluralStringResource(Res.plurals.tasks_count, tasks, tasks),
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
                     color = CerealTheme.colorScheme.contentTertiary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-            }
-            Spacer(Modifier.weight(1f))
+            } ?: Spacer(Modifier.weight(1f))
             CerealToolbarButton(variant = CerealToolbarButtonVariant.Ghost, onClick = onNewGroup) {
                 Icon(Icons.Filled.CreateNewFolder, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                 CerealText(text = stringResource(Res.string.new_group))
@@ -184,7 +190,7 @@ internal fun TaskSetupRow(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(CardRadius, CardRadius, bottomRadius, bottomRadius))
-                .clickable(onClick = onToggleExpanded)
+                .clickable(role = Role.Button, onClick = onToggleExpanded)
                 .padding(start = 12.dp, top = 10.dp, end = 8.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -197,7 +203,7 @@ internal fun TaskSetupRow(
                 modifier = Modifier.size(16.dp),
             )
         }
-        SetupAvatar(section.scriptName)
+        ScriptIcon(title = section.scriptName, colorKey = section.scriptName, size = 32.dp)
         SetupTitle(section, Modifier.weight(1f))
         if (!compact) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -253,7 +259,7 @@ internal fun SingleTaskSetupRow(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(CardRadius))
                 .background(task.rowBackground(isSelected))
-                .clickable(onClick = onClick),
+                .clickable(role = Role.Button, onClick = onClick),
     ) {
         if (isSelected) {
             Box(
@@ -271,10 +277,9 @@ internal fun SingleTaskSetupRow(
         ) {
             // The chevron's slot, so avatars line up with expandable setups.
             if (!compact) Spacer(Modifier.size(28.dp))
-            SetupAvatar(section.scriptName)
+            ScriptIcon(title = section.scriptName, colorKey = section.scriptName, size = 32.dp)
             TitleAndMessage(section, task, Modifier.weight(1f))
             if (!compact) TimeSince(task.statusSince)
-            if (task.isRunning && !compact) ActivityIndicator(size = 18.dp)
             StatusChip(
                 status = task.status,
                 isRunning = task.isRunning,
@@ -331,14 +336,27 @@ private fun SetupTitle(
 ) {
     Column(modifier = modifier) {
         // Ellipsized: on a narrow list the row's fixed-width items leave the title only what's left; hovering shows it whole.
-        TooltipArea(tooltip = { TextTooltip(section.name) }) {
-            CerealText(
-                text = section.name,
-                style = CerealTypography.rowTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            TooltipArea(tooltip = { TextTooltip(section.name) }, modifier = Modifier.weight(1f, fill = false)) {
+                CerealText(
+                    text = section.name,
+                    style = CerealTypography.rowTitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (section.invalidFields.isNotEmpty()) {
+                val message = stringResource(Res.string.setup_invalid_fields, section.invalidFields.joinToString())
+                TooltipArea(tooltip = { TextTooltip(message) }) {
+                    Icon(
+                        imageVector = Icons.Filled.Warning,
+                        contentDescription = message,
+                        tint = CerealTheme.colorScheme.warning,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
         }
         if (!section.subtitle.isNullOrEmpty()) {
             CerealText(
@@ -403,7 +421,7 @@ private fun TextTooltip(text: String) {
     Surface(modifier = Modifier.shadow(4.dp), shape = MaterialTheme.shapes.extraSmall) {
         CerealText(
             text = text,
-            modifier = Modifier.padding(CerealTheme.spacing.sm),
+            modifier = Modifier.padding(CerealTheme.spacing.sm).widthIn(max = 400.dp),
             style = MaterialTheme.typography.bodySmall,
         )
     }
@@ -485,29 +503,3 @@ private val MessageMaxWidth = 240.dp
 
 /** Narrower than this, the message is hidden rather than ellipsized to a stub. */
 private val MessageMinWidth = 48.dp
-
-@Composable
-private fun SetupAvatar(name: String) {
-    val initials = remember(name) { initialsOf(name) }
-    // Theme colours, minus error red so no setup looks failed.
-    val palette = CerealTheme.colorScheme.run { listOf(info, success, warning, highlight, borderDark) }
-    Box(
-        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(7.dp)).background(palette[avatarColorIndex(name, palette.size)]),
-        contentAlignment = Alignment.Center,
-    ) {
-        CerealText(
-            text = initials,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = TextUnit(-0.02f, TextUnitType.Em)),
-            color = Color.White,
-        )
-    }
-}
-
-private const val HASH_PRIME = 31
-private const val POSITIVE_INT_MASK = 0x7FFFFFFF
-
-/** A stable index into a palette of [size] colours for [name]. */
-private fun avatarColorIndex(
-    name: String,
-    size: Int,
-): Int = name.fold(0) { acc, c -> (acc * HASH_PRIME + c.code) and POSITIVE_INT_MASK } % size

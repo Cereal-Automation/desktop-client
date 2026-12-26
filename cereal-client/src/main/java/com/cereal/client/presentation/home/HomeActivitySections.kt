@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
 import com.cereal.client.presentation.view.CerealCard
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.SettingsButtonVariant
@@ -54,10 +55,11 @@ fun HomeActivitySections(
                     Modifier
                         .fillMaxWidth()
                         .clickable(role = Role.Button) { onOpenTasks(run.taskId) }
-                        .padding(CerealTheme.spacing.md),
+                        .padding(horizontal = CerealTheme.spacing.xl, vertical = CerealTheme.spacing.md),
             ) {
                 CerealText(
                     text = run.goal,
+                    style = CerealTypography.rowTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -98,8 +100,9 @@ private fun Section(
                 if (empty != null) {
                     CerealText(
                         text = empty,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = CerealTheme.colorScheme.contentTertiary,
-                        modifier = Modifier.padding(CerealTheme.spacing.md),
+                        modifier = Modifier.padding(CerealTheme.spacing.xl),
                     )
                 } else {
                     Column {

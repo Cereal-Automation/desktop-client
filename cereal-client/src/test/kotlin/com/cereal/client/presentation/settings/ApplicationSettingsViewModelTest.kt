@@ -20,14 +20,21 @@ import com.cereal.client.application.interactor.settings.privacy.SetAffiliateLin
 import com.cereal.client.application.interactor.settings.privacy.SetCrashReportingEnabledInteractor
 import com.cereal.client.application.interactor.settings.privacy.SetShareDiagnosticsEnabledInteractor
 import com.cereal.client.application.interactor.settings.proxy.SetProxyHealthCheckIntervalInteractor
+import com.cereal.client.application.interactor.settings.restart.GetRestartNotificationEnabledInteractor
+import com.cereal.client.application.interactor.settings.restart.SetRestartNotificationEnabledInteractor
+import com.cereal.client.application.interactor.settings.startup.GetStartAtSignInInteractor
+import com.cereal.client.application.interactor.settings.startup.SetStartAtSignInInteractor
 import com.cereal.client.domain.model.app.DownloadStatus
+import com.cereal.client.domain.model.app.StartAtSignIn
 import com.cereal.client.domain.model.app.UpdateInstallResult
 import com.cereal.client.domain.model.app.Version
 import com.cereal.client.domain.model.settings.ApplicationPreferenceSettings
 import com.cereal.client.domain.model.settings.ProxyHealthCheckInterval
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryAffiliateLinksRepository
 import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryDiagnosticsSharingRepository
+import com.cereal.client.infrastructure.data.repository.inmemory.InMemoryNotificationSettingsRepository
 import com.cereal.client.infrastructure.provider.inmemory.InMemoryCrashReportingProvider
+import com.cereal.client.infrastructure.provider.inmemory.InMemoryStartAtSignInProvider
 import com.cereal.client.presentation.error.ErrorResolver
 import com.cereal.client.presentation.feedback.FeedbackAction
 import com.github.kittinunf.result.coroutines.SuspendableResult
@@ -44,6 +51,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -100,6 +108,9 @@ class ApplicationSettingsViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private val startAtSignIn = InMemoryStartAtSignInProvider()
+    private val notificationSettings = InMemoryNotificationSettingsRepository()
+
     private fun createViewModel() {
         viewModel =
             ApplicationSettingsViewModel(
@@ -118,6 +129,10 @@ class ApplicationSettingsViewModelTest {
                 setShareDiagnosticsEnabledInteractor = SetShareDiagnosticsEnabledInteractor(diagnosticsSharing, mockk(relaxed = true)),
                 getAffiliateLinksEnabledInteractor = GetAffiliateLinksEnabledInteractor(affiliateLinks),
                 setAffiliateLinksEnabledInteractor = SetAffiliateLinksEnabledInteractor(affiliateLinks),
+                getStartAtSignInInteractor = GetStartAtSignInInteractor(startAtSignIn),
+                setStartAtSignInInteractor = SetStartAtSignInInteractor(startAtSignIn),
+                getRestartNotificationEnabledInteractor = GetRestartNotificationEnabledInteractor(notificationSettings),
+                setRestartNotificationEnabledInteractor = SetRestartNotificationEnabledInteractor(notificationSettings),
                 sendNotificationTestMessageInteractor = sendNotificationTestMessageInteractor,
                 saveAllNotificationSettingsInteractor = saveAllNotificationSettingsInteractor,
                 checkForUpdatesInteractor = checkForUpdatesInteractor,
@@ -702,5 +717,41 @@ class ApplicationSettingsViewModelTest {
             dispatcher.scheduler.advanceUntilIdle()
 
             assertFalse(viewModel.affiliateLinksEnabled.value)
+        }
+
+    @Test
+    fun `the restart notification setting is on and is saved when toggled`() =
+        runTest(dispatcher) {
+            createViewModel()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertTrue(viewModel.restartNotificationEnabled.value)
+
+            viewModel.setRestartNotificationEnabled(false)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(notificationSettings.isRestartNotificationEnabled())
+        }
+
+    @Test
+    fun `the start at sign-in toggle shows and changes what the computer reports`() =
+        runTest(dispatcher) {
+            createViewModel()
+            assertNull(viewModel.startAtSignIn.value)
+
+            viewModel.refreshStartAtSignIn()
+            advanceUntilIdle()
+            assertEquals(StartAtSignIn.Disabled, viewModel.startAtSignIn.value)
+
+            viewModel.setStartAtSignIn(true)
+            advanceUntilIdle()
+            assertEquals(StartAtSignIn.Enabled, startAtSignIn.status)
+            assertEquals(StartAtSignIn.Enabled, viewModel.startAtSignIn.value)
+
+            // Turned off in the computer's own settings meanwhile.
+            startAtSignIn.status = StartAtSignIn.DisabledBySystem
+            viewModel.refreshStartAtSignIn()
+            advanceUntilIdle()
+            assertEquals(StartAtSignIn.DisabledBySystem, viewModel.startAtSignIn.value)
         }
 }

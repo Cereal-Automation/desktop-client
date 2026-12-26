@@ -16,7 +16,7 @@ class ClampInspectorWidthTest {
     }
 
     @Test
-    fun `the inspector keeps 400dp when the window is too narrow for both minimums`() {
-        assertEquals(400.dp, clampInspectorWidth(requested = 500.dp, available = 600.dp))
+    fun `the inspector takes the whole pane when it is too narrow for both minimums`() {
+        assertEquals(600.dp, clampInspectorWidth(requested = 500.dp, available = 600.dp))
     }
 }

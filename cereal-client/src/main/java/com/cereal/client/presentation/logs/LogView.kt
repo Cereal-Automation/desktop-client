@@ -80,6 +80,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Date
@@ -103,6 +104,26 @@ private fun LogFilter.labelRes() =
         LogFilter.ERR -> Res.string.log_filter_err
     }
 
+internal data class KeyedLogEvent(
+    val key: String,
+    val event: LoggingEvent,
+)
+
+/**
+ * Gives each event of this time-ordered log a unique key: its timestamp plus its position among events of that same
+ * millisecond (identical lines can recur). Unlike an index, the key stays with its line when a full log drops its oldest.
+ */
+internal fun List<LoggingEvent>.withKeys(): List<KeyedLogEvent> {
+    var previous = 0L
+    var occurrence = 0
+    return map { event ->
+        val time = event.timestamp.time
+        occurrence = if (time == previous) occurrence + 1 else 0
+        previous = time
+        KeyedLogEvent("$time-$occurrence", event)
+    }
+}
+
 /** A task's log: "LOG" with clear and copy, the ALL/INFO/WARN/ERR filter and auto-scroll, then the lines. */
 @Composable
 fun TaskLogSection(
@@ -112,22 +133,20 @@ fun TaskLogSection(
     var autoScrollEnabled by rememberSaveable { mutableStateOf(true) }
     var filter by rememberSaveable { mutableStateOf(LogFilter.ALL) }
 
-    // Pair each event with its index in the append-only source list. That index is a stable,
-    // unique identity to key the LazyColumn on (LoggingEvent has no id and identical lines can
-    // recur, so a content-based key would risk duplicate-key crashes).
     val filteredEvents =
         remember(events, filter) {
-            val indexed = events.withIndex()
+            val keyed = events.withKeys()
             when (filter) {
-                LogFilter.ALL -> indexed.toList()
-                LogFilter.INFO -> indexed.filter { it.value.priority == LoggingPriority.INFO }
-                LogFilter.WARN -> indexed.filter { it.value.priority == LoggingPriority.WARNING }
-                LogFilter.ERR -> indexed.filter { it.value.priority == LoggingPriority.ERROR }
+                LogFilter.ALL -> keyed
+                LogFilter.INFO -> keyed.filter { it.event.priority == LoggingPriority.INFO }
+                LogFilter.WARN -> keyed.filter { it.event.priority == LoggingPriority.WARNING }
+                LogFilter.ERR -> keyed.filter { it.event.priority == LoggingPriority.ERROR }
             }
         }
 
     val listState = rememberLazyListState()
-    LaunchedEffect(filteredEvents.size, autoScrollEnabled) {
+    // Follows the last line, not just the size: a full log drops its oldest line for each new one, so its size stays put.
+    LaunchedEffect(filteredEvents.lastOrNull()?.key, filteredEvents.size, autoScrollEnabled) {
         if (autoScrollEnabled && filteredEvents.isNotEmpty()) {
             listState.animateScrollToItem(filteredEvents.lastIndex)
         }
@@ -136,7 +155,7 @@ fun TaskLogSection(
     var copied by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val onCopyAll = {
-        val text = filteredEvents.joinToString("\n") { formatLogLine(it.value) }
+        val text = filteredEvents.joinToString("\n") { formatLogLine(it.event) }
         // Throws while another application holds the clipboard (Windows); then the check mark doesn't show.
         val copySucceeded = runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null) }.isSuccess
         if (copySucceeded) {
@@ -183,7 +202,7 @@ fun TaskLogSection(
             AutoScrollControl(enabled = autoScrollEnabled, onChange = { autoScrollEnabled = it })
         }
 
-        val boxShape = RoundedCornerShape(8.dp)
+        val boxShape = MaterialTheme.shapes.medium
         Box(
             modifier =
                 Modifier
@@ -202,10 +221,8 @@ fun TaskLogSection(
                     modifier = Modifier.fillMaxWidth().heightIn(max = LogBoxMaxHeight),
                     contentPadding = PaddingValues(vertical = 8.dp),
                 ) {
-                    items(filteredEvents, key = { it.index }) { indexedEvent ->
-                        SelectionContainer {
-                            LogLine(indexedEvent.value)
-                        }
+                    items(filteredEvents, key = { it.key }) { (_, event) ->
+                        LogLine(event.timestamp.time, event.priority, event.message)
                     }
                 }
             }
@@ -239,7 +256,7 @@ private fun EmptyHint(
         text = text,
         modifier = modifier,
         color = CerealTheme.colorScheme.contentTertiary,
-        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+        style = MaterialTheme.typography.bodyMedium,
     )
 }
 
@@ -251,9 +268,9 @@ private fun FilterPills(
     Row(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(5.dp))
+                .clip(MaterialTheme.shapes.small)
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, CerealTheme.colorScheme.border, RoundedCornerShape(5.dp))
+                .border(1.dp, CerealTheme.colorScheme.border, MaterialTheme.shapes.small)
                 .padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -277,7 +294,7 @@ private fun FilterPill(
     Box(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(4.dp))
+                .clip(MaterialTheme.shapes.extraSmall)
                 .background(if (selected) CerealTheme.colorScheme.border else Color.Transparent)
                 .selectable(
                     selected = selected,
@@ -318,33 +335,40 @@ private fun AutoScrollControl(
         CerealText(
             text = stringResource(Res.string.auto_scroll),
             color = CerealTheme.colorScheme.contentTertiary,
-            style = CerealTypography.controlLabel.copy(fontWeight = FontWeight.Normal),
+            style = MaterialTheme.typography.labelLarge,
         )
         CerealToggle(checked = enabled, onCheckedChange = null)
     }
 }
 
 @Composable
-private fun LogLine(event: LoggingEvent) {
-    val timestamp = remember(event.timestamp) { TimeFormatter.format(event.timestamp.toInstant()) }
-    val style = CerealTypography.logLine.copy(fontSize = 12.sp, lineHeight = 18.sp)
+private fun LogLine(
+    // Plain values, not the event: each new line reloads the log as new event objects, which would recompose every line.
+    timestampMillis: Long,
+    priority: LoggingPriority,
+    message: String,
+) {
+    val timestamp = remember(timestampMillis) { TimeFormatter.format(Instant.ofEpochMilli(timestampMillis)) }
+    val style = CerealTypography.logLine
 
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        CerealText(text = timestamp, color = CerealTheme.colorScheme.contentTertiary, maxLines = 1, style = style)
-        CerealText(text = glyphFor(event.priority), color = glyphColorFor(event.priority), style = style.copy(fontWeight = FontWeight.Bold))
-        CerealText(
-            text = event.message,
-            color = CerealTheme.colorScheme.contentSecondary,
-            modifier = Modifier.fillMaxWidth().padding(start = 6.dp),
-            style = style,
-        )
+    SelectionContainer {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            CerealText(text = timestamp, color = CerealTheme.colorScheme.contentTertiary, maxLines = 1, style = style)
+            CerealText(text = glyphFor(priority), color = glyphColorFor(priority), style = style.copy(fontWeight = FontWeight.Bold))
+            CerealText(
+                text = message,
+                color = CerealTheme.colorScheme.contentSecondary,
+                modifier = Modifier.fillMaxWidth().padding(start = 6.dp),
+                style = style,
+            )
+        }
     }
 }
 
@@ -384,7 +408,7 @@ private fun ArtifactRow(
     artifact: Artifact,
     onDownload: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = MaterialTheme.shapes.medium
     Row(
         modifier =
             Modifier
@@ -406,7 +430,7 @@ private fun ArtifactRow(
                 text = "${formatBytes(artifact.sizeBytes)} · ${TimeFormatter.format(Date(artifact.createdAt.toEpochMilliseconds()).toInstant())}",
                 color = CerealTheme.colorScheme.contentTertiary,
                 maxLines = 1,
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                style = CerealTypography.monoCaption,
             )
         }
         CerealIconButton(onClick = onDownload, modifier = Modifier.size(36.dp)) {

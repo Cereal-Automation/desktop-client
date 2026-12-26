@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.tasks.model.RecentCheckUiModel
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.theme.CerealTypography
+import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
 import com.cereal.client.presentation.view.CerealTextField
@@ -56,7 +57,7 @@ fun RecentChecksSection(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionLabel(text = stringResource(Res.string.recent_checks).uppercase(), contentPadding = PaddingValues())
         checks.forEach { check ->
-            val shape = RoundedCornerShape(8.dp)
+            val shape = MaterialTheme.shapes.medium
             Column(
                 modifier =
                     Modifier
@@ -70,7 +71,7 @@ fun RecentChecksSection(
                     text = "${check.time} · $outcome",
                     color = if (check.failed) MaterialTheme.colorScheme.error else CerealTheme.colorScheme.contentTertiary,
                     maxLines = 1,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    style = CerealTypography.monoCaption,
                 )
                 when {
                     check.reported -> {
@@ -131,7 +132,7 @@ private fun ReportWrongResultDialog(
             }
         },
         confirmButton = { CerealTextButton(onClick = { onSubmit(note) }) { CerealText(stringResource(Res.string.report_wrong_result_submit)) } },
-        dismissButton = { CerealTextButton(onClick = onDismiss) { CerealText(stringResource(Res.string.cancel)) } },
+        dismissButton = { CerealTextButton(onClick = onDismiss, type = CerealButtonType.Neutral) { CerealText(stringResource(Res.string.cancel)) } },
         onDismissRequest = onDismiss,
     )
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -24,9 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.CerealIconButton
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextField
@@ -73,7 +76,14 @@ fun <T : Any> DropdownTextField(
                                 }
                             }
                         } else {
-                            null
+                            {
+                                Icon(
+                                    imageVector = Icons.Default.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    tint = CerealTheme.colorScheme.contentTertiary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
                         },
                     modifier = Modifier.fillMaxWidth().semantics { if (!labelVisible) contentDescription = title },
                     isError = state.showErrors(),
@@ -100,6 +110,7 @@ fun <T : Any> DropdownTextField(
                             .background(Color.Transparent)
                             .padding(end = if (state.showClearButton()) 40.dp else 0.dp)
                             .clickable(
+                                role = Role.DropdownList,
                                 onClick = { isOpen.value = true },
                             ),
                 )

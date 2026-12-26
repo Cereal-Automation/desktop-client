@@ -3,10 +3,12 @@ package com.cereal.client.infrastructure.data.datasource.os
 import com.cereal.client.application.exception.CrashReporter
 import com.cereal.client.application.exception.SelfUpdateException
 import com.cereal.client.domain.model.exception.UpdateVerificationException
+import com.cereal.client.infrastructure.bootstrap.LaunchArguments
 import com.cereal.client.infrastructure.data.FileSha256
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import java.nio.file.Files
 
 /**
@@ -28,9 +30,11 @@ import java.nio.file.Files
  *  3. Strip `com.apple.quarantine` recursively — done *after* our own verification, so it is strictly
  *     stronger than Gatekeeper's first-launch prompt and avoids App Translocation running the app
  *     from a randomized read-only path.
- *  4. Assert the staged bundle with `codesign --verify --deep --strict` and `spctl --assess`.
- *  5. Atomically exchange the staged bundle with the running one via `renamex_np(RENAME_SWAP)`.
- *  6. Relaunch with `open -n`.
+ *  4. Spawn the relauncher (`open -n`), parked until released: this JVM may be unable to spawn
+ *     anything after the swap.
+ *  5. Assert the staged bundle with `codesign --verify --deep --strict` and `spctl --assess`.
+ *  6. Atomically exchange the staged bundle with the running one via `renamex_np(RENAME_SWAP)`.
+ *  7. Release the relauncher.
  *
  * A precondition miss (bundle path undetectable, or the install *location* — the parent directory —
  * is not user-writable, the no-elevation boundary) returns false so the caller falls back to
@@ -44,7 +48,7 @@ class MacAppBundleInstaller(
     private val bundlePathProvider: () -> String? = { defaultRunningBundlePath() },
     private val commandRunner: (List<String>) -> Int = ::runToExitCode,
     private val nativeSwap: (String, String) -> Boolean = MacFileSwap::swap,
-    private val processLauncher: (List<String>) -> Unit = { command -> ProcessBuilder(command).start() },
+    private val processLauncher: (List<String>) -> OutputStream = ::spawnParked,
     private val writable: (File) -> Boolean = { Files.isWritable(it.toPath()) },
 ) {
     private val logger = LoggerFactory.getLogger(MacAppBundleInstaller::class.java)
@@ -130,7 +134,13 @@ class MacAppBundleInstaller(
         // absent, which is fine, so its result is not gated on.
         commandRunner(listOf(XATTR, "-dr", QUARANTINE_ATTR, stagedApp.absolutePath))
 
+        // Must be spawned before the swap. Afterwards java.home resolves to the *new* bundle's runtime,
+        // and when its JDK version differs, its jspawnhelper rejects this JVM: every further
+        // ProcessBuilder.start() throws "Failed to exec spawn helper".
+        val relauncher = processLauncher(onceReleased(listOf(OPEN, "-n", installedBundle.absolutePath, "--args", LaunchArguments.RELAUNCHED)))
+
         assertAndSwapStagedBundle(stagedApp, installedBundle)?.let { failure ->
+            relauncher.close()
             return reportSelfInstallFailure(stageDir, failure)
         }
 
@@ -139,7 +149,14 @@ class MacAppBundleInstaller(
             logger.debug("Could not delete consumed download ${downloaded.path}")
         }
         stageDir.deleteRecursively()
-        processLauncher(listOf(OPEN, "-n", installedBundle.absolutePath))
+        try {
+            relauncher.use { it.write('\n'.code) }
+        } catch (e: IOException) {
+            // The update is installed and the download consumed, so the manual fallback has nothing to
+            // open. Still report success: the app exits and the user reopens the new version.
+            logger.error("Updated ${installedBundle.path} but could not relaunch it", e)
+            CrashReporter.report(e)
+        }
         return true
     }
 
@@ -188,6 +205,7 @@ class MacAppBundleInstaller(
         private const val CODESIGN = "/usr/bin/codesign"
         private const val SPCTL = "/usr/sbin/spctl"
         private const val OPEN = "/usr/bin/open"
+        private const val SH = "/bin/sh"
         private const val QUARANTINE_ATTR = "com.apple.quarantine"
 
         /**
@@ -215,6 +233,20 @@ class MacAppBundleInstaller(
             val bundle = current ?: return null
             return bundle.absolutePath.takeIf { bundle.name.endsWith(".app") }
         }
+
+        /**
+         * Wraps [command] so it runs only once a line arrives on stdin. If stdin closes first (the
+         * update failed, or this app died) the process exits without running it.
+         */
+        internal fun onceReleased(command: List<String>): List<String> = listOf(SH, "-c", "read -r _ && exec \"$0\" \"$@\"") + command
+
+        /** Starts [command] and returns its stdin. */
+        private fun spawnParked(command: List<String>): OutputStream =
+            ProcessBuilder(command)
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .start()
+                .outputStream
 
         private const val COMMAND_FAILED = -1
 

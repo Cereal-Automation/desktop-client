@@ -88,6 +88,7 @@ class ScriptPackageInstanceMapper(
             variantId = variantId,
             model = scriptPackageEntity.model,
             updatedAt = scriptPackageEntity.updatedAt,
+            resumeAfterRestart = scriptPackageEntity.resumeAfterRestart,
         )
     }
 }

@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cereal.client.presentation.theme.CerealTheme
 import com.cereal.client.presentation.view.fields.MaskedOutputTransformation
@@ -77,7 +78,7 @@ fun CerealTextField(
     val (state, syncedInput) = rememberSyncedTextFieldState(value, onValueChange, inputTransformation)
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(8.dp)
+    val shape = MaterialTheme.shapes.medium
     val border =
         when {
             isError -> MaterialTheme.colorScheme.error
@@ -103,7 +104,14 @@ fun CerealTextField(
             ) {
                 leadingIcon?.invoke()
                 Box(Modifier.weight(1f)) {
-                    if (state.text.isEmpty() && placeholder != null) CerealText(placeholder, style = style.copy(color = CerealTheme.colorScheme.inputPlaceholder))
+                    if (state.text.isEmpty() && placeholder != null) {
+                        CerealText(
+                            placeholder,
+                            style = style.copy(color = CerealTheme.colorScheme.inputPlaceholder),
+                            maxLines = if (oneLine) 1 else Int.MAX_VALUE,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     inner()
                 }
                 trailingIcon?.invoke()

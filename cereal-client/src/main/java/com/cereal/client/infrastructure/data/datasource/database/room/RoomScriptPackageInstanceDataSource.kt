@@ -91,6 +91,7 @@ class RoomScriptPackageInstanceDataSource(
                 packageEntity.copy(
                     numberOfConcurrentTasks = scriptPackageInstance.numberOfConcurrentTasks,
                     model = scriptPackageInstance.model,
+                    resumeAfterRestart = scriptPackageInstance.resumeAfterRestart,
                     updatedAt = Clock.System.now(),
                 ),
             )

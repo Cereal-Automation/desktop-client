@@ -84,38 +84,43 @@ The app is **dark-only**. Wrap every window in `CerealTheme { … }`. It provide
 
 ### Typography
 
-Font family: **Montserrat** (Regular 400, Medium 500, SemiBold 600, Bold 700), bundled in `resources/fonts/`. Every Material slot uses it. Unmodified slots copy M3 sizes with the font swapped, so nothing falls back to the system font.
+Font family: **Montserrat** (Regular 400, Medium 500, SemiBold 600, Bold 700), bundled in `resources/fonts/`. Every Material slot uses it, and every customised slot sets a line height, so screens should not override `lineHeight`. Text without a style is `bodyMedium`. Unmodified slots copy M3 sizes with the font swapped, so nothing falls back to the system font.
 
 | Slot | Size / weight | Use |
 |---|---|---|
-| `headlineLarge` | 30 / Bold | Page hero |
-| `headlineMedium` | 26 / Bold | |
-| `headlineSmall` | 22 / Bold | `Dialog` title |
-| `titleLarge` | 18 / Bold | |
-| `titleMedium` | 16 / Bold | Large button label (as Medium) |
-| `titleSmall` | 14 / Bold | |
-| `bodyLarge` | 16 / Medium, `contentSecondary` | Lead/empty-state text |
-| `bodyMedium` | 14 / Regular | Default body, input text |
-| `bodySmall` | 12 / Regular | Captions |
-| `labelLarge` | 14 / Regular | Small button label (as Medium), field label (as SemiBold) |
-| `labelSmall` | 11 / Regular | Base for the named styles below |
+| `headlineLarge` | 30/38 / Bold | Page hero |
+| `headlineMedium` | 26/34 / Bold | |
+| `headlineSmall` | 22/28 / Bold | Screen headline, dialog title |
+| `titleLarge` | 18/24 / Bold | |
+| `titleMedium` | 16/22 / Bold | Large button label (as Medium) |
+| `titleSmall` | 14/20 / Bold | |
+| `bodyLarge` | 16/24 / Medium, `contentSecondary` | Lead/empty-state text |
+| `bodyMedium` | 14/20 / Regular | Default body, input text |
+| `bodySmall` | 12/17 / Regular | Captions |
+| `labelLarge` | 14/20 / Regular | Small button label (as Medium), field label (as SemiBold) |
+| `labelMedium` | 12/16 / Medium | Small metadata, counts |
+| `labelSmall` | 11/16 / Regular | Base for the named styles below |
 
 Named styles in `CerealTypography`:
 
 | Style | Spec | Use |
 |---|---|---|
-| `sectionLabel` | 11 / Bold, +0.14em | `SectionLabel`, usually uppercase |
+| `sectionLabel` | 11/16 / Bold, +0.14em | `SectionLabel`, uppercase only |
+| `tableHeader` | 11/16 / Bold, +0.1em | Column and value labels, uppercase only |
 | `controlLabel` | 14 / SemiBold | Labels next to controls |
 | `paneTitle` | 19 / Bold, −0.01em | Pane/screen titles |
 | `statusChipLabel` | 13 / Bold, +0.02em | `Pill` |
 | `rowTitle` | `bodyMedium` SemiBold | Table/list row names |
-| `logLine` | Monospace 13 / 19 line height | Log output |
+| `logLine` | Monospace 13/19 | Log output, literal values, code |
+| `monoCaption` | Monospace 12/17 | Task numbers, configuration under a row title |
+
+`TextStyle.tabularNumbers()` gives equal-width digits. Use it for numbers in columns and numbers that change on screen.
 
 ### Not yet tokenized
 
 - **Elevation and motion** have no tokens. Components use Material defaults (`ButtonDefaults.buttonElevation()`, `CardDefaults.cardElevation()`). The one custom animation is the 1000ms linear spin in `SyncIconButton`.
 - **Local constants that should be tokens:** `InputBg #1C1C1C`, `InputPlaceholder #5A5A5A` (`SettingsComponents.kt`), `PaneTableRowDividerColor #232323`, `PaneTableHeaderBackground #1A1A1A`, plus the `PaneTable*` dimensions (`PaneTable.kt`).
-- Outside `theme/`, `presentation/` has about 77 hardcoded `Color(0x…)` literals and 45 hardcoded `.sp` sizes. Run `/design-system audit` for the full list.
+- Outside `theme/`, `presentation/` has about 77 hardcoded `Color(0x…)` literals. Run `/design-system audit` for the full list.
 
 ---
 
@@ -147,7 +152,7 @@ Call counts are the number of files outside the defining file that use the compo
 | Modal with custom content | `Dialog` | `Dialog.kt` | 6 |
 | Yes/no question | `ConfirmationDialog` | `ConfirmationDialog.kt` | 8 |
 | Transient message | `CerealSnackbarHost` | `CerealSnackbar.kt` | 4 |
-| Empty / loading state | `EmptyListView`, `LoadingView` | `StateViews.kt` | 3, 3 |
+| Empty / failed / loading pane | `EmptyListView`, `LoadFailedPane`, `LoadingView` | `StateViews.kt` | 10, 8, 6 |
 | Spinner / progress | `CerealCircularProgressIndicator`, `LinearProgressBar`, `ActivityIndicator` | | — |
 | List/table screen | `PaneScreen`, `PaneToolbar`, `PaneTableCard`, `PaneTableHeader`, `PaneTableRow`, `PaneDetailsHeader`, `PaneMetaStrip` | `table/PaneTable.kt` | — |
 | Settings page | `SettingsSectionCard`, `SettingsToggleRow`, `SettingsActionRow`, `SettingsFieldRow`, `SettingsTextInput` | `SettingsComponents.kt` | — |
@@ -199,7 +204,7 @@ The app's filled button. Use it for any action with a text label, optionally wit
 | Default | Variant fill, 6dp radius, default M3 elevation | — |
 | Hover / Pressed | M3 state layer over the fill | Ripple on press |
 | Focused | M3 focus state layer | Activated with Enter or Space |
-| Disabled | M3 disabled colors (12% fill / 38% content). `Success` uses green at 50%. | Not clickable |
+| Disabled | M3 disabled colors (12% fill / 38% content). | Not clickable |
 | Loading | **No built-in state.** Swap the label for a `CerealCircularProgressIndicator` via `content` and set `enabled = false`. | — |
 
 #### Accessibility
@@ -347,8 +352,8 @@ No variants or interactive states. To make a card clickable, put `Modifier.click
 ### Component: Dialog and ConfirmationDialog
 
 #### Description
-- **`Dialog`**: a modal for custom content, such as a form, details or an import flow. It is a centered `CerealCard` (600×500dp by default) over a 30% black scrim. It has a `TopAppBar` with the title in `headlineSmall` and a close icon button. Clicking outside does **not** close it.
-- **`ConfirmationDialog`**: an M3 `AlertDialog` (at least 400dp wide) with a title, a message and two `CerealTextButton`s (confirm / cancel).
+- **`Dialog`**: a modal for custom content, such as a form, details or an import flow. It is a centered `CerealCard` (600×500dp by default) over a 55% black scrim. It has a `TopAppBar` with the title in `headlineSmall` and a close icon button. Clicking outside does **not** close it.
+- **`ConfirmationDialog`**: an M3 `AlertDialog` (at least 400dp wide) with a title, a message and two `CerealTextButton`s: confirm, and a `Neutral` cancel.
 
 #### Properties: Dialog
 | Property | Type | Default | Description |
@@ -364,11 +369,11 @@ No variants or interactive states. To make a card clickable, put `Modifier.click
 |---|---|---|---|
 | `title` / `message` | `String` | — | |
 | `confirmButtonText` / `dismissButtonText` | `String` | "Confirm" / "Cancel" | Use a verb ("Delete task") instead of "Confirm" |
+| `isDestructive` | `Boolean` | `false` | Colours the confirm label as an error |
 | `onConfirm` / `onDismiss` | `() -> Unit` | — | |
 
 #### Accessibility
 - **Keyboard:** Both take focus when they open, and Tab moves between their controls. `ConfirmationDialog` (`AlertDialog`) closes on Escape. `Dialog` is a plain `Popup` with no key handler, so Escape support isn't verified. Test it before relying on it.
-- **Gap:** In `ConfirmationDialog` both buttons are `Primary` text buttons and look identical. For destructive actions the confirm button isn't marked as dangerous.
 
 #### Do's and Don'ts
 | ✅ Do | ❌ Don't |
@@ -399,4 +404,4 @@ No error variant exists. Errors go through `ErrorResolver` → `ErrorDialog`/`Er
 - **List and table screens:** `PaneScreen(title)` → `PaneToolbar` with `CerealToolbarButton`s → `PaneTableCard` → `PaneTableHeader` + `PaneTableRow`s. Drill-down views swap the toolbar for `PaneDetailsHeader` + `PaneMetaStrip`. Pane padding is 24dp, rows are at least 52dp, and the corner radius is 10dp.
 - **Settings:** `SettingsSectionCard(title)` contains `SettingsToggleRow`, `SettingsActionRow` and `SettingsFieldRow`.
 - **Feedback:** use a snackbar (`CerealSnackbarHost`, brand fill) for transient success. Use `InfoBox`/`WarningBox` for persistent context, `ConfirmationDialog` before destructive actions, and `ErrorResolver` for errors.
-- **Empty and loading:** every list `ViewState` renders `LoadingView` or `EmptyListView(message)`, never a blank pane.
+- **Empty and loading:** every list `ViewState` renders `LoadingView`, `EmptyListView` or `LoadFailedPane`, never a blank pane.

@@ -57,6 +57,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,6 +82,8 @@ import com.cereal.client.presentation.view.CerealCircularProgressIndicator
 import com.cereal.client.presentation.view.CerealText
 import com.cereal.client.presentation.view.CerealTextButton
 import com.cereal.client.presentation.view.CerealTextField
+import com.cereal.client.presentation.view.EmptyListView
+import com.cereal.client.presentation.view.LoadFailedPane
 import com.cereal.client.presentation.view.LoadingView
 import com.cereal.client.presentation.view.chip.Pill
 import com.cereal.client.presentation.view.table.PaneToolbar
@@ -166,40 +170,23 @@ fun MyScriptsScreen(
             }
 
             is LoadState.Error -> {
-                ErrorState(message = loadState.message, onRetry = viewModel::onRetry)
+                LoadFailedPane(message = loadState.message, onRetry = viewModel::onRetry)
             }
 
             is LoadState.NotLoading -> {
                 if (rows.isEmpty()) {
-                    EmptyState(onOpenMarketplace = onOpenMarketplace)
+                    EmptyListView(
+                        title = stringResource(Res.string.my_scripts_empty_title),
+                        message = stringResource(Res.string.my_scripts_empty_message),
+                        icon = Icons.Outlined.Extension,
+                    ) {
+                        CerealButton(onClick = onOpenMarketplace, text = stringResource(Res.string.my_scripts_empty_action_browse))
+                    }
                 } else {
                     ScriptGrid(viewModel = viewModel, installedCount = rows.size)
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ErrorState(
-    message: String,
-    onRetry: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(CerealTheme.spacing.lg, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        CerealText(
-            modifier = Modifier.fillMaxWidth(0.5f),
-            text = message,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        CerealButton(
-            onClick = onRetry,
-            text = stringResource(Res.string.marketplace_retry),
-        )
     }
 }
 
@@ -290,7 +277,6 @@ private fun GridHeader(
                 onValueChange = onQueryChange,
                 modifier = Modifier.widthIn(max = 360.dp).weight(1f, fill = false),
                 placeholder = stringResource(Res.string.my_scripts_search_placeholder),
-                textStyle = CerealTypography.controlLabel,
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Search,
@@ -333,16 +319,17 @@ private fun FilterPill(
         backgroundColor = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surface,
         borderColor = if (selected) MaterialTheme.colorScheme.onSurface else CerealTheme.colorScheme.borderDark,
         onClick = onClick,
-        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+        // One of a set: say which is picked, as color alone shows it.
+        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand).semantics { this.selected = selected },
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-        textStyle = CerealTypography.controlLabel.copy(fontWeight = FontWeight.SemiBold),
+        textStyle = CerealTypography.controlLabel,
     )
 }
 
 @Composable
 private fun IntroStrip(onHide: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, CerealTheme.colorScheme.border),
     ) {
@@ -383,19 +370,19 @@ private fun IntroStep(
                 Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
             CerealText(
                 text = number.toString(),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
         Column {
             CerealText(
                 text = stringResource(title),
-                style = MaterialTheme.typography.titleSmall,
+                style = CerealTypography.rowTitle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             CerealText(
@@ -451,7 +438,7 @@ private fun ScriptCard(
                         Modifier
                     },
                 ),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border =
             BorderStroke(
@@ -505,7 +492,7 @@ private fun ScriptCard(
             } else {
                 CerealText(
                     text = description.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = CerealTheme.colorScheme.contentSecondary,
                     minLines = 2,
                     maxLines = 2,
@@ -579,7 +566,7 @@ private fun NoResults() {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .border(1.dp, CerealTheme.colorScheme.borderDark, RoundedCornerShape(12.dp))
+                .border(1.dp, CerealTheme.colorScheme.borderDark, MaterialTheme.shapes.large)
                 .padding(40.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -601,7 +588,7 @@ private fun UnlistedGroup(
     onRemove: (MyScriptsViewModel.InstalledScriptRow) -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, CerealTheme.colorScheme.border),
     ) {
@@ -624,7 +611,7 @@ private fun UnlistedGroup(
                 )
                 CerealText(
                     text = "${stringResource(Res.string.my_scripts_unlisted_title)} (${rows.size})",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = CerealTypography.rowTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 CerealText(
@@ -661,7 +648,7 @@ private fun UnlistedScriptRow(
         CerealText(
             modifier = Modifier.weight(1f),
             text = row.name,
-            style = MaterialTheme.typography.titleSmall,
+            style = CerealTypography.rowTitle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -699,50 +686,6 @@ private fun UnlistedScriptRow(
     }
 }
 
-@Composable
-private fun EmptyState(onOpenMarketplace: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(40.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, CerealTheme.colorScheme.border, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Extension,
-                contentDescription = null,
-                tint = CerealTheme.colorScheme.contentTertiary,
-                modifier = Modifier.size(28.dp),
-            )
-        }
-        CerealText(
-            text = stringResource(Res.string.my_scripts_empty_title),
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        CerealText(
-            modifier = Modifier.widthIn(max = 420.dp),
-            text = stringResource(Res.string.my_scripts_empty_message),
-            style = MaterialTheme.typography.bodyMedium,
-            color = CerealTheme.colorScheme.contentSecondary,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(CerealTheme.spacing.xxs))
-        CerealButton(
-            onClick = onOpenMarketplace,
-            text = stringResource(Res.string.my_scripts_empty_action_browse),
-            type = CerealButtonType.Primary,
-        )
-    }
-}
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RemoveButton(
@@ -750,7 +693,7 @@ private fun RemoveButton(
     onRemove: () -> Unit,
 ) {
     val button = @Composable {
-        CerealTextButton(onClick = onRemove, enabled = !hasRunningTasks) {
+        CerealTextButton(onClick = onRemove, enabled = !hasRunningTasks, type = CerealButtonType.Neutral) {
             CerealText(text = stringResource(Res.string.marketplace_remove))
         }
     }
@@ -791,7 +734,7 @@ private fun StatusChip(status: MyScriptsViewModel.InstalledScriptStatus?) {
         MyScriptsViewModel.InstalledScriptStatus.RUNNING_TASKS -> {
             ScriptBadge(
                 text = stringResource(Res.string.my_scripts_running_tasks),
-                accent = CerealTheme.colorScheme.success,
+                accent = CerealTheme.colorScheme.warning,
             )
         }
 

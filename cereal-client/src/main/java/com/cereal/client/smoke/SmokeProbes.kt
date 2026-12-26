@@ -1,6 +1,11 @@
 package com.cereal.client.smoke
 
 import com.cereal.client.application.ApplicationConfig
+import com.cereal.client.domain.model.diagnostics.RunTrace
+import com.cereal.client.domain.model.llm.LlmProviderType
+import com.cereal.client.domain.model.logging.LoggingPriority
+import com.cereal.client.domain.model.proxy.ProxyHealthStatus
+import com.cereal.client.domain.model.proxy.ProxyVendor
 import com.cereal.client.infrastructure.bootstrap.BootstrapPreferenceKey
 import com.cereal.client.infrastructure.bootstrap.BootstrapPreferences
 import com.cereal.client.infrastructure.data.datasource.database.KeyValueDataSource
@@ -152,6 +157,31 @@ object SmokeProbes {
                 ProbeOutcome.Pass("round-tripped a bootstrap preference before DI")
             } else {
                 ProbeOutcome.Failed("bootstrap preference read back as $readBack, expected $flipped")
+            }
+        }
+
+    /**
+     * Checks each enum the app reads back from storage with `valueOf`. The JVM finds the constants by calling the
+     * enum's public `values()` reflectively, so an optimized build that made it private throws "X is not an enum class".
+     *
+     * Never call `values()` or `entries` on these enums here: a call from another class keeps `values()` public, and
+     * the probe would then pass while the app is broken.
+     */
+    fun exerciseEnumLookup(): ProbeOutcome =
+        runProbe {
+            val stored =
+                listOf<Enum<*>>(
+                    RunTrace.UploadState.None,
+                    LoggingPriority.INFO,
+                    LlmProviderType.ANTHROPIC,
+                    ProxyHealthStatus.UNKNOWN,
+                    ProxyVendor.MARSPROXIES,
+                )
+            val broken = stored.filter { it.javaClass.enumConstants?.contains(it) != true }
+            if (broken.isEmpty()) {
+                ProbeOutcome.Pass("resolved the constants of ${stored.size} stored enums")
+            } else {
+                ProbeOutcome.Failed("values() is not reachable on: ${broken.joinToString { "${it.javaClass.name} (${it.name})" }}")
             }
         }
 

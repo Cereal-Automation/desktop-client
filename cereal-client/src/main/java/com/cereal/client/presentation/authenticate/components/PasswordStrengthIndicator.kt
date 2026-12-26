@@ -56,7 +56,7 @@ fun PasswordStrengthIndicator(
             CerealText(
                 text = stringResource(Res.string.password_strength),
                 style =
-                    CerealTypography.sectionLabel.copy(color = CerealTheme.colorScheme.contentTertiary),
+                    MaterialTheme.typography.bodySmall.copy(color = CerealTheme.colorScheme.contentTertiary),
             )
 
             val strengthText =
@@ -78,7 +78,7 @@ fun PasswordStrengthIndicator(
             CerealText(
                 text = strengthText,
                 style =
-                    CerealTypography.sectionLabel.copy(color = strengthColor),
+                    MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold, color = strengthColor),
             )
         }
 

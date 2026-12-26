@@ -15,11 +15,15 @@ import com.cereal.client.application.script.TaskSetupLimits
 import com.cereal.client.application.task.JobTaskFactory
 import com.cereal.client.application.task.TaskConfigurationBuilder
 import com.cereal.client.application.task.TaskManager
+import com.cereal.client.application.task.TaskResumer
 import com.cereal.client.domain.model.ScopeLinker
 import com.cereal.client.infrastructure.CerealConfiguration
 import com.cereal.client.infrastructure.data.datasource.discord.DiscordSettings
 import com.cereal.client.infrastructure.di.KoinScopeLinker
 import com.cereal_automation.cereal_client.BuildConfig
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.module
 
 object ApplicationModule {
@@ -76,8 +80,9 @@ object ApplicationModule {
             factory { CoroutinesDispatcherProvider() }
             factory { ScriptSyncManager(get(), get(), get(), get(), get(), get()) }
             factory { ScriptInstanceManager(get(), get(), get()) }
-            factory { UserAuthManager(get(), get(), get(), get(), get(), get(), get()) }
+            factory { UserAuthManager(get(), get(), get(), get(), get(), get(), get(), get()) }
             single { TaskManager(get(), get(), get(), get(), get(), get(), get(), get()) }
+            single { TaskResumer(get(), get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
             single { GoalRunReporter(get(), get(), get(), get()) }
             single { FailureReporter(get(), get(), get(), get()) }
             single { ScriptManager(get(), get(), get(), get()) }

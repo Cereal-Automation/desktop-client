@@ -60,6 +60,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cereal.client.domain.model.script.configuration.ScriptConfigurationItemDefinition
 import com.cereal.client.presentation.theme.CerealTheme
+import com.cereal.client.presentation.theme.CerealTypography
+import com.cereal.client.presentation.theme.tabularNumbers
 import com.cereal.client.presentation.view.CaptionText
 import com.cereal.client.presentation.view.CerealButtonType
 import com.cereal.client.presentation.view.CerealIconButton
@@ -80,6 +82,7 @@ import com.cereal.client.presentation.view.fields.state.SecretTextFieldState
 import com.cereal.client.presentation.view.fields.state.SwitchFieldState
 import com.cereal.client.presentation.view.fields.state.TextFieldState
 import com.cereal.client.presentation.view.rememberSyncedTextFieldState
+import com.cereal.client.presentation.view.table.PaneTableCornerRadius
 import com.cereal_automation.cereal_client.generated.resources.Res
 import com.cereal_automation.cereal_client.generated.resources.add_row
 import com.cereal_automation.cereal_client.generated.resources.import_from_csv
@@ -93,7 +96,7 @@ private val NumberColumnWidth = 35.dp // 28px × 1.25
 private val RemoveColumnWidth = 45.dp // 36px × 1.25
 private val MinCellWidth = 150.dp // 120px × 1.25
 private val CellHeight = 50.dp // 40px × 1.25
-private val TableShape = RoundedCornerShape(15.dp) // 12px × 1.25
+private val TableShape = RoundedCornerShape(PaneTableCornerRadius)
 
 /**
  * A list configuration item as one table: a column per field of the record, a numbered row per entry.
@@ -185,7 +188,7 @@ private fun ListTable(state: ListFieldState) {
             Icon(Icons.Outlined.Add, contentDescription = null, tint = CerealTheme.colorScheme.contentTertiary, modifier = Modifier.size(18.dp))
             CerealText(
                 text = stringResource(Res.string.add_row),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = CerealTypography.rowTitle,
                 color = CerealTheme.colorScheme.contentTertiary,
             )
         }
@@ -216,7 +219,7 @@ private fun HeaderRow(
                     CerealText(
                         text = field.name.uppercase(),
                         modifier = Modifier.weight(1f, fill = false),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        style = CerealTypography.tableHeader,
                         color = CerealTheme.colorScheme.contentTertiary,
                         overflow = TextOverflow.Ellipsis,
                         maxLines = 1,
@@ -224,7 +227,7 @@ private fun HeaderRow(
                     if (!field.isNullable) {
                         CerealText(
                             text = "*",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            style = CerealTypography.tableHeader,
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -265,7 +268,10 @@ private fun TableRow(
         CerealText(
             text = (index + 1).toString(),
             modifier = Modifier.width(NumberColumnWidth),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            style =
+                MaterialTheme.typography.labelSmall
+                    .copy(fontWeight = FontWeight.SemiBold)
+                    .tabularNumbers(),
             color = CerealTheme.colorScheme.contentTertiary,
             textAlign = TextAlign.Center,
         )

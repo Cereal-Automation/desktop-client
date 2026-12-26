@@ -1,5 +1,6 @@
 package com.cereal.client.presentation.tasks
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.dp
 import com.cereal.client.domain.model.task.TaskSetupSort
 import com.cereal.client.domain.model.task.TaskStatus
@@ -82,7 +83,8 @@ data class TaskGroupSection(
     val setups: List<TaskSetupSection>,
 )
 
-/** One task setup in the task list: its header row and its task rows. */
+/** One task setup in the task list: its header row and its task rows. [Immutable] for the same reason as [TaskUiModel]. */
+@Immutable
 data class TaskSetupSection(
     val setupId: String,
     /** The setup's identifier value, or its script name when it has none. */
@@ -100,6 +102,8 @@ data class TaskSetupSection(
     val showStopAll: Boolean,
     /** Start all has something to start. */
     val canStartAll: Boolean,
+    /** The fields to fix before the setup can start, such as after an update of the script; empty when all is well. */
+    val invalidFields: List<String>,
     val menuOptions: List<SetupMenuOption>,
     /** Edit is offered only while none of its tasks runs. */
     val editable: Boolean,
