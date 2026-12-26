@@ -1225,6 +1225,27 @@ class ScriptInstanceDataSourceIntegrationTest {
 
     private enum class Size { SMALL, LARGE }
 
+    /** A task holds the setup as it was when the task was created; the stepper changes the count after that. */
+    @ParameterizedTest
+    @EnumSource(DatabaseImplementation::class)
+    fun `test get script instances of an outdated setup carries the stored concurrent task count`(implementation: DatabaseImplementation) =
+        runTest {
+            setupForImplementation(implementation)
+            try {
+                val group = createTestScriptPackageGroup()
+                scriptInstanceDataSource.createScriptInstanceGroup(testUser, group)
+                val outdated = createTestScriptPackageInstance()
+                scriptInstanceDataSource.addScriptPackageInstance(testUser, outdated, createTestMainScriptInstance(outdated), group.id)
+
+                scriptInstanceDataSource.updateScriptPackageInstance(testUser, outdated.copy(numberOfConcurrentTasks = 3))
+
+                val mainScript = scriptInstanceDataSource.getScriptInstances(testUser, outdated).single()
+                assertEquals(3, mainScript.packageInstance.numberOfConcurrentTasks)
+            } finally {
+                tearDownForImplementation(implementation)
+            }
+        }
+
     private fun listFieldDefinition(
         key: String,
         type: ConfigItemType,

@@ -36,7 +36,7 @@ class SetConcurrentTaskCountInteractor(
         if (params.count < counts.first) throw CannotRemoveRunningTaskException()
         if (params.count > counts.last) throw MaxConcurrentTasksReachedException(counts.last)
         taskSetupLimits.checkEntitlement(setup.definition, setup.mainConfiguration, setup.variantId)
-        scriptInstanceRepository.updateScriptPackageInstance(setup.copy(numberOfConcurrentTasks = params.count))
+        scriptInstanceRepository.setNumberOfConcurrentTasks(setup, params.count)
         if (setup.runsOnDataset()) return
         tasks
             .filterNot { it.status.isRunning() }

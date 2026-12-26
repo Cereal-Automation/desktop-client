@@ -45,6 +45,14 @@ class ScriptInstanceRepositoryImpl(
         scriptInstanceDataSource.updateScriptPackageInstance(userSession.requireUser(), scriptPackageInstance)
     }
 
+    override suspend fun setNumberOfConcurrentTasks(
+        scriptPackageInstance: ScriptPackageInstance,
+        count: Int,
+    ) {
+        // The script scopes stay open: the tasks aren't rebuilt, and theirs are linked to them.
+        scriptInstanceDataSource.updateScriptPackageInstance(userSession.requireUser(), scriptPackageInstance.copy(numberOfConcurrentTasks = count))
+    }
+
     override suspend fun addScriptPackageInstance(
         groupId: String,
         scriptPackageInstance: ScriptPackageInstance,
