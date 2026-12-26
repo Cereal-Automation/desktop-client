@@ -463,6 +463,12 @@ class MyScriptsViewModelTest {
             vm.onRestartTasksChanged(false)
             assertFalse(vm.updateRequest.value?.restartTasks == true)
 
+            // A task that starts while the dialog is open counts too, and the choice stays.
+            KoinJavaComponent.get<TasksRepository>(TasksRepository::class.java).addTask(aTask("late", "com.a", running = true))
+            advanceUntilIdle()
+            assertEquals(2, vm.updateRequest.value?.runningTaskCount)
+            assertFalse(vm.updateRequest.value?.restartTasks == true)
+
             vm.onUpdateDismissed()
             assertNull(vm.updateRequest.value)
         }

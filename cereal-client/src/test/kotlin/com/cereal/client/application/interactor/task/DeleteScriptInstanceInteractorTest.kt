@@ -24,7 +24,7 @@ class DeleteScriptInstanceInteractorTest {
     private fun manager(
         tasksRepository: InMemoryTasksRepository,
         scriptInstanceRepository: InMemoryScriptInstanceRepository,
-    ) = ScriptInstanceManager(taskManager, tasksRepository, scriptInstanceRepository)
+    ) = ScriptInstanceManager(taskManager, tasksRepository, scriptInstanceRepository, mockk(relaxed = true))
 
     @Test
     fun `run should remove the script package instance from the repository`() =

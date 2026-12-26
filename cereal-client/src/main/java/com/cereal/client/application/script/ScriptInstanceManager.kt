@@ -1,15 +1,16 @@
 package com.cereal.client.application.script
 
 import com.cereal.client.application.task.TaskManager
+import com.cereal.client.domain.model.ScopeLinker
 import com.cereal.client.domain.model.script.ScriptPackageInstance
 import com.cereal.client.domain.repository.ScriptInstanceRepository
 import com.cereal.client.domain.repository.TasksRepository
-import kotlinx.coroutines.joinAll
 
 class ScriptInstanceManager(
     private val taskManager: TaskManager,
     private val tasksRepository: TasksRepository,
     private val scriptInstanceRepository: ScriptInstanceRepository,
+    private val scopeLinker: ScopeLinker,
 ) {
     suspend fun deleteScriptInstance(scriptPackageInstance: ScriptPackageInstance) {
         tasksRepository.getTasks(scriptPackageInstance).forEach {
@@ -21,17 +22,19 @@ class ScriptInstanceManager(
     }
 
     /**
-     * Stops the setup's tasks, waits until each has recorded why it stopped, then loads them again on the installed
-     * script. Without the wait a stopped task could still look Running and be restored as interrupted by a shutdown.
+     * Stops the setup's tasks, then loads them again on the installed script.
+     *
+     * @return the ids of the tasks this stopped; one that finished or was stopped by the user first isn't among them.
      */
-    suspend fun reloadScriptInstance(scriptPackageInstance: ScriptPackageInstance) {
-        val tasks = tasksRepository.getTasks(scriptPackageInstance)
-        tasks.forEach { taskManager.stopTask(it.id, reason = STOPPED_FOR_UPDATE_MESSAGE) }
-        tasks.mapNotNull { it.job }.joinAll()
+    suspend fun reloadScriptInstance(scriptPackageInstance: ScriptPackageInstance): Set<String> {
+        val stoppedTaskIds = taskManager.stopTasksForUpdate(scriptPackageInstance)
+        tasksRepository.getTasks(scriptPackageInstance).forEach { task ->
+            scopeLinker.closeScopes(task)
+            // A task that never started isn't stored, so restoring wouldn't replace it: it would keep the old version.
+            if (task.statusHistory.isEmpty()) tasksRepository.removeTask(task)
+        }
         val reloadedScriptInstance = scriptInstanceRepository.getScriptPackageInstance(scriptPackageInstance.id)
         taskManager.restoreTasks(reloadedScriptInstance)
+        return stoppedTaskIds
     }
 }
-
-/** The status a task stops with while its script is updated. */
-const val STOPPED_FOR_UPDATE_MESSAGE = "Stopped while the script updated."

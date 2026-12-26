@@ -42,10 +42,11 @@ class ScriptManager(
         _releasesRequiringClientUpdate.update { it - scriptPackage.manifest.packageName }
     }
 
+    /** @return the ids of the running tasks this stopped. */
     suspend fun updateScript(
         scriptPackage: ScriptPackage,
         release: Release,
-    ) {
+    ): Set<String> {
         val packageName = scriptPackage.manifest.packageName
         // Download the updated version of the script.
         try {
@@ -57,10 +58,9 @@ class ScriptManager(
         _releasesRequiringClientUpdate.update { it - packageName }
 
         // Reload all script instances.
-        scriptInstanceRepository
+        return scriptInstanceRepository
             .getScriptPackageInstances(packageName)
-            .forEach { scriptInstance ->
-                scriptInstanceManager.reloadScriptInstance(scriptInstance)
-            }
+            .flatMap { scriptInstance -> scriptInstanceManager.reloadScriptInstance(scriptInstance) }
+            .toSet()
     }
 }

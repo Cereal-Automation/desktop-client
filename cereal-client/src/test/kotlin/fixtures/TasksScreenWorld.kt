@@ -106,6 +106,8 @@ class TasksScreenWorld(
             override fun linkScriptInstanceToPackage(scriptInstance: ScriptInstance) = Unit
 
             override fun linkTaskToScriptInstance(task: JobTask) = Unit
+
+            override fun closeScopes(task: JobTask) = Unit
         }
 
     val diagnosticsSharing = InMemoryDiagnosticsSharingRepository()
@@ -152,7 +154,7 @@ class TasksScreenWorld(
                 CreateScriptInstanceGroupInteractor(tasksRepository),
                 EditScriptInstanceGroupInteractor(tasksRepository),
                 DeleteTaskGroupInteractor(tasksRepository, taskManager, scriptInstances),
-                DeleteScriptInstanceInteractor(ScriptInstanceManager(taskManager, tasksRepository, scriptInstances)),
+                DeleteScriptInstanceInteractor(ScriptInstanceManager(taskManager, tasksRepository, scriptInstances, noOpScopeLinker)),
                 ChangeScriptPackageInstanceGroupInteractor(scriptInstances),
                 StartTaskInteractor(taskManager),
                 StopTaskInteractor(taskManager),

@@ -79,7 +79,7 @@ object ApplicationModule {
             single<DiscordSettings> { DiscordSettings(get(), get()) }
             factory { CoroutinesDispatcherProvider() }
             factory { ScriptSyncManager(get(), get(), get(), get(), get(), get()) }
-            factory { ScriptInstanceManager(get(), get(), get()) }
+            factory { ScriptInstanceManager(get(), get(), get(), get()) }
             factory { UserAuthManager(get(), get(), get(), get(), get(), get(), get(), get()) }
             single { TaskManager(get(), get(), get(), get(), get(), get(), get(), get()) }
             single { TaskResumer(get(), get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
