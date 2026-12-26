@@ -8,28 +8,29 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-class GetPackagesWithRunningTasksInteractorTest {
+class GetRunningTaskCountsInteractorTest {
     @Test
-    fun `emits set of packages with at least one running task`() =
+    fun `emits the number of running tasks per package`() =
         runTest {
             val tasksRepository = InMemoryTasksRepository()
             tasksRepository.addAllTasks(
                 listOf(
                     aTask("t1", "com.a", running = true),
-                    aTask("t2", "com.a", running = false),
+                    aTask("t2", "com.a", running = true),
+                    aTask("t5", "com.a", running = false),
                     aTask("t3", "com.b", running = false),
                     aTask("t4", "com.c", running = true),
                 ),
             )
 
-            val interactor = GetPackagesWithRunningTasksInteractor(tasksRepository)
+            val interactor = GetRunningTaskCountsInteractor(tasksRepository)
             val result = interactor.run(Interactor.None()).first()
 
-            assertEquals(setOf("com.a", "com.c"), result)
+            assertEquals(mapOf("com.a" to 2, "com.c" to 1), result)
         }
 
     @Test
-    fun `emits empty set when no tasks are running`() =
+    fun `emits an empty map when no tasks are running`() =
         runTest {
             val tasksRepository = InMemoryTasksRepository()
             tasksRepository.addAllTasks(
@@ -39,9 +40,9 @@ class GetPackagesWithRunningTasksInteractorTest {
                 ),
             )
 
-            val interactor = GetPackagesWithRunningTasksInteractor(tasksRepository)
+            val interactor = GetRunningTaskCountsInteractor(tasksRepository)
             val result = interactor.run(Interactor.None()).first()
 
-            assertEquals(emptySet<String>(), result)
+            assertEquals(emptyMap<String, Int>(), result)
         }
 }

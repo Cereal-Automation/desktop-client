@@ -635,6 +635,31 @@
     <string name="my_scripts_unlisted_message">Your team's own scripts, and scripts that were taken off the marketplace.</string>
     <string name="my_scripts_no_results">No installed script matches your search or filter.</string>
     <string name="my_scripts_offline">Couldn't reach the marketplace, so some descriptions are missing.</string>
+    <string name="my_scripts_update">Update</string>
+    <string name="my_scripts_updating">Updating…</string>
+    <string name="my_scripts_update_title">Update %1$s to %2$s?</string>
+    <string name="my_scripts_update_no_tasks">No tasks of this script are running, so nothing stops. The new version installs right away.</string>
+    <plurals name="my_scripts_update_running">
+        <item quantity="one">%1$d running task stops while the new version installs.</item>
+        <item quantity="other">%1$d running tasks stop while the new version installs.</item>
+    </plurals>
+    <string name="my_scripts_update_restart">Restart these tasks after the update</string>
+    <string name="my_scripts_update_restart_hint">A task whose settings don't fit the new version stays stopped.</string>
+    <string name="my_scripts_update_whats_new">What's new</string>
+    <string name="my_scripts_updated">%1$s is updated to %2$s.</string>
+    <plurals name="my_scripts_updated_restarted">
+        <item quantity="one">%1$d task is running again.</item>
+        <item quantity="other">%1$d tasks are running again.</item>
+    </plurals>
+    <plurals name="my_scripts_updated_attention">
+        <item quantity="one">%1$d task didn't restart. Open it in Tasks to see why.</item>
+        <item quantity="other">%1$d tasks didn't restart. Open them in Tasks to see why.</item>
+    </plurals>
+    <plurals name="my_scripts_updated_stopped">
+        <item quantity="one">%1$d task stays stopped. Start it again in Tasks.</item>
+        <item quantity="other">%1$d tasks stay stopped. Start them again in Tasks.</item>
+    </plurals>
+    <string name="my_scripts_update_notice_close">Close</string>
     <string name="tasks_empty_title">No task setups yet</string>
     <string name="tasks_empty_message">A task setup runs a ready-made script with your settings.</string>
     <string name="tasks_empty_home_link">or describe a goal on Home</string>

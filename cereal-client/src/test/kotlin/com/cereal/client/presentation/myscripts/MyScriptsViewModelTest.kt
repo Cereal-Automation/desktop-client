@@ -385,7 +385,10 @@ class MyScriptsViewModelTest {
                             installed("com.b", "B"),
                             installed("com.c", "C"),
                         ),
-                    marketplace = InMemoryMarketplaceProvider(listOf(listing("com.a", versionCode = 2), listing("com.b"), listing("com.c"))),
+                    marketplace =
+                        InMemoryMarketplaceProvider(
+                            listOf(listing("com.a", versionCode = 2), listing("com.b"), listing("com.c")),
+                        ),
                     runningPackages = listOf("com.a", "com.b"),
                 )
 
@@ -437,6 +440,103 @@ class MyScriptsViewModelTest {
             assertFalse(vm.showIntro.value)
             val preferences = KoinJavaComponent.get<ApplicationPreferenceRepository>(ApplicationPreferenceRepository::class.java)
             assertTrue(preferences.isMyScriptsIntroDismissed().first())
+        }
+
+    @Test
+    fun `an update asks first how many running tasks stop, with restart on`() =
+        runTest(dispatcher) {
+            val vm =
+                createViewModel(
+                    installed = listOf(installed("com.a", "A", versionCode = 1)),
+                    marketplace = InMemoryMarketplaceProvider(listOf(listing("com.a", title = "Alpha", versionCode = 2))),
+                    runningPackages = listOf("com.a"),
+                )
+
+            vm.onUpdateClicked(vm.rows.value.single())
+
+            val request = vm.updateRequest.value
+            assertEquals("Alpha", request?.scriptName)
+            assertEquals("1.0.2", request?.versionName)
+            assertEquals(1, request?.runningTaskCount)
+            assertTrue(request?.restartTasks == true)
+
+            vm.onRestartTasksChanged(false)
+            assertFalse(vm.updateRequest.value?.restartTasks == true)
+
+            // A task that starts while the dialog is open counts too, and the choice stays.
+            KoinJavaComponent.get<TasksRepository>(TasksRepository::class.java).addTask(aTask("late", "com.a", running = true))
+            advanceUntilIdle()
+            assertEquals(2, vm.updateRequest.value?.runningTaskCount)
+            assertFalse(vm.updateRequest.value?.restartTasks == true)
+
+            vm.onUpdateDismissed()
+            assertNull(vm.updateRequest.value)
+        }
+
+    @Test
+    fun `no update is offered for a script that is up to date`() =
+        runTest(dispatcher) {
+            val vm =
+                createViewModel(
+                    installed = listOf(installed("com.a", "A", versionCode = 2)),
+                    marketplace = InMemoryMarketplaceProvider(listOf(listing("com.a", versionCode = 2))),
+                )
+
+            val row = vm.rows.value.single()
+            assertNull(row.updateRelease)
+            vm.onUpdateClicked(row)
+            assertNull(vm.updateRequest.value)
+        }
+
+    @Test
+    fun `a confirmed update installs the release and says so`() =
+        runTest(dispatcher) {
+            val vm =
+                createViewModel(
+                    installed = listOf(installed("com.a", "A", versionCode = 1)),
+                    marketplace = InMemoryMarketplaceProvider(listOf(listing("com.a", title = "Alpha", versionCode = 2))),
+                )
+
+            vm.onUpdateClicked(vm.rows.value.single())
+            vm.onUpdateConfirmed()
+            advanceUntilIdle()
+
+            assertNull(vm.updateRequest.value)
+            assertFalse(
+                vm.rows.value
+                    .single()
+                    .isUpdating,
+            )
+            val notice = vm.updateNotice.value
+            assertEquals("Alpha", notice?.scriptName)
+            assertEquals("1.0.2", notice?.versionName)
+            assertEquals(0, notice?.stoppedTasks)
+
+            vm.onDismissUpdateNotice()
+            assertNull(vm.updateNotice.value)
+        }
+
+    @Test
+    fun `a rejected update shows no notice and leaves the script as it was`() =
+        runTest(dispatcher) {
+            val vm =
+                createViewModel(
+                    installed = listOf(installed("com.a", "A", versionCode = 1)),
+                    marketplace = InMemoryMarketplaceProvider(listOf(listing("com.a", versionCode = 2))),
+                    installProvider = RejectingInstallProvider,
+                )
+
+            vm.onUpdateClicked(vm.rows.value.single())
+            vm.onUpdateConfirmed()
+            advanceUntilIdle()
+
+            assertNull(vm.updateNotice.value)
+            assertEquals(
+                InstalledScriptStatus.CLIENT_UPDATE_REQUIRED,
+                vm.rows.value
+                    .single()
+                    .status,
+            )
         }
 
     private suspend fun TestScope.createViewModel(

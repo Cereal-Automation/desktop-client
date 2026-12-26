@@ -42,7 +42,7 @@ import com.cereal.client.application.interactor.files.ReadListFileInteractor
 import com.cereal.client.application.interactor.files.ReadProxyFileInteractor
 import com.cereal.client.application.interactor.marketplace.GetMarketplaceListingsInteractor
 import com.cereal.client.application.interactor.marketplace.GetMarketplaceScriptsInteractor
-import com.cereal.client.application.interactor.marketplace.GetPackagesWithRunningTasksInteractor
+import com.cereal.client.application.interactor.marketplace.GetRunningTaskCountsInteractor
 import com.cereal.client.application.interactor.marketplace.HasRunningTasksForScriptInteractor
 import com.cereal.client.application.interactor.marketplace.InstallMarketplaceScriptInteractor
 import com.cereal.client.application.interactor.marketplace.IsScriptInstalledInteractor
@@ -79,6 +79,7 @@ import com.cereal.client.application.interactor.script.ReportScriptIssueInteract
 import com.cereal.client.application.interactor.script.StartChildScriptInteractor
 import com.cereal.client.application.interactor.script.StartScriptInteractor
 import com.cereal.client.application.interactor.script.SyncScriptsOnScriptSelectionInteractor
+import com.cereal.client.application.interactor.script.UpdateScriptInteractor
 import com.cereal.client.application.interactor.settings.GetApplicationPreferencesSettingsInteractor
 import com.cereal.client.application.interactor.settings.OpenFileInteractor
 import com.cereal.client.application.interactor.settings.OpenUrlInteractor
@@ -242,8 +243,9 @@ object InteractorModule {
             factory { IsScriptInstalledInteractor(get()) }
             factory { RemoveMarketplaceScriptInteractor(get(), get(), get(), get()) }
             factory { HasRunningTasksForScriptInteractor(get()) }
-            factory { GetPackagesWithRunningTasksInteractor(get()) }
+            factory { GetRunningTaskCountsInteractor(get()) }
             factory { GetReleasesRequiringClientUpdateInteractor(get()) }
+            factory { UpdateScriptInteractor(get(), get(), get(), get()) }
             // Auth
             factory { AuthenticateInteractor(get()) }
             factory { AuthenticateGuestInteractor(get()) }

@@ -9,12 +9,14 @@ import com.cereal.client.application.agent.canUninstall
 import com.cereal.client.application.interactor.app.ObserveMyScriptsIntroDismissedInteractor
 import com.cereal.client.application.interactor.app.SetMyScriptsIntroDismissedInteractor
 import com.cereal.client.application.interactor.marketplace.GetMarketplaceListingsInteractor
-import com.cereal.client.application.interactor.marketplace.GetPackagesWithRunningTasksInteractor
+import com.cereal.client.application.interactor.marketplace.GetRunningTaskCountsInteractor
 import com.cereal.client.application.interactor.marketplace.RemoveMarketplaceScriptInteractor
 import com.cereal.client.application.interactor.script.GetReleasesRequiringClientUpdateInteractor
 import com.cereal.client.application.interactor.script.GetScriptsInteractor
 import com.cereal.client.application.interactor.script.GetSdkVersionInteractor
+import com.cereal.client.application.interactor.script.UpdateScriptInteractor
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
+import com.cereal.client.domain.model.script.Release
 import com.cereal.client.domain.model.script.ScriptFeature
 import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.model.script.entryIds
@@ -31,17 +33,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.swiftzer.semver.SemVer
 
-// Constructor parameters are injected dependencies and screen arguments.
-@Suppress("LongParameterList")
+// Constructor parameters are injected dependencies and screen arguments; each function is one user action on the page.
+@Suppress("TooManyFunctions", "LongParameterList")
 class MyScriptsViewModel(
     private val scope: CoroutineScope,
     private val dispatcherProvider: CoroutinesDispatcherProvider,
     private val getScriptsInteractor: GetScriptsInteractor,
     private val getSdkVersionInteractor: GetSdkVersionInteractor,
-    private val getPackagesWithRunningTasksInteractor: GetPackagesWithRunningTasksInteractor,
+    private val getRunningTaskCountsInteractor: GetRunningTaskCountsInteractor,
     private val getReleasesRequiringClientUpdateInteractor: GetReleasesRequiringClientUpdateInteractor,
     private val getMarketplaceListingsInteractor: GetMarketplaceListingsInteractor,
     private val removeMarketplaceScriptInteractor: RemoveMarketplaceScriptInteractor,
+    private val updateScriptInteractor: UpdateScriptInteractor,
     private val observeMyScriptsIntroDismissedInteractor: ObserveMyScriptsIntroDismissedInteractor,
     private val setMyScriptsIntroDismissedInteractor: SetMyScriptsIntroDismissedInteractor,
     private val errorResolver: ErrorResolver,
@@ -65,7 +68,8 @@ class MyScriptsViewModel(
         val scriptPackage: ScriptPackage,
         val listing: MarketplaceScript?,
         val status: InstalledScriptStatus?,
-        val hasRunningTasks: Boolean,
+        /** How many of this package's tasks run; the variants of a package share them. */
+        val runningTaskCount: Int,
         val isRemoving: Boolean,
         /** The marketplace lookup for this script hasn't finished yet, so it may still gain a listing. */
         val isListingLoading: Boolean,
@@ -73,7 +77,11 @@ class MyScriptsViewModel(
         val variantId: String? = null,
         /** The marketplace lookup for this script failed (e.g. offline), so it is unknown whether it has a listing. */
         val isListingUnknown: Boolean = false,
+        /** The package's update is downloading and installing. */
+        val isUpdating: Boolean = false,
     ) {
+        val hasRunningTasks: Boolean get() = runningTaskCount > 0
+
         /**
          * The marketplace has no listing for this script: a team or development script, or one taken off the
          * marketplace. Not decided while the lookup is pending or failed, so an offline client doesn't move every row.
@@ -94,6 +102,10 @@ class MyScriptsViewModel(
                     .joinToString(" ")
                     .lowercase()
 
+        /** The release an update installs: offered only when the listing has a newer one this client can run. */
+        val updateRelease: Release?
+            get() = listing?.latestRelease?.takeIf { status == InstalledScriptStatus.UPDATE_AVAILABLE && !isUpdating }
+
         /** Only rows with a marketplace listing can open the script detail dialog. */
         val isClickable: Boolean get() = listing != null
 
@@ -105,7 +117,8 @@ class MyScriptsViewModel(
     }
 
     private val installedScripts = mutableStateOf<List<ScriptPackage>>(emptyList())
-    private val packagesWithRunningTasks = mutableStateOf<Set<String>>(emptySet())
+    private val runningTaskCounts = mutableStateOf<Map<String, Int>>(emptyMap())
+    private val updatingPackages = mutableStateOf<Set<String>>(emptySet())
     private val releasesRequiringClientUpdate = mutableStateOf<Map<String, Long>>(emptyMap())
     private val listings = mutableStateOf<Map<String, MarketplaceScript>>(emptyMap())
     private val sdkVersion = mutableStateOf<SemVer?>(null)
@@ -130,16 +143,17 @@ class MyScriptsViewModel(
                 .map { (pkg, variantId) ->
                     val packageName = pkg.manifest.packageName
                     val listing = listings.value[packageName]
-                    val running = packageName in packagesWithRunningTasks.value
+                    val runningCount = runningTaskCounts.value[packageName] ?: 0
                     InstalledScriptRow(
                         scriptPackage = pkg,
                         listing = listing,
-                        status = statusOf(pkg, listing, running),
-                        hasRunningTasks = running,
+                        status = statusOf(pkg, listing, runningCount > 0),
+                        runningTaskCount = runningCount,
                         isRemoving = packageName in removingPackages.value,
                         isListingLoading = packageName in pendingListingLookups.value,
                         variantId = variantId,
                         isListingUnknown = packageName in failedListingLookups.value,
+                        isUpdating = packageName in updatingPackages.value,
                     )
                 }.sortedBy { it.name.lowercase() }
         }
@@ -174,6 +188,15 @@ class MyScriptsViewModel(
     // The variant of the row whose detail is open, so starting from it opens that variant.
     private var selectedVariantId: String? = null
     val confirmRemoveTarget = mutableStateOf<ScriptPackage?>(null)
+
+    /** The update the user is asked to confirm. */
+    val updateRequest = mutableStateOf<UpdateRequest?>(null)
+
+    // The release the open update dialog installs.
+    private var pendingRelease: Release? = null
+
+    /** What the last update did, shown above the grid until closed. */
+    val updateNotice = mutableStateOf<UpdateNotice?>(null)
     val errorAction = errorResolver.errorAction
 
     init {
@@ -195,10 +218,12 @@ class MyScriptsViewModel(
         }
         loadScripts()
         scope.launch(dispatcherProvider.io) {
-            getPackagesWithRunningTasksInteractor(Interactor.None()).collectLatest { result ->
+            getRunningTaskCountsInteractor(Interactor.None()).collectLatest { result ->
                 withContext(dispatcherProvider.main) {
                     if (result is SuspendableResult.Success) {
-                        packagesWithRunningTasks.value = result.value
+                        runningTaskCounts.value = result.value
+                        // Tasks can start or finish while the dialog is open.
+                        updateRequest.value = updateRequest.value?.let { it.copy(runningTaskCount = result.value[it.packageName] ?: 0) }
                     }
                 }
             }
@@ -323,6 +348,68 @@ class MyScriptsViewModel(
         this.onStartNewInstance.invoke(ScriptRequest(publicIdentifier, selectedVariantId))
     }
 
+    /** Asks to confirm the update; its running tasks stop while it installs. */
+    fun onUpdateClicked(row: InstalledScriptRow) {
+        val release = row.updateRelease ?: return
+        pendingRelease = release
+        updateRequest.value =
+            UpdateRequest(
+                packageName = row.scriptPackage.manifest.packageName,
+                scriptName = row.listing?.title ?: row.scriptPackage.manifest.name,
+                versionName = release.versionName,
+                releaseNotes = release.releaseNotes,
+                runningTaskCount = row.runningTaskCount,
+            )
+    }
+
+    fun onRestartTasksChanged(restart: Boolean) {
+        updateRequest.value = updateRequest.value?.copy(restartTasks = restart)
+    }
+
+    fun onUpdateDismissed() {
+        updateRequest.value = null
+        pendingRelease = null
+    }
+
+    fun onUpdateConfirmed() {
+        val request = updateRequest.value ?: return
+        val release = pendingRelease ?: return
+        updateRequest.value = null
+        pendingRelease = null
+        updateNotice.value = null
+        updatingPackages.value = updatingPackages.value + request.packageName
+
+        scope.launch(dispatcherProvider.io) {
+            updateScriptInteractor(
+                UpdateScriptInteractor.Params(request.packageName, release, restartTasks = request.restartTasks),
+            ) { result ->
+                withContext(dispatcherProvider.main) {
+                    updatingPackages.value = updatingPackages.value - request.packageName
+                    when (result) {
+                        is SuspendableResult.Success -> {
+                            updateNotice.value =
+                                UpdateNotice(
+                                    scriptName = request.scriptName,
+                                    versionName = request.versionName,
+                                    stoppedTasks = result.value.stoppedTasks,
+                                    restartedTasks = result.value.restartedTasks,
+                                    restartWasOn = request.restartTasks,
+                                )
+                        }
+
+                        is SuspendableResult.Failure -> {
+                            errorResolver.setError(result.error)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun onDismissUpdateNotice() {
+        updateNotice.value = null
+    }
+
     fun onRemoveClicked(scriptPackage: ScriptPackage) {
         confirmRemoveTarget.value = scriptPackage
     }
@@ -357,3 +444,27 @@ private fun MyScriptsViewModel.InstalledScriptRow.matches(filter: MyScriptsViewM
         MyScriptsViewModel.Filter.UPDATES -> hasUpdate
         MyScriptsViewModel.Filter.RUNNING -> hasRunningTasks
     }
+
+/** An update waiting for the user's go-ahead. */
+data class UpdateRequest(
+    val packageName: String,
+    val scriptName: String,
+    val versionName: String,
+    val releaseNotes: String?,
+    /** Tasks that stop when the update installs. */
+    val runningTaskCount: Int,
+    /** Start the stopped tasks again on the new version; on by default. */
+    val restartTasks: Boolean = true,
+)
+
+/** The outcome of a finished update. */
+data class UpdateNotice(
+    val scriptName: String,
+    val versionName: String,
+    val stoppedTasks: Int,
+    val restartedTasks: Int,
+    val restartWasOn: Boolean,
+) {
+    /** Tasks that were asked to restart but didn't; each says why in its status. */
+    val tasksNeedingAttention: Int get() = if (restartWasOn) stoppedTasks - restartedTasks else 0
+}

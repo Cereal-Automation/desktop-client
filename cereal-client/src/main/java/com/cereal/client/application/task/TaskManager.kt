@@ -109,7 +109,10 @@ class TaskManager(
         withTimeoutOrNull(QUIT_TIMEOUT) { running.mapNotNull { it.job }.joinAll() }
         running.forEach {
             if (tasksRepository.getTask(it.id)?.status is TaskStatus.Running) {
-                tasksRepository.addStatusHistory(it.id, TaskStatus.Idle("Stopped because Cereal was closed.", timestamp = Clock.System.now()))
+                tasksRepository.addStatusHistory(
+                    it.id,
+                    TaskStatus.Idle("Stopped because Cereal was closed.", timestamp = Clock.System.now()),
+                )
             }
         }
     }
@@ -264,9 +267,13 @@ class TaskManager(
     }
 
     /**
-     * Cancels a running task. When the task isn't running this method won't do anything.
+     * Cancels a running task; [reason] becomes the status it stops with. When the task isn't running this method won't
+     * do anything.
      */
-    suspend fun stopTask(id: String) {
+    suspend fun stopTask(
+        id: String,
+        reason: String = STOPPED_BY_USER_MESSAGE,
+    ) {
         val task = tasksRepository.getTask(id) ?: return
         // Only proceed if the task is actually running
         if (!task.status.isRunning()) return
@@ -276,8 +283,29 @@ class TaskManager(
             cancelUserInteraction(id, userInteraction)
         }
 
-        val message = "Task stopped by user"
-        task.job?.cancel(CancellationException(message))
+        task.job?.cancel(CancellationException(reason))
+    }
+
+    /**
+     * Stops the setup's running tasks because its script updates, and waits until each has recorded why. Without the wait
+     * a stopped task could still look Running and be restored as interrupted by a shutdown.
+     *
+     * @return the ids of the tasks this stopped. A task that finished by itself, or that the user stopped, isn't among
+     * them: starting it again would repeat work nobody asked to repeat.
+     */
+    suspend fun stopTasksForUpdate(scriptPackageInstance: ScriptPackageInstance): Set<String> {
+        val stopped = mutableSetOf<String>()
+        // Repeats because a task that finishes meanwhile starts the setup's next one.
+        while (true) {
+            // Under the lock, so a start in progress has set its job.
+            val unfinished =
+                startTaskMutex.withLock { tasksRepository.getTasks(scriptPackageInstance) }.filter { it.job?.isCompleted == false }
+            if (unfinished.isEmpty()) break
+            stopped += unfinished.filter { it.job?.isActive == true }.map { it.id }
+            unfinished.forEach { stopTask(it.id, reason = STOPPED_FOR_UPDATE_MESSAGE) }
+            unfinished.mapNotNull { it.job }.joinAll()
+        }
+        return stopped.filter { tasksRepository.getTask(it)?.status is TaskStatus.Idle }.toSet()
     }
 
     private suspend fun cancelUserInteraction(
@@ -329,3 +357,6 @@ class TaskManager(
         val QUIT_TIMEOUT = 5.seconds
     }
 }
+
+private const val STOPPED_BY_USER_MESSAGE = "Task stopped by user"
+private const val STOPPED_FOR_UPDATE_MESSAGE = "Stopped while the script updated."
