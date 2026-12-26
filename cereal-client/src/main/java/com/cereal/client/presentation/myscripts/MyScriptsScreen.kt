@@ -11,9 +11,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,11 +26,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cereal.client.presentation.error.errorView
@@ -210,52 +211,80 @@ private fun ScriptGrid(
     val unlistedRows = viewModel.unlistedRows.value
     val anyListingUnknown = marketplaceRows.any { it.isListingUnknown }
 
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = CardMinWidth),
-        contentPadding = PaddingValues(CerealTheme.spacing.xxl),
-        horizontalArrangement = Arrangement.spacedBy(CerealTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(CerealTheme.spacing.lg),
-    ) {
-        fullWidth("header") {
-            GridHeader(
-                installedCount = installedCount,
-                query = viewModel.searchQuery.value,
-                onQueryChange = viewModel::onSearchQueryChanged,
-                filter = viewModel.filter.value,
-                counts = viewModel.filterCounts.value,
-                onFilterChange = viewModel::onFilterChanged,
-            )
+    // A lazy grid sizes each card to its own content; rows of cards give the cards of a row one height.
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val padding = CerealTheme.spacing.xxl
+        val gap = CerealTheme.spacing.lg
+        val columns = maxOf(1, ((maxWidth - padding * 2 + gap) / (CardMinWidth + gap)).toInt())
+        LazyColumn(
+            contentPadding = PaddingValues(padding),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            scriptGridItems(viewModel, marketplaceRows, unlistedRows, anyListingUnknown, installedCount, columns, gap)
         }
-        viewModel.updateNotice.value?.let { notice ->
-            fullWidth("update-notice") { UpdateNoticeStrip(notice = notice, onClose = viewModel::onDismissUpdateNotice) }
-        }
-        if (viewModel.showIntro.value) {
-            fullWidth("intro") { IntroStrip(onHide = viewModel::onDismissIntro) }
-        }
-        if (anyListingUnknown) {
-            fullWidth("offline") { OfflineNotice() }
-        }
-        items(marketplaceRows, key = { "card:${it.key}" }) { row ->
-            ScriptCard(
-                row = row,
-                onOpen = { viewModel.onRowClicked(row) },
-                onCreateTask = { viewModel.onCreateTask(row) },
-                onUpdate = { viewModel.onUpdateClicked(row) },
-            )
-        }
-        if (marketplaceRows.isEmpty() && unlistedRows.isEmpty()) {
-            fullWidth("no-results") { NoResults() }
-        }
-        if (unlistedRows.isNotEmpty()) {
-            fullWidth("unlisted") {
-                UnlistedGroup(
-                    rows = unlistedRows,
-                    expanded = viewModel.isUnlistedGroupExpanded.value,
-                    onToggle = viewModel::onToggleUnlistedGroup,
-                    onCreateTask = viewModel::onCreateTask,
-                    onRemove = { viewModel.onRemoveClicked(it.scriptPackage) },
-                )
+    }
+}
+
+@Suppress("LongParameterList")
+private fun LazyListScope.scriptGridItems(
+    viewModel: MyScriptsViewModel,
+    marketplaceRows: List<MyScriptsViewModel.InstalledScriptRow>,
+    unlistedRows: List<MyScriptsViewModel.InstalledScriptRow>,
+    anyListingUnknown: Boolean,
+    installedCount: Int,
+    columns: Int,
+    gap: Dp,
+) {
+    fullWidth("header") {
+        GridHeader(
+            installedCount = installedCount,
+            query = viewModel.searchQuery.value,
+            onQueryChange = viewModel::onSearchQueryChanged,
+            filter = viewModel.filter.value,
+            counts = viewModel.filterCounts.value,
+            onFilterChange = viewModel::onFilterChanged,
+        )
+    }
+    viewModel.updateNotice.value?.let { notice ->
+        fullWidth("update-notice") { UpdateNoticeStrip(notice = notice, onClose = viewModel::onDismissUpdateNotice) }
+    }
+    if (viewModel.showIntro.value) {
+        fullWidth("intro") { IntroStrip(onHide = viewModel::onDismissIntro) }
+    }
+    if (anyListingUnknown) {
+        fullWidth("offline") { OfflineNotice() }
+    }
+    items(marketplaceRows.chunked(columns), key = { cards -> "cards:${cards.first().key}" }) { cards ->
+        Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            cards.forEach { row ->
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    ScriptCard(
+                        row = row,
+                        onOpen = { viewModel.onRowClicked(row) },
+                        onCreateTask = { viewModel.onCreateTask(row) },
+                        onUpdate = { viewModel.onUpdateClicked(row) },
+                    )
+                }
             }
+            // Keep the cards of a short last row as wide as the others.
+            repeat(columns - cards.size) { Spacer(modifier = Modifier.weight(1f)) }
+        }
+    }
+    if (marketplaceRows.isEmpty() && unlistedRows.isEmpty()) {
+        fullWidth("no-results") { NoResults() }
+    }
+    if (unlistedRows.isNotEmpty()) {
+        fullWidth("unlisted") {
+            UnlistedGroup(
+                rows = unlistedRows,
+                expanded = viewModel.isUnlistedGroupExpanded.value,
+                onToggle = viewModel::onToggleUnlistedGroup,
+                onCreateTask = viewModel::onCreateTask,
+                onRemove = { viewModel.onRemoveClicked(it.scriptPackage) },
+            )
         }
     }
 }
@@ -263,10 +292,10 @@ private fun ScriptGrid(
 private val MyScriptsViewModel.InstalledScriptRow.key: String
     get() = "${scriptPackage.manifest.packageName}:${variantId.orEmpty()}"
 
-private fun LazyGridScope.fullWidth(
+private fun LazyListScope.fullWidth(
     key: String,
     content: @Composable () -> Unit,
-) = item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
+) = item(key = key) { content() }
 
 @Composable
 private fun GridHeader(
