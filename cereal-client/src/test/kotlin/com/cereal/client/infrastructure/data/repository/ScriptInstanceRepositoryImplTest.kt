@@ -17,6 +17,7 @@ import com.cereal.client.infrastructure.data.datasource.database.ScriptInstanceD
 import com.cereal.client.infrastructure.data.datasource.filesystem.FileSystemScriptsDataSource
 import com.cereal.client.infrastructure.data.datasource.filesystem.ManifestDefinition
 import com.cereal.client.infrastructure.data.datasource.filesystem.ScriptPackageDefinition
+import com.cereal.client.infrastructure.di.KoinScopeLinker
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -26,11 +27,13 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -239,6 +242,22 @@ class ScriptInstanceRepositoryImplTest {
                 listOf(instance),
                 repository.getScriptPackageInstancesInGroup(ScriptPackageGroup("group-2", "Other")),
             )
+        }
+
+    /** A task's scope links to its script's when the task is created, so closing that one breaks a task not started yet. */
+    @Test
+    fun `setNumberOfConcurrentTasks keeps the script scope its tasks are linked to`() =
+        runTest {
+            seedDefinitions("com.example.script")
+            val instance = aScriptPackageInstance("instance-1", "com.example.script")
+            val main = mainInstanceFor(instance)
+            repository.addScriptPackageInstance("group-1", instance, main)
+            KoinScopeLinker().linkScriptInstanceToPackage(main)
+            val scriptScope = GlobalContext.get().getScope(main.id)
+
+            repository.setNumberOfConcurrentTasks(instance, 3)
+
+            assertFalse(scriptScope.closed)
         }
 
     private fun aScriptPackageInstance(

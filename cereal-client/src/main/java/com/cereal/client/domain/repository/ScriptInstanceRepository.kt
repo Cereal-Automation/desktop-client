@@ -32,6 +32,15 @@ interface ScriptInstanceRepository {
      */
     suspend fun updateScriptPackageInstance(scriptPackageInstance: ScriptPackageInstance)
 
+    /**
+     * Stores [count] as the number of concurrent tasks of [scriptPackageInstance]. Unlike [updateScriptPackageInstance],
+     * its existing tasks, running ones too, stay usable without being rebuilt.
+     */
+    suspend fun setNumberOfConcurrentTasks(
+        scriptPackageInstance: ScriptPackageInstance,
+        count: Int,
+    )
+
     suspend fun addScriptPackageInstance(
         groupId: String,
         scriptPackageInstance: ScriptPackageInstance,

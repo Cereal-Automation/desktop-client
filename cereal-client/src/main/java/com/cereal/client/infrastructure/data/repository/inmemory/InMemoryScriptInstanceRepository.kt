@@ -89,6 +89,11 @@ class InMemoryScriptInstanceRepository : ScriptInstanceRepository {
             }
     }
 
+    override suspend fun setNumberOfConcurrentTasks(
+        scriptPackageInstance: ScriptPackageInstance,
+        count: Int,
+    ) = updateScriptPackageInstance(scriptPackageInstance.copy(numberOfConcurrentTasks = count))
+
     override suspend fun addScriptPackageInstance(
         groupId: String,
         scriptPackageInstance: ScriptPackageInstance,

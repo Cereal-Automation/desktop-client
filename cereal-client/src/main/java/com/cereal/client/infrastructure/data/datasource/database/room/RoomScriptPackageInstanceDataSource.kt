@@ -306,6 +306,12 @@ class RoomScriptPackageInstanceDataSource(
         val dao = roomDatabases.getUserDatabase(user).scriptInstanceDao()
         val packageId = UUID.fromString(scriptPackageInstance.id)
 
+        // The caller's setup may be older than the last stepper change (a task keeps the one it was created with).
+        val setup =
+            scriptPackageInstance.copy(
+                numberOfConcurrentTasks = dao.getScriptPackageById(packageId)?.numberOfConcurrentTasks ?: scriptPackageInstance.numberOfConcurrentTasks,
+            )
+
         // Get main script
         val mainScriptEntity =
             dao.getMainScriptByPackageId(packageId)
@@ -322,7 +328,7 @@ class RoomScriptPackageInstanceDataSource(
             scriptInstanceMapper.mapMainScript(
                 mainScriptEntity,
                 mainScriptConfigurationItems,
-                scriptPackageInstance,
+                setup,
                 user,
             )
 
@@ -343,7 +349,7 @@ class RoomScriptPackageInstanceDataSource(
                 mainScriptEntity.id,
                 childrenByParent,
                 parametersByScriptId,
-                scriptPackageInstance,
+                setup,
                 mainScript,
                 user,
             )
