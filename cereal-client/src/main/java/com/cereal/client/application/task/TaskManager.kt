@@ -109,7 +109,10 @@ class TaskManager(
         withTimeoutOrNull(QUIT_TIMEOUT) { running.mapNotNull { it.job }.joinAll() }
         running.forEach {
             if (tasksRepository.getTask(it.id)?.status is TaskStatus.Running) {
-                tasksRepository.addStatusHistory(it.id, TaskStatus.Idle("Stopped because Cereal was closed.", timestamp = Clock.System.now()))
+                tasksRepository.addStatusHistory(
+                    it.id,
+                    TaskStatus.Idle("Stopped because Cereal was closed.", timestamp = Clock.System.now()),
+                )
             }
         }
     }

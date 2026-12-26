@@ -33,8 +33,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.swiftzer.semver.SemVer
 
-// Constructor parameters are injected dependencies and screen arguments.
-@Suppress("LongParameterList")
+// Constructor parameters are injected dependencies and screen arguments; each function is one user action on the page.
+@Suppress("TooManyFunctions", "LongParameterList")
 class MyScriptsViewModel(
     private val scope: CoroutineScope,
     private val dispatcherProvider: CoroutinesDispatcherProvider,
@@ -192,6 +192,9 @@ class MyScriptsViewModel(
     /** The update the user is asked to confirm. */
     val updateRequest = mutableStateOf<UpdateRequest?>(null)
 
+    // The release the open update dialog installs.
+    private var pendingRelease: Release? = null
+
     /** What the last update did, shown above the grid until closed. */
     val updateNotice = mutableStateOf<UpdateNotice?>(null)
     val errorAction = errorResolver.errorAction
@@ -346,11 +349,13 @@ class MyScriptsViewModel(
     /** Asks to confirm the update; its running tasks stop while it installs. */
     fun onUpdateClicked(row: InstalledScriptRow) {
         val release = row.updateRelease ?: return
+        pendingRelease = release
         updateRequest.value =
             UpdateRequest(
                 packageName = row.scriptPackage.manifest.packageName,
                 scriptName = row.listing?.title ?: row.scriptPackage.manifest.name,
-                release = release,
+                versionName = release.versionName,
+                releaseNotes = release.releaseNotes,
                 runningTaskCount = row.runningTaskCount,
             )
     }
@@ -361,32 +366,38 @@ class MyScriptsViewModel(
 
     fun onUpdateDismissed() {
         updateRequest.value = null
+        pendingRelease = null
     }
 
     fun onUpdateConfirmed() {
         val request = updateRequest.value ?: return
+        val release = pendingRelease ?: return
         updateRequest.value = null
+        pendingRelease = null
         updateNotice.value = null
         updatingPackages.value = updatingPackages.value + request.packageName
 
         scope.launch(dispatcherProvider.io) {
             updateScriptInteractor(
-                UpdateScriptInteractor.Params(request.packageName, request.release, restartTasks = request.restartTasks),
+                UpdateScriptInteractor.Params(request.packageName, release, restartTasks = request.restartTasks),
             ) { result ->
                 withContext(dispatcherProvider.main) {
                     updatingPackages.value = updatingPackages.value - request.packageName
                     when (result) {
-                        is SuspendableResult.Success ->
+                        is SuspendableResult.Success -> {
                             updateNotice.value =
                                 UpdateNotice(
                                     scriptName = request.scriptName,
-                                    versionName = request.release.versionName,
+                                    versionName = request.versionName,
                                     stoppedTasks = result.value.stoppedTasks,
                                     restartedTasks = result.value.restartedTasks,
                                     restartWasOn = request.restartTasks,
                                 )
+                        }
 
-                        is SuspendableResult.Failure -> errorResolver.setError(result.error)
+                        is SuspendableResult.Failure -> {
+                            errorResolver.setError(result.error)
+                        }
                     }
                 }
             }
@@ -436,7 +447,8 @@ private fun MyScriptsViewModel.InstalledScriptRow.matches(filter: MyScriptsViewM
 data class UpdateRequest(
     val packageName: String,
     val scriptName: String,
-    val release: Release,
+    val versionName: String,
+    val releaseNotes: String?,
     /** Tasks that stop when the update installs. */
     val runningTaskCount: Int,
     /** Start the stopped tasks again on the new version; on by default. */

@@ -114,7 +114,9 @@ import com.cereal_automation.cereal_client.generated.resources.my_scripts_search
 import com.cereal_automation.cereal_client.generated.resources.my_scripts_subtitle
 import com.cereal_automation.cereal_client.generated.resources.my_scripts_unlisted_message
 import com.cereal_automation.cereal_client.generated.resources.my_scripts_unlisted_title
+import com.cereal_automation.cereal_client.generated.resources.my_scripts_update
 import com.cereal_automation.cereal_client.generated.resources.my_scripts_update_available
+import com.cereal_automation.cereal_client.generated.resources.my_scripts_updating
 import com.cereal_automation.cereal_client.generated.resources.my_scripts_uses_ai_model
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -149,6 +151,15 @@ fun MyScriptsScreen(
             onDismiss = viewModel::onDismissDetail,
             onStartNewInstance = viewModel::onStartNewInstance,
             onRemoved = viewModel::onDismissDetail,
+        )
+    }
+
+    viewModel.updateRequest.value?.let { request ->
+        UpdateScriptDialog(
+            request = request,
+            onRestartTasksChange = viewModel::onRestartTasksChanged,
+            onConfirm = viewModel::onUpdateConfirmed,
+            onDismiss = viewModel::onUpdateDismissed,
         )
     }
 
@@ -215,6 +226,9 @@ private fun ScriptGrid(
                 onFilterChange = viewModel::onFilterChanged,
             )
         }
+        viewModel.updateNotice.value?.let { notice ->
+            fullWidth("update-notice") { UpdateNoticeStrip(notice = notice, onClose = viewModel::onDismissUpdateNotice) }
+        }
         if (viewModel.showIntro.value) {
             fullWidth("intro") { IntroStrip(onHide = viewModel::onDismissIntro) }
         }
@@ -226,6 +240,7 @@ private fun ScriptGrid(
                 row = row,
                 onOpen = { viewModel.onRowClicked(row) },
                 onCreateTask = { viewModel.onCreateTask(row) },
+                onUpdate = { viewModel.onUpdateClicked(row) },
             )
         }
         if (marketplaceRows.isEmpty() && unlistedRows.isEmpty()) {
@@ -420,6 +435,7 @@ private fun ScriptCard(
     row: MyScriptsViewModel.InstalledScriptRow,
     onOpen: () -> Unit,
     onCreateTask: () -> Unit,
+    onUpdate: () -> Unit,
 ) {
     val listing = row.listing
     val interactionSource = remember { MutableInteractionSource() }
@@ -527,6 +543,20 @@ private fun ScriptCard(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     if (row.usesAiModel) AiModelHint()
+                }
+                if (row.isUpdating) {
+                    CerealButton(
+                        onClick = {},
+                        text = stringResource(Res.string.my_scripts_updating),
+                        type = CerealButtonType.Neutral,
+                        enabled = false,
+                    )
+                } else if (row.updateRelease != null) {
+                    CerealButton(
+                        onClick = onUpdate,
+                        text = stringResource(Res.string.my_scripts_update),
+                        type = CerealButtonType.Neutral,
+                    )
                 }
                 CerealButton(
                     onClick = onCreateTask,

@@ -1,10 +1,16 @@
 package com.cereal.client.application.interactor.script
 
 import com.cereal.client.application.Interactor
-import com.cereal.client.application.script.ScriptManager
-import com.cereal.client.application.task.TaskManager
 import com.cereal.client.application.exception.CerealException
+import com.cereal.client.application.script.ScriptManager
+import com.cereal.client.application.script.hasValidConfiguration
+import com.cereal.client.application.task.TaskManager
+import com.cereal.client.domain.model.exception.InvalidScriptConfigurationException
+import com.cereal.client.domain.model.script.ChildScriptInstance
 import com.cereal.client.domain.model.script.Release
+import com.cereal.client.domain.model.script.ScriptInstance
+import com.cereal.client.domain.model.script.getScriptPackageInstance
+import com.cereal.client.domain.model.task.JobTask
 import com.cereal.client.domain.model.task.TaskStatus
 import com.cereal.client.domain.repository.ScriptRepository
 import com.cereal.client.domain.repository.TasksRepository
@@ -44,23 +50,33 @@ class UpdateScriptInteractor(
         }
     }
 
-    /** Starts each task again and returns how many couldn't start; those keep the reason in their status. */
-    private suspend fun restart(taskIds: List<String>): Int =
-        taskIds.count { id ->
-            try {
-                taskManager.startTask(id)
-                false
-            } catch (e: CerealException) {
-                tasksRepository.addStatusHistory(
-                    id,
-                    TaskStatus.Idle("Not restarted after the script update. ${e.message}", timestamp = Clock.System.now()),
-                )
-                true
-            } catch (_: IllegalStateException) {
-                // The new version no longer has this task.
-                true
-            }
+    /**
+     * Starts each task again and returns how many couldn't start; those keep the reason in their status. A child script
+     * whose parent also stopped is left out: the parent starts it, as a task resume does (ADR 0013).
+     */
+    private suspend fun restart(taskIds: List<String>): Int {
+        val tasks = taskIds.mapNotNull { tasksRepository.getTask(it) }
+        val stoppedScripts = tasks.map { it.scriptInstance.id }.toSet()
+        val toStart = tasks.filterNot { task -> task.scriptInstance.ancestors().any { it.id in stoppedScripts } }
+        val gone = taskIds.size - tasks.size
+        return gone + toStart.count { !start(it) }
+    }
+
+    private suspend fun start(task: JobTask): Boolean =
+        try {
+            // The start check covers the task's own values; this adds the rules the new version sets on the whole setup.
+            if (!task.scriptInstance.getScriptPackageInstance().hasValidConfiguration()) throw InvalidScriptConfigurationException()
+            taskManager.startTask(task.id, statusMessage = "Restarted after the script update")
+            true
+        } catch (e: CerealException) {
+            tasksRepository.addStatusHistory(
+                task.id,
+                TaskStatus.Idle("Not restarted after the script update. ${e.message}", timestamp = Clock.System.now()),
+            )
+            false
         }
+
+    private fun ScriptInstance.ancestors(): Sequence<ScriptInstance> = generateSequence((this as? ChildScriptInstance)?.parent) { (it as? ChildScriptInstance)?.parent }
 
     data class Params(
         val packageName: String,

@@ -21,14 +21,6 @@ class ScriptInstanceManager(
     }
 
     /**
-     * This will reload the script instance in a 3-step process:
-     * 1. Stop all tasks
-     * 2. Reload the script instance
-     * 3. Restore tasks
-     *
-     * Note: this will stop any running tasks of the script instance.
-     */
-    /**
      * Stops the setup's tasks, waits until each has recorded why it stopped, then loads them again on the installed
      * script. Without the wait a stopped task could still look Running and be restored as interrupted by a shutdown.
      */

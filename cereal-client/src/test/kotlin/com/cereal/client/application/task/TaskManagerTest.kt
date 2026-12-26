@@ -208,7 +208,9 @@ class TaskManagerTest {
                     goalRunReporter = mockk(relaxed = true),
                     failureReporter = mockk(relaxed = true),
                 )
-            tasksRepository.addTask(buildTask("running", listOf(TaskStatus.Running("Working", Clock.System.now()))).copy(scriptInstance = capturedScript))
+            tasksRepository.addTask(
+                buildTask("running", listOf(TaskStatus.Running("Working", Clock.System.now()))).copy(scriptInstance = capturedScript),
+            )
             tasksRepository.addTask(buildTask("idle").copy(scriptInstance = capturedScript))
 
             taskManager.startTask("idle")
@@ -276,6 +278,21 @@ class TaskManagerTest {
 
             assertEquals(setOf("interrupted"), taskManager.takeInterruptedTaskIds())
             assertEquals(emptySet<String>(), taskManager.takeInterruptedTaskIds())
+        }
+
+    @Test
+    fun `stopTask cancels the task with the reason it is given`() =
+        runTest {
+            val tasksRepository = InMemoryTasksRepository()
+            val taskManager = taskManager(tasksRepository)
+            tasksRepository.addTask(buildTask("running", running))
+            val job = launch(Dispatchers.Default) { awaitCancellation() }
+            tasksRepository.setTaskJob("running", job)
+
+            taskManager.stopTask("running", reason = "Stopped while the script updated.")
+            job.join()
+
+            assertEquals("Stopped while the script updated.", job.getCancellationException().message)
         }
 
     @Test

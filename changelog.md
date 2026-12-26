@@ -26,6 +26,9 @@
   restart* in the settings of each script that should; it is off for all of them until you do, because a script starts
   over from the beginning. One notification names the scripts that resumed and those that didn't.
 * Closing Cereal while tasks are running asks first.
+* Update a script straight from *My scripts*, without signing in again. Cereal first says how many of its tasks are
+  running and stop while the new version installs, and starts them again afterwards unless you turn that off. A task
+  whose settings don't fit the new version stays stopped and says why.
 
 # Changed
 

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTextInput
 import com.cereal.client.application.agent.AI_BROWSER_AGENT_PACKAGE
 import com.cereal.client.domain.model.marketplace.MarketplaceScript
 import com.cereal.client.domain.model.marketplace.ScriptOwner
+import com.cereal.client.domain.model.script.Release
 import com.cereal.client.domain.model.script.ScriptPackage
 import com.cereal.client.domain.provider.MarketplaceProvider
 import com.cereal.client.domain.repository.ScriptRepository
@@ -97,7 +98,12 @@ class MyScriptsScreenTest {
         runScreenTest(overrides = listOf(marketplaceWith())) {
             val agent =
                 anAgentPackage().copy(
-                    variants = aScriptPackageWithVariant(AI_BROWSER_AGENT_PACKAGE, "product-checkout", "Product Monitor & Checkout").variants,
+                    variants =
+                        aScriptPackageWithVariant(
+                            AI_BROWSER_AGENT_PACKAGE,
+                            "product-checkout",
+                            "Product Monitor & Checkout",
+                        ).variants,
                 )
             seedInstalled(agent, aScriptPackage("com.example.other"))
             setScreenContent { MyScriptsScreen(onOpenMarketplace = {}) }
@@ -187,6 +193,33 @@ class MyScriptsScreenTest {
             waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Pick a script").fetchSemanticsNodes().isEmpty() }
         }
 
+    @Test
+    fun updateButtonAsksBeforeStoppingRunningTasks() =
+        runScreenTest(
+            overrides =
+                listOf(
+                    marketplaceWith(
+                        listedScript.copy(latestRelease = Release(versionName = "2.0.0", versionCode = 2, releaseNotes = "Faster checks.")),
+                    ),
+                ),
+        ) {
+            seedInstalled(aScriptPackage("com.example.listed"))
+            runBlocking {
+                KoinJavaComponent
+                    .get<TasksRepository>(TasksRepository::class.java)
+                    .addTask(aTask("running", "com.example.listed", running = true))
+            }
+            setScreenContent { MyScriptsScreen(onOpenMarketplace = {}) }
+
+            waitForText("Update")
+            onNodeWithText("Update").performClick()
+
+            waitForText("Update Listed Script to 2.0.0?")
+            onNodeWithText("1 running task stops while the new version installs.").assertIsDisplayed()
+            onNodeWithText("Restart these tasks after the update").assertIsDisplayed()
+            onNodeWithText("Faster checks.").assertIsDisplayed()
+        }
+
     private val listedScript =
         MarketplaceScript(
             id = "1",
@@ -198,11 +231,17 @@ class MyScriptsScreenTest {
             developer = ScriptOwner(name = "acme"),
         )
 
-    private fun marketplaceWith(vararg listings: MarketplaceScript) = module { single<MarketplaceProvider> { InMemoryMarketplaceProvider(listings.toList()) } }
+    private fun marketplaceWith(vararg listings: MarketplaceScript) =
+        module {
+            single<MarketplaceProvider> { InMemoryMarketplaceProvider(listings.toList()) }
+        }
 
     private fun seedInstalled(vararg packages: ScriptPackage) =
         (KoinJavaComponent.get<ScriptRepository>(ScriptRepository::class.java) as InMemoryScriptRepository)
             .seed(packages.toList())
 
-    private fun ComposeUiTest.waitForText(text: String) = waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun ComposeUiTest.waitForText(text: String) =
+        waitUntil(timeoutMillis = 5_000) {
+            onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
 }
