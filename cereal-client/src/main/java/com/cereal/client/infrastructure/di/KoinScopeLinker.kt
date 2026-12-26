@@ -52,4 +52,9 @@ class KoinScopeLinker :
         // Link scopes so that the task scope also has access to the script instance scope.
         taskScope.linkTo(scriptInstanceScope)
     }
+
+    override fun closeScopes(task: JobTask) {
+        getKoin().getScopeOrNull(task.id)?.close()
+        getKoin().getScopeOrNull(task.scriptInstance.id)?.close()
+    }
 }

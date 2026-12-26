@@ -2,6 +2,7 @@ package com.cereal.client.application.interactor.script
 
 import com.cereal.client.application.Interactor
 import com.cereal.client.application.exception.CerealException
+import com.cereal.client.application.exception.CrashReporter
 import com.cereal.client.application.script.ScriptManager
 import com.cereal.client.application.script.hasValidConfiguration
 import com.cereal.client.application.task.TaskManager
@@ -14,8 +15,8 @@ import com.cereal.client.domain.model.task.JobTask
 import com.cereal.client.domain.model.task.TaskStatus
 import com.cereal.client.domain.repository.ScriptRepository
 import com.cereal.client.domain.repository.TasksRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -35,31 +36,27 @@ class UpdateScriptInteractor(
         val scriptPackage =
             scriptRepository.getScript(params.packageName)
                 ?: throw CerealException("This script is no longer installed.")
-        val runningTaskIds =
-            tasksRepository
-                .getAllTasks()
-                .first()
-                .filter { it.status.isRunning() && it.scriptInstance.packageInstance.definition.manifest.packageName == params.packageName }
-                .map { it.id }
 
         // Once tasks are stopped the update must finish, even when the screen that asked for it closes.
         return withContext(NonCancellable) {
-            scriptManager.updateScript(scriptPackage, params.release)
-            val notRestarted = if (params.restartTasks) restart(runningTaskIds) else runningTaskIds.size
-            Result(stoppedTasks = runningTaskIds.size, notRestartedTasks = notRestarted)
+            val stoppedTaskIds = scriptManager.updateScript(scriptPackage, params.release)
+            val notRestarted = if (params.restartTasks) restart(stoppedTaskIds) else stoppedTaskIds.size
+            Result(stoppedTasks = stoppedTaskIds.size, notRestartedTasks = notRestarted)
         }
     }
 
     /**
-     * Starts each task again and returns how many couldn't start; those keep the reason in their status. A child script
-     * whose parent also stopped is left out: the parent starts it, as a task resume does (ADR 0013).
+     * Starts each task again and returns how many stay stopped; those keep the reason in their status. A child script
+     * whose parent also stopped shares its parent's outcome: the parent starts it, as a task resume does (ADR 0013).
      */
-    private suspend fun restart(taskIds: List<String>): Int {
+    private suspend fun restart(taskIds: Set<String>): Int {
         val tasks = taskIds.mapNotNull { tasksRepository.getTask(it) }
         val stoppedScripts = tasks.map { it.scriptInstance.id }.toSet()
-        val toStart = tasks.filterNot { task -> task.scriptInstance.ancestors().any { it.id in stoppedScripts } }
+        val (children, toStart) = tasks.partition { task -> task.scriptInstance.ancestors().any { it.id in stoppedScripts } }
+        val failed = toStart.filterNot { start(it) }
+        val failedScripts = failed.map { it.scriptInstance.id }.toSet()
         val gone = taskIds.size - tasks.size
-        return gone + toStart.count { !start(it) }
+        return gone + failed.size + children.count { child -> child.scriptInstance.ancestors().any { it.id in failedScripts } }
     }
 
     private suspend fun start(task: JobTask): Boolean =
@@ -68,13 +65,24 @@ class UpdateScriptInteractor(
             if (!task.scriptInstance.getScriptPackageInstance().hasValidConfiguration()) throw InvalidScriptConfigurationException()
             taskManager.startTask(task.id, statusMessage = "Restarted after the script update")
             true
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: CerealException) {
-            tasksRepository.addStatusHistory(
-                task.id,
-                TaskStatus.Idle("Not restarted after the script update. ${e.message}", timestamp = Clock.System.now()),
-            )
-            false
+            onNotRestarted(task, e.message)
+        } catch (e: Exception) {
+            // The rules are the script's own code and can throw anything; the other tasks must still restart.
+            CrashReporter.report(e)
+            onNotRestarted(task, reason = null)
         }
+
+    private suspend fun onNotRestarted(
+        task: JobTask,
+        reason: String?,
+    ): Boolean {
+        val message = "Not restarted after the script update. ${reason ?: "Start it again yourself."}"
+        tasksRepository.addStatusHistory(task.id, TaskStatus.Idle(message, timestamp = Clock.System.now()))
+        return false
+    }
 
     private fun ScriptInstance.ancestors(): Sequence<ScriptInstance> = generateSequence((this as? ChildScriptInstance)?.parent) { (it as? ChildScriptInstance)?.parent }
 
@@ -85,9 +93,9 @@ class UpdateScriptInteractor(
     )
 
     data class Result(
-        /** Tasks that were running and stopped for the update. */
+        /** Tasks the update stopped. */
         val stoppedTasks: Int,
-        /** Stopped tasks that weren't started again: restart was off, or a task no longer fits the new version. */
+        /** Stopped tasks that weren't started again: restart was off, or a task couldn't start on the new version. */
         val notRestartedTasks: Int,
     ) {
         val restartedTasks: Int get() = stoppedTasks - notRestartedTasks

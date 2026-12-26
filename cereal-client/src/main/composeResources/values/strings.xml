@@ -652,8 +652,8 @@
         <item quantity="other">%1$d tasks are running again.</item>
     </plurals>
     <plurals name="my_scripts_updated_attention">
-        <item quantity="one">%1$d task didn't restart because its settings need a check. Open it in Tasks.</item>
-        <item quantity="other">%1$d tasks didn't restart because their settings need a check. Open them in Tasks.</item>
+        <item quantity="one">%1$d task didn't restart. Open it in Tasks to see why.</item>
+        <item quantity="other">%1$d tasks didn't restart. Open them in Tasks to see why.</item>
     </plurals>
     <plurals name="my_scripts_updated_stopped">
         <item quantity="one">%1$d task stays stopped. Start it again in Tasks.</item>

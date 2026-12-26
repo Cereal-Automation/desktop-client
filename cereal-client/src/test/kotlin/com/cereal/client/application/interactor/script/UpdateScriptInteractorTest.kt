@@ -30,26 +30,30 @@ class UpdateScriptInteractorTest {
     private val taskManager = mockk<TaskManager>(relaxed = true)
     private val interactor = UpdateScriptInteractor(scriptRepository, scriptManager, tasksRepository, taskManager)
 
+    private fun updateStops(vararg taskIds: String) {
+        coEvery { scriptManager.updateScript(any(), any()) } returns taskIds.toSet()
+    }
+
     @Test
-    fun `run should restart the tasks that were running when restart is on`() =
+    fun `run should restart only the tasks the update stopped when restart is on`() =
         runTest {
-            tasksRepository.addAllTasks(
-                listOf(aTask("t1", "com.a", running = true), aTask("t2", "com.a", running = false), aTask("t3", "com.b", running = true)),
-            )
+            // t2 was running when the update was asked for, but finished before the download did.
+            tasksRepository.addAllTasks(listOf(aTask("t1", "com.a", running = false), aTask("t2", "com.a", running = false)))
+            updateStops("t1")
 
             val result = interactor.run(UpdateScriptInteractor.Params("com.a", release, restartTasks = true))
 
             coVerify(exactly = 1) { scriptManager.updateScript(any(), release) }
             coVerify(exactly = 1) { taskManager.startTask("t1", any()) }
             coVerify(exactly = 0) { taskManager.startTask("t2", any()) }
-            coVerify(exactly = 0) { taskManager.startTask("t3", any()) }
             assertEquals(UpdateScriptInteractor.Result(stoppedTasks = 1, notRestartedTasks = 0), result)
         }
 
     @Test
     fun `run should leave the stopped tasks stopped when restart is off`() =
         runTest {
-            tasksRepository.addTask(aTask("t1", "com.a", running = true))
+            tasksRepository.addTask(aTask("t1", "com.a", running = false))
+            updateStops("t1")
 
             val result = interactor.run(UpdateScriptInteractor.Params("com.a", release, restartTasks = false))
 
@@ -62,7 +66,8 @@ class UpdateScriptInteractorTest {
     @Test
     fun `run should keep a task stopped with the reason when it can't start on the new version`() =
         runTest {
-            tasksRepository.addAllTasks(listOf(aTask("ok", "com.a", running = true), aTask("full", "com.a", running = true)))
+            tasksRepository.addAllTasks(listOf(aTask("ok", "com.a", running = false), aTask("full", "com.a", running = false)))
+            updateStops("full", "ok")
             coEvery { taskManager.startTask("full", any()) } throws CerealException("You can run at most 1 tasks at the same time.")
 
             val result = interactor.run(UpdateScriptInteractor.Params("com.a", release, restartTasks = true))
@@ -75,11 +80,25 @@ class UpdateScriptInteractorTest {
         }
 
     @Test
+    fun `run should still restart the other tasks when one fails unexpectedly`() =
+        runTest {
+            tasksRepository.addAllTasks(listOf(aTask("broken", "com.a", running = false), aTask("ok", "com.a", running = false)))
+            updateStops("broken", "ok")
+            coEvery { taskManager.startTask("broken", any()) } throws IllegalStateException("script bug")
+
+            val result = interactor.run(UpdateScriptInteractor.Params("com.a", release, restartTasks = true))
+
+            coVerify(exactly = 1) { taskManager.startTask("ok", any()) }
+            assertEquals(UpdateScriptInteractor.Result(stoppedTasks = 2, notRestartedTasks = 1), result)
+        }
+
+    @Test
     fun `run should not start a task whose setup no longer fits the new version`() =
         runTest {
             // The setup lacks a value for a field the script needs.
             val setup = aScriptPackageInstance("pkg-needs", "com.a").copy(definition = aScriptPackageRequiring("com.a", "Product URL"))
-            tasksRepository.addTask(aTask("needs", aScriptInstance(setup), running = true))
+            tasksRepository.addTask(aTask("needs", aScriptInstance(setup), running = false))
+            updateStops("needs")
 
             val result = interactor.run(UpdateScriptInteractor.Params("com.a", release, restartTasks = true))
 

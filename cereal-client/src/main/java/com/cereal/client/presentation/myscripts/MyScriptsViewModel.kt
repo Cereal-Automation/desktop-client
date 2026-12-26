@@ -222,6 +222,8 @@ class MyScriptsViewModel(
                 withContext(dispatcherProvider.main) {
                     if (result is SuspendableResult.Success) {
                         runningTaskCounts.value = result.value
+                        // Tasks can start or finish while the dialog is open.
+                        updateRequest.value = updateRequest.value?.let { it.copy(runningTaskCount = result.value[it.packageName] ?: 0) }
                     }
                 }
             }
@@ -463,6 +465,6 @@ data class UpdateNotice(
     val restartedTasks: Int,
     val restartWasOn: Boolean,
 ) {
-    /** Tasks that were asked to restart but didn't, because their settings don't fit the new version. */
+    /** Tasks that were asked to restart but didn't; each says why in its status. */
     val tasksNeedingAttention: Int get() = if (restartWasOn) stoppedTasks - restartedTasks else 0
 }

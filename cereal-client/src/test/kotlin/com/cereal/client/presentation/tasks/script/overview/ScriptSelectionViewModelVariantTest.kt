@@ -97,6 +97,8 @@ class ScriptSelectionViewModelVariantTest {
             override fun linkScriptInstanceToPackage(scriptInstance: ScriptInstance) = Unit
 
             override fun linkTaskToScriptInstance(task: JobTask) = Unit
+
+            override fun closeScopes(task: JobTask) = Unit
         }
 
     @BeforeEach

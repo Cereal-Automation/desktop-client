@@ -16,12 +16,15 @@ import fixtures.proxyGroup
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -289,7 +292,8 @@ class TaskManagerTest {
             tasksRepository.addTask(buildTask("running", running))
             var stoppedWith: String? = null
             val job =
-                launch(Dispatchers.Default) {
+                // Undispatched, so it is waiting before the stop: a job cancelled before it starts never runs its body.
+                launch(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
                     try {
                         awaitCancellation()
                     } catch (e: CancellationException) {
@@ -303,6 +307,43 @@ class TaskManagerTest {
             job.join()
 
             assertEquals("Stopped while the script updated.", stoppedWith)
+        }
+
+    @Test
+    fun `stopTasksForUpdate returns only the tasks it stopped, including one started by a finishing task`() =
+        runTest {
+            val tasksRepository = InMemoryTasksRepository()
+            coEvery { scriptInstanceRepository.getScriptInstances(packageInstance) } returns listOf(scriptInstance)
+            val taskManager = taskManager(tasksRepository)
+            listOf("running", "finishing", "user-stopped", "next").forEach { tasksRepository.addTask(buildTask(it, running)) }
+
+            fun runUntilStopped(
+                id: String,
+                atEnd: suspend () -> TaskStatus,
+            ) = launch(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    withContext(NonCancellable) { tasksRepository.addStatusHistory(id, atEnd()) }
+                }
+            }
+
+            fun stopped() = TaskStatus.Idle("Stopped", timestamp = Clock.System.now())
+
+            tasksRepository.setTaskJob("running", runUntilStopped("running") { stopped() })
+            val userStopped = runUntilStopped("user-stopped") { stopped() }
+            tasksRepository.setTaskJob("user-stopped", userStopped)
+            // Reaches its own end just as the update stops it, and starts the next task.
+            val finishing =
+                runUntilStopped("finishing") {
+                    tasksRepository.setTaskJob("next", runUntilStopped("next") { stopped() })
+                    TaskStatus.Success("Done", timestamp = Clock.System.now())
+                }
+            tasksRepository.setTaskJob("finishing", finishing)
+            userStopped.cancel()
+
+            assertEquals(setOf("running", "next"), taskManager.stopTasksForUpdate(packageInstance))
+            assertTrue(tasksRepository.getTasks(packageInstance).none { it.status.isRunning() })
         }
 
     @Test
