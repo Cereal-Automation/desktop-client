@@ -15,6 +15,7 @@ import com.cereal.sdk.ScriptConfiguration
 import fixtures.proxyGroup
 import io.mockk.coEvery
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
@@ -286,13 +287,22 @@ class TaskManagerTest {
             val tasksRepository = InMemoryTasksRepository()
             val taskManager = taskManager(tasksRepository)
             tasksRepository.addTask(buildTask("running", running))
-            val job = launch(Dispatchers.Default) { awaitCancellation() }
+            var stoppedWith: String? = null
+            val job =
+                launch(Dispatchers.Default) {
+                    try {
+                        awaitCancellation()
+                    } catch (e: CancellationException) {
+                        stoppedWith = e.message
+                        throw e
+                    }
+                }
             tasksRepository.setTaskJob("running", job)
 
             taskManager.stopTask("running", reason = "Stopped while the script updated.")
             job.join()
 
-            assertEquals("Stopped while the script updated.", job.getCancellationException().message)
+            assertEquals("Stopped while the script updated.", stoppedWith)
         }
 
     @Test
