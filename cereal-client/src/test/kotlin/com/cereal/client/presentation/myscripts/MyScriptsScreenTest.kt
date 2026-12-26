@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -218,6 +219,31 @@ class MyScriptsScreenTest {
             onNodeWithText("1 running task stops while the new version installs.").assertIsDisplayed()
             onNodeWithText("Restart these tasks after the update").assertIsDisplayed()
             onNodeWithText("Faster checks.").assertIsDisplayed()
+        }
+
+    @Test
+    fun cardsInOneRowHaveOneHeight() =
+        runScreenTest(
+            overrides =
+                listOf(
+                    marketplaceWith(
+                        listedScript.copy(id = "1", publicIdentifier = "com.example.short", title = "Short"),
+                        listedScript.copy(
+                            id = "2",
+                            publicIdentifier = "com.example.long",
+                            title = "A script with a name long enough to take two lines",
+                            latestRelease = Release(versionName = "2.0.0", versionCode = 2, releaseNotes = null),
+                        ),
+                    ),
+                ),
+        ) {
+            seedInstalled(aScriptPackage("com.example.short"), aScriptPackage("com.example.long"))
+            setScreenContent { MyScriptsScreen(onOpenMarketplace = {}) }
+
+            waitForText("Short")
+            val heights = onAllNodesWithTag(SCRIPT_CARD_TEST_TAG).fetchSemanticsNodes().map { it.boundsInRoot.height }
+            assertEquals(2, heights.size)
+            assertEquals(heights[0], heights[1], "Cards in one row should be equally tall, were $heights")
         }
 
     private val listedScript =

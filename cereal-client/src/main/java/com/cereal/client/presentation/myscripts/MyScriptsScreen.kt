@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -127,6 +128,8 @@ import org.koin.java.KoinJavaComponent
 
 private val CardMinWidth = 300.dp
 private const val MAX_CARD_TAGS = 3
+
+internal const val SCRIPT_CARD_TEST_TAG = "my-scripts-card"
 
 @Composable
 fun MyScriptsScreen(
@@ -475,6 +478,9 @@ private fun ScriptCard(
             Modifier
                 .fillMaxWidth()
                 .fillMaxHeight()
+                .testTag(SCRIPT_CARD_TEST_TAG)
+                // Clip first, so the press and hover highlight keeps the card's round corners.
+                .clip(MaterialTheme.shapes.large)
                 .hoverable(interactionSource)
                 .then(
                     if (row.isClickable) {
