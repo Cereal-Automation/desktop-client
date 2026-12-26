@@ -32,7 +32,7 @@ The limit formula is not decided here (#403).
 - Each Chrome was fresh: own temporary profile, no proxy, no login, one tab, started from the binary with kdriver's flags, driven over DevTools.
 - "Footprint" is the `Summary Footprint` of macOS's `footprint` tool over the whole process tree, which counts memory shared inside the tree
   once. On Mac, Chromium builds its own private footprint from the same kernel figure, `phys_footprint` ([source][calc]).
-  RSS is shown only for comparison; its sum is 1.3 to 4 times too high.
+  RSS is shown only for comparison; its sum was usually 1.3 to 4.3 times the footprint, and lower once memory was swapped out.
 - Single measurements were taken 8 s (headless) or 6 s (windowed) after the page finished loading; up to four Chromes were open at the time.
   The scaling table shows that neighbours don't change the footprint.
 
