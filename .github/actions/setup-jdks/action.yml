@@ -14,9 +14,8 @@ runs:
         distribution: 'zulu'
         # macOS runners are Apple Silicon, but the Actions runner binary is the
         # Intel build and reports RUNNER_ARCH=X64, so setup-java would otherwise
-        # install an x64 JDK that runs under Rosetta (os.arch=x86_64). That breaks
-        # androidx.sqlite:sqlite-bundled, which ships no osx_x64 native (only
-        # osx_arm64). Force aarch64 on macOS; leave auto-detection elsewhere.
+        # install an x64 JDK that runs under Rosetta (os.arch=x86_64). Force
+        # aarch64 on macOS; leave auto-detection elsewhere.
         architecture: ${{ runner.os == 'macOS' && 'aarch64' || '' }}
         java-version: |
           17
