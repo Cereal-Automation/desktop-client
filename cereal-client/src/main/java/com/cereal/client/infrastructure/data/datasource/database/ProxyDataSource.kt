@@ -55,6 +55,13 @@ interface ProxyDataSource {
         user: User,
         proxy: Proxy,
         groupId: String,
+    ) = updateOrCreateProxies(user, listOf(proxy), groupId)
+
+    /** Stores all [proxies] or none, and updates observers once. */
+    suspend fun updateOrCreateProxies(
+        user: User,
+        proxies: List<Proxy>,
+        groupId: String,
     )
 
     suspend fun deleteProxy(

@@ -129,14 +129,11 @@ class TaskConfigurationBuilder(
     ): List<CustomDatasetItem>? =
         groupedConfigurationDefinition?.let { definition ->
             (scriptInstance.configuration[definition.key] as? ConfigValue.CustomDatasetGroupValue)?.raw?.let {
-                val availableCustomDatasets = customDatasetRepository.getDatasets(it).first().toMutableList()
-                availableCustomDatasets.removeIf { customDataset ->
-                    existingConfigurations.any { configuration ->
-                        (configuration[ApplicationScriptConfigurationKeys.KEY_CUSTOM_DATASET.key] as? ConfigValue.CustomDatasetItemValue)?.raw?.id ==
-                            customDataset.id
+                val usedIds =
+                    existingConfigurations.mapNotNullTo(HashSet()) { configuration ->
+                        (configuration[ApplicationScriptConfigurationKeys.KEY_CUSTOM_DATASET.key] as? ConfigValue.CustomDatasetItemValue)?.raw?.id
                     }
-                }
-                availableCustomDatasets
+                customDatasetRepository.getDatasets(it).first().filter { customDataset -> customDataset.id !in usedIds }
             }
         }
 }

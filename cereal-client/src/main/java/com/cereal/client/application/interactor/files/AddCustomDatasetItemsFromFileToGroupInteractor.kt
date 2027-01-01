@@ -15,9 +15,7 @@ class AddCustomDatasetItemsFromFileToGroupInteractor(
                 params.group.itemDefinitions,
             )
 
-        customDatasets.forEach {
-            customDatasetRepository.createOrUpdateDataset(it, params.group)
-        }
+        customDatasetRepository.createOrUpdateDatasets(customDatasets, params.group)
 
         return Result(params.group.copy(numberOfItems = customDatasets.size))
     }

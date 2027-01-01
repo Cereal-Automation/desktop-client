@@ -53,6 +53,13 @@ interface DatasetDataSource {
         user: User,
         customDatasetItem: CustomDatasetItem,
         groupId: String,
+    ) = createOrUpdateDatasets(user, listOf(customDatasetItem), groupId)
+
+    /** Stores all [customDatasetItems] or none, and updates observers once. */
+    suspend fun createOrUpdateDatasets(
+        user: User,
+        customDatasetItems: List<CustomDatasetItem>,
+        groupId: String,
     )
 
     suspend fun deleteDataset(

@@ -236,32 +236,31 @@ class RoomDatasetDataSource(
         return datasetMapper.toDomain(datasetEntity, datasetItems, itemDefinitions)
     }
 
-    override suspend fun createOrUpdateDataset(
+    override suspend fun createOrUpdateDatasets(
         user: User,
-        customDatasetItem: CustomDatasetItem,
+        customDatasetItems: List<CustomDatasetItem>,
         groupId: String,
     ) {
         val userDatabase = roomDatabases.getUserDatabase(user)
         userDatabase.immediateWriteTransaction {
             val dao = userDatabase.datasetDao()
 
-            // Check if dataset already exists
-            val existingDataset = dao.getDatasetById(customDatasetItem.id)
+            customDatasetItems.forEach { customDatasetItem ->
+                // Check if dataset already exists
+                val existingDataset = dao.getDatasetById(customDatasetItem.id)
 
-            val datasetEntity =
-                existingDataset // Update existing dataset
-                    ?.copy(updatedAt = Clock.System.now())
-                    ?: // Create new dataset - ensure it's associated with the correct group
-                    datasetMapper.createDatasetEntity(customDatasetItem, groupId)
+                val datasetEntity =
+                    existingDataset // Update existing dataset
+                        ?.copy(updatedAt = Clock.System.now())
+                        ?: // Create new dataset - ensure it's associated with the correct group
+                        datasetMapper.createDatasetEntity(customDatasetItem, groupId)
 
-            dao.insertDataset(datasetEntity)
+                dao.insertDataset(datasetEntity)
 
-            // Delete existing dataset items and insert new ones
-            val existingItems = dao.getDatasetItemsByDatasetId(customDatasetItem.id)
-            existingItems.forEach { dao.deleteDatasetItem(it) }
-
-            val newItems = datasetMapper.createDatasetItemEntities(customDatasetItem)
-            newItems.forEach { dao.insertDatasetItem(it) }
+                // Delete existing dataset items and insert new ones
+                dao.deleteDatasetItems(dao.getDatasetItemsByDatasetId(customDatasetItem.id))
+                dao.insertDatasetItems(datasetMapper.createDatasetItemEntities(customDatasetItem))
+            }
         }
     }
 

@@ -148,24 +148,26 @@ class RoomProxyDataSource(
         return dao.getProxyById(id)?.let { mapper.toDomain(it) }
     }
 
-    override suspend fun updateOrCreateProxy(
+    override suspend fun updateOrCreateProxies(
         user: User,
-        proxy: Proxy,
+        proxies: List<Proxy>,
         groupId: String,
     ) {
         val userDatabase = roomDatabases.getUserDatabase(user)
         userDatabase.immediateWriteTransaction {
             val dao = userDatabase.proxyDao()
-            val existingProxy = dao.getProxyById(proxy.id.toString())
+            proxies.forEach { proxy ->
+                val existingProxy = dao.getProxyById(proxy.id.toString())
 
-            if (existingProxy != null) {
-                // Update existing proxy
-                val updatedProxy = mapper.updateProxyEntity(existingProxy, proxy)
-                dao.updateProxy(updatedProxy)
-            } else {
-                // Create new proxy
-                val newProxy = mapper.createProxyEntity(proxy, groupId)
-                dao.insertProxy(newProxy)
+                if (existingProxy != null) {
+                    // Update existing proxy
+                    val updatedProxy = mapper.updateProxyEntity(existingProxy, proxy)
+                    dao.updateProxy(updatedProxy)
+                } else {
+                    // Create new proxy
+                    val newProxy = mapper.createProxyEntity(proxy, groupId)
+                    dao.insertProxy(newProxy)
+                }
             }
         }
     }

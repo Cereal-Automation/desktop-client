@@ -11,9 +11,7 @@ class AddProxiesFromFileToGroupInteractor(
     override suspend fun run(params: Params): Result {
         val proxies = proxyRepository.readFromFile(params.file)
 
-        proxies.forEach {
-            proxyRepository.createOrUpdateProxy(it, params.group)
-        }
+        proxyRepository.createOrUpdateProxies(proxies, params.group)
 
         return Result(params.group.copy(numberOfItems = proxies.size))
     }

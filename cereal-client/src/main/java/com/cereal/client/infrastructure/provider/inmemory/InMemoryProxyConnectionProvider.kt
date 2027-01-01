@@ -112,7 +112,7 @@ class InMemoryProxyConnectionProvider(
 
         val repo = proxyRepository
         if (repo != null) {
-            proxies.forEach { repo.createOrUpdateProxy(it, groupReference(groupId, groupName)) }
+            repo.createOrUpdateProxies(proxies, groupReference(groupId, groupName))
             repo.stampProxyGroupProvider(groupId, provider, geoLabel)
         } else {
             mutex.withLock {

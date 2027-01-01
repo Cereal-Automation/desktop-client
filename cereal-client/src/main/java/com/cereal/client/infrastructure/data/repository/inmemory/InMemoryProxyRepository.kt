@@ -85,18 +85,12 @@ class InMemoryProxyRepository(
 
     override suspend fun getProxiesFlow(proxyGroup: ProxyGroup): Flow<List<Proxy>> = mutex.withLock { proxies.getOrPut(proxyGroup.id) { MutableStateFlow(emptyList()) } }
 
-    override suspend fun createOrUpdateProxy(
-        proxy: Proxy,
+    override suspend fun createOrUpdateProxies(
+        proxies: List<Proxy>,
         group: ProxyGroup,
     ) = mutex.withLock {
-        val flow = proxies.getOrPut(group.id) { MutableStateFlow(emptyList()) }
-        val current = flow.value
-        val updated =
-            if (current.any { it.id == proxy.id }) {
-                current.map { if (it.id == proxy.id) proxy else it }
-            } else {
-                current + proxy
-            }
+        val flow = this.proxies.getOrPut(group.id) { MutableStateFlow(emptyList()) }
+        val updated = (flow.value + proxies).associateBy { it.id }.values.toList()
         flow.value = updated
         bumpGroupCountLocked(group.id, updated.size)
     }

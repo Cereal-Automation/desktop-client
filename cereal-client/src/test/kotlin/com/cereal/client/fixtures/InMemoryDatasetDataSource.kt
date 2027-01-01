@@ -127,14 +127,14 @@ class InMemoryDatasetDataSource : DatasetDataSource {
             ?.firstNotNullOfOrNull { it[uuid] }
     }
 
-    override suspend fun createOrUpdateDataset(
+    override suspend fun createOrUpdateDatasets(
         user: User,
-        customDatasetItem: CustomDatasetItem,
+        customDatasetItems: List<CustomDatasetItem>,
         groupId: String,
     ) {
         val userItems = itemsByUser[user.id].orEmpty()
         val groupItems = userItems[groupId].orEmpty()
-        val updatedGroup = groupItems + (customDatasetItem.id to customDatasetItem)
+        val updatedGroup = groupItems + customDatasetItems.associateBy { it.id }
         itemsByUser = itemsByUser + (user.id to (userItems + (groupId to updatedGroup)))
         bump()
     }

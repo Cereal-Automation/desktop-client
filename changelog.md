@@ -38,6 +38,9 @@
   both, and the window can't be made smaller than its screens need.
 * When a search or filter finds nothing, a button in Marketplace and Tasks clears it.
 * Opening Cereal while it is already running brings its window to the front instead of starting it twice.
+* Importing a large proxy list or dataset is much faster, and stores either the whole file or nothing.
+* Cereal keeps the last 250 status messages of a task on disk, so starting up stays quick when a script has been looping
+  for weeks.
 * CSV imports now accept semicolon- and tab-separated files; the separator is detected from the header row.
 * CSV imports are stricter about yes/no and dropdown columns. A yes/no column must hold `true`/`false`, `yes`/`no` or
   `1`/`0` (any capitalisation) — anything else is now rejected instead of being read as "no". A dropdown column must

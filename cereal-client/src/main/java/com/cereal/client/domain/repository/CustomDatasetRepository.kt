@@ -20,6 +20,12 @@ interface CustomDatasetRepository {
     suspend fun createOrUpdateDataset(
         customDatasetItem: CustomDatasetItem,
         customDatasetGroup: CustomDatasetGroup,
+    ) = createOrUpdateDatasets(listOf(customDatasetItem), customDatasetGroup)
+
+    /** Stores all [customDatasetItems] or none, and updates observers once. */
+    suspend fun createOrUpdateDatasets(
+        customDatasetItems: List<CustomDatasetItem>,
+        customDatasetGroup: CustomDatasetGroup,
     )
 
     suspend fun deleteDataset(customDatasetItem: CustomDatasetItem)

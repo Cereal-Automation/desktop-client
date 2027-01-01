@@ -46,6 +46,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.joinAll
@@ -586,7 +587,8 @@ class TasksViewModel(
             scope.launch(dispatcherProvider.io) {
                 combine(
                     logEventRepository.observeLogEvents(task.id),
-                    tasksFlow,
+                    // Only this task's history: re-merging the log for every other task's update is wasted work.
+                    tasksFlow.map { tasks -> tasks.find { it.id == task.id }?.statusHistory.orEmpty() }.distinctUntilChanged(),
                     observeShowDebugLogsInteractor(Interactor.None()).map { result ->
                         when (result) {
                             is SuspendableResult.Success -> result.value
@@ -594,9 +596,8 @@ class TasksViewModel(
                         }
                     },
                     logsClearedAt,
-                ) { logEvents, allTasks, showDebugLogs, clearedAt ->
-                    val currentTask = allTasks.find { it.id == task.id }
-                    val merged = mergeLogEventsWithStatusHistory(logEvents, currentTask?.statusHistory ?: emptyList(), task.id)
+                ) { logEvents, statusHistory, showDebugLogs, clearedAt ->
+                    val merged = mergeLogEventsWithStatusHistory(logEvents, statusHistory, task.id)
                     merged.filter { it.timestamp.time > clearedAt && (showDebugLogs || it.priority != LoggingPriority.DEBUG) }
                 }.collectLatest { filtered ->
                     withContext(dispatcherProvider.main) {

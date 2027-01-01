@@ -110,6 +110,9 @@ class RoomScriptTaskDataSource(
                     updatedAt = now,
                 )
             dao.insertTaskStatus(statusEntity)
+            // Same cap as the in-memory history: a script that loops for weeks would otherwise grow the table without
+            // bound, all of it read and decrypted on the next start.
+            dao.pruneTaskStatuses(statusEntity.taskId, JobTask.MAX_STATUS_HISTORY_SIZE)
         }
     }
 
@@ -123,7 +126,7 @@ class RoomScriptTaskDataSource(
 
         return taskEntities.map { taskEntity ->
             val configurationEntities = dao.getTaskConfigurationsByTaskId(taskEntity.id)
-            val statusEntities = dao.getTaskStatusesByTaskId(taskEntity.id)
+            val statusEntities = dao.getLatestTaskStatuses(taskEntity.id, JobTask.MAX_STATUS_HISTORY_SIZE)
 
             scriptInstanceMapper.mapTask(
                 taskEntity,
