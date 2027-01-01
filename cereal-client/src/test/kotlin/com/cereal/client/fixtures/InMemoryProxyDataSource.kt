@@ -118,15 +118,15 @@ class InMemoryProxyDataSource : ProxyDataSource {
                 .orEmpty()
         }
 
-    override suspend fun updateOrCreateProxy(
+    override suspend fun updateOrCreateProxies(
         user: User,
-        proxy: Proxy,
+        proxies: List<Proxy>,
         groupId: String,
     ) {
-        val userProxies = proxies.value[user.id].orEmpty()
+        val userProxies = this.proxies.value[user.id].orEmpty()
         val groupProxies = userProxies[groupId].orEmpty()
-        val updatedGroup = groupProxies + (proxy.id to proxy)
-        proxies.value = proxies.value + (user.id to (userProxies + (groupId to updatedGroup)))
+        val updatedGroup = groupProxies + proxies.associateBy { it.id }
+        this.proxies.value = this.proxies.value + (user.id to (userProxies + (groupId to updatedGroup)))
     }
 
     override suspend fun deleteProxy(

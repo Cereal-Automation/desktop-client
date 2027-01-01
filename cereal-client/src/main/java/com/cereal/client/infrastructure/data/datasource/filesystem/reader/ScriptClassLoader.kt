@@ -3,7 +3,9 @@ package com.cereal.client.infrastructure.data.datasource.filesystem.reader
 import com.cereal.client.infrastructure.data.datasource.filesystem.security.Encryption
 import com.cereal.client.infrastructure.data.datasource.filesystem.security.EncryptionKey
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
+import java.util.jar.JarFile
 
 class ScriptClassLoader(
     private val file: File,
@@ -17,15 +19,19 @@ class ScriptClassLoader(
     private val parentClassloaderPackages =
         arrayListOf("com.cereal.sdk", "kotlinx.coroutines")
 
-    // Cache for decrypted class bytes to avoid repeated decryption
-    private val classCache = mutableMapOf<String, ByteArray>()
-
     /**
-     * Clears the internal class cache to free memory
+     * The jar's entry names, so a name it lacks (every JDK class a script uses) doesn't reopen the jar. Null when they
+     * can't be listed; each read then finds out by itself. The jar isn't kept open: Windows couldn't delete it then.
      */
-    fun clearCache() {
-        classCache.clear()
+    private val entryNames: Set<String>? by lazy {
+        try {
+            JarFile(file).use { jar -> jar.entries().asSequence().mapTo(HashSet()) { it.name } }
+        } catch (_: IOException) {
+            null
+        }
     }
+
+    private fun readEntry(name: String): ByteArray? = if (entryNames?.contains(name) == false) null else encryption.readJarEntry(file, name, encryptionKey)
 
     override fun loadClass(
         name: String,
@@ -65,22 +71,11 @@ class ScriptClassLoader(
 
     // The script's own files (Class.getResourceAsStream), read like its classes so encrypted jars work too.
     // getResource stays parent-only: a jar: URL would hand the script the encrypted bytes.
-    override fun getResourceAsStream(name: String): InputStream? = encryption.readJarEntry(file, name, encryptionKey)?.inputStream() ?: super.getResourceAsStream(name)
+    override fun getResourceAsStream(name: String): InputStream? = readEntry(name)?.inputStream() ?: super.getResourceAsStream(name)
 
     @Throws(ClassNotFoundException::class)
     override fun findClass(name: String): Class<*> {
-        val classPath = name.replace('.', '/') + ".class"
-
-        // Check cache first
-        val classBytes =
-            classCache[name] ?: run {
-                val bytes =
-                    encryption.readJarEntry(file, classPath, encryptionKey)
-                        ?: throw ClassNotFoundException(name)
-                classCache[name] = bytes
-                bytes
-            }
-
+        val classBytes = readEntry(name.replace('.', '/') + ".class") ?: throw ClassNotFoundException(name)
         return defineClass(name, classBytes, 0, classBytes.size)
     }
 }

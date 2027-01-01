@@ -208,8 +208,41 @@ interface ScriptInstanceDao {
     suspend fun deleteTaskConfigurationsByTaskId(taskId: UUID)
 
     // Task Status operations
-    @Query("SELECT * FROM task_status WHERE task_id = :taskId ORDER BY timestamp ASC")
-    suspend fun getTaskStatusesByTaskId(taskId: UUID): List<TaskStatusEntity>
+
+    /** The [limit] most recent statuses of a task, oldest first. The rowid orders statuses of the same millisecond. */
+    @Query(
+        """
+        SELECT * FROM task_status
+        WHERE rowid IN (
+            SELECT rowid FROM task_status
+            WHERE task_id = :taskId
+            ORDER BY timestamp DESC, rowid DESC
+            LIMIT :limit
+        )
+        ORDER BY timestamp ASC, rowid ASC
+    """,
+    )
+    suspend fun getLatestTaskStatuses(
+        taskId: UUID,
+        limit: Int,
+    ): List<TaskStatusEntity>
+
+    /** Deletes all but the [keepCount] most recent statuses of a task. */
+    @Query(
+        """
+        DELETE FROM task_status
+        WHERE rowid IN (
+            SELECT rowid FROM task_status
+            WHERE task_id = :taskId
+            ORDER BY timestamp DESC, rowid DESC
+            LIMIT -1 OFFSET :keepCount
+        )
+    """,
+    )
+    suspend fun pruneTaskStatuses(
+        taskId: UUID,
+        keepCount: Int,
+    )
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTaskStatus(entity: TaskStatusEntity)

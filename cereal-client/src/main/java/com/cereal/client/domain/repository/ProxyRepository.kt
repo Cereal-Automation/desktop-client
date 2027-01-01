@@ -34,6 +34,12 @@ interface ProxyRepository {
     suspend fun createOrUpdateProxy(
         proxy: Proxy,
         group: ProxyGroup,
+    ) = createOrUpdateProxies(listOf(proxy), group)
+
+    /** Stores all [proxies] or none, and updates observers once. */
+    suspend fun createOrUpdateProxies(
+        proxies: List<Proxy>,
+        group: ProxyGroup,
     )
 
     suspend fun deleteProxy(proxy: Proxy)

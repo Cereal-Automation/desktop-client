@@ -73,18 +73,12 @@ class InMemoryCustomDatasetRepository(
 
     override suspend fun getDatasets(customDatasetGroup: CustomDatasetGroup): Flow<List<CustomDatasetItem>> = mutex.withLock { items.getOrPut(customDatasetGroup.id) { MutableStateFlow(emptyList()) } }
 
-    override suspend fun createOrUpdateDataset(
-        customDatasetItem: CustomDatasetItem,
+    override suspend fun createOrUpdateDatasets(
+        customDatasetItems: List<CustomDatasetItem>,
         customDatasetGroup: CustomDatasetGroup,
     ) = mutex.withLock {
         val flow = items.getOrPut(customDatasetGroup.id) { MutableStateFlow(emptyList()) }
-        val current = flow.value
-        val updated =
-            if (current.any { it.id == customDatasetItem.id }) {
-                current.map { if (it.id == customDatasetItem.id) customDatasetItem else it }
-            } else {
-                current + customDatasetItem
-            }
+        val updated = (flow.value + customDatasetItems).associateBy { it.id }.values.toList()
         flow.value = updated
         bumpGroupCountLocked(customDatasetGroup.id, updated.size)
     }

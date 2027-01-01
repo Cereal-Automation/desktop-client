@@ -115,9 +115,7 @@ class ProxyConnectionProviderImpl(
         val geoLabel = buildGeoLabel(config)
         val (groupId, groupName) = resolveTargetGroup(config.target)
 
-        proxies.forEach { proxy ->
-            proxyRepository.createOrUpdateProxy(proxy, groupReference(groupId, groupName))
-        }
+        proxyRepository.createOrUpdateProxies(proxies, groupReference(groupId, groupName))
         proxyRepository.stampProxyGroupProvider(groupId, provider, geoLabel)
 
         // Refresh last-sync on the connector record.

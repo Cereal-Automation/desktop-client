@@ -40,12 +40,12 @@ class CustomDatasetRepositoryImpl(
 
     override suspend fun getDatasets(customDatasetGroup: CustomDatasetGroup): Flow<List<CustomDatasetItem>> = datasetDataSource.getDatasetsFlow(userSession.requireUser(), customDatasetGroup.id)
 
-    override suspend fun createOrUpdateDataset(
-        customDatasetItem: CustomDatasetItem,
+    override suspend fun createOrUpdateDatasets(
+        customDatasetItems: List<CustomDatasetItem>,
         customDatasetGroup: CustomDatasetGroup,
-    ) = datasetDataSource.createOrUpdateDataset(
+    ) = datasetDataSource.createOrUpdateDatasets(
         userSession.requireUser(),
-        customDatasetItem,
+        customDatasetItems,
         customDatasetGroup.id,
     )
 

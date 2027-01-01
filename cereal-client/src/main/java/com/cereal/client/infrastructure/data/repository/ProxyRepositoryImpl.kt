@@ -38,10 +38,10 @@ class ProxyRepositoryImpl(
 
     override suspend fun getProxiesFlow(proxyGroup: ProxyGroup): Flow<List<Proxy>> = proxyDataSource.getProxiesFlow(userSession.requireUser(), proxyGroup.id)
 
-    override suspend fun createOrUpdateProxy(
-        proxy: Proxy,
+    override suspend fun createOrUpdateProxies(
+        proxies: List<Proxy>,
         group: ProxyGroup,
-    ) = proxyDataSource.updateOrCreateProxy(userSession.requireUser(), proxy, group.id)
+    ) = proxyDataSource.updateOrCreateProxies(userSession.requireUser(), proxies, group.id)
 
     override suspend fun deleteProxy(proxy: Proxy) = proxyDataSource.deleteProxy(userSession.requireUser(), proxy.id)
 
